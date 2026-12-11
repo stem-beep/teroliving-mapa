@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.10.1';
+  var VERSION = '1.10.2';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -642,7 +642,7 @@
           log('listo');
         });
       });
-      if (!window.__tm3dResize) { window.__tm3dResize = true; window.addEventListener('resize', function () { if (map) { map.resize(); if (ready && !currentZone()) { homeView = null; } } }); }
+      if (!window.__tm3dResize) { window.__tm3dResize = true; var lastW = window.innerWidth; window.addEventListener('resize', function () { if (map) { map.resize(); var w = window.innerWidth; if (ready && !currentZone() && Math.abs(w - lastW) > 40) { lastW = w; homeView = null; } } }); }
     }).catch(fail);
   }
 
