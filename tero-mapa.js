@@ -19,7 +19,7 @@
  *
  * 9. Sin parpadeo: el script corto «TeroMapa3DEspera» (cabecera de Inicio) oculta el mapa viejo desde
  *    el primer instante con la clase html.tm3d-wait. Este módulo la quita al mostrar el 3D o si falla
- *    (entonces vuelve el mapa viejo). Si este módulo no llega, el script corto la quita solo a los 8 s.
+ *    (entonces vuelve el mapa viejo). Si este módulo no llega, el script corto la quita solo a los 12 s.
  * Para quitarlo: retirar el script "TeroMapa3D" de la página de Inicio en Webflow. El mapa
  * viejo vuelve solo, porque este módulo nunca lo borra.
  * Datos del mapa: © OpenStreetMap contributors · Overture Maps Foundation.
