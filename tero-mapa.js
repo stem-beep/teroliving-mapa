@@ -1,0 +1,282 @@
+/*!
+ * TERO Living · Mapa 3D de Ciudad de Panamá (v1)
+ * Reemplaza SOLO el dibujo del mapa del widget de Zonas de la página de Inicio.
+ * Todo lo demás (panel lateral, buscador, fichas de zona y de proyecto, WhatsApp) sigue
+ * siendo el código actual del sitio: este módulo solo llama a sus funciones.
+ *
+ * Cómo funciona
+ * 1. Espera a que exista el widget (.zonas-widget) y sus funciones (zwZoneDotClick, ZONES...).
+ * 2. Carga MapLibre GL y los datos del mapa (ciudad, agua, calles, edificios) desde jsDelivr.
+ * 3. Pone el mapa 3D encima del mapa dibujado viejo y, cuando está listo, oculta el viejo.
+ *    Si el navegador no tiene WebGL o algo falla, no toca nada: se queda el mapa viejo.
+ * 4. Cada zona del CMS sale como etiqueta; al tocarla se abre la ficha de zona de siempre.
+ * 5. Cuando el sitio entra o sale de una zona (zwState.zone), la cámara vuela a esa zona.
+ * 6. Proyectos: solo se marcan los que tengan ubicación CONFIRMADA en data/proyectos.json.
+ *    No hay pisos, disponibilidad ni planos de ejemplo.
+ * 7. Escape cierra, en orden: galería, ficha de proyecto, ficha de zona, zona elegida.
+ *
+ * Para quitarlo: retirar el script "TeroMapa3D" de la página de Inicio en Webflow. El mapa
+ * viejo vuelve solo, porque este módulo nunca lo borra.
+ * Datos del mapa: © OpenStreetMap contributors · Overture Maps Foundation.
+ */
+(function () {
+  'use strict';
+  if (window.__teroMapa3D) { return; }
+  window.__teroMapa3D = true;
+
+  var VERSION = '1.0.0';
+  var script = document.currentScript;
+  var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@v1.0.0/';
+  var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* Colores del mapa actual (grafito cálido) con el verde TERO como única luz */
+  var C = {
+    sea: '#1E1A1B', land: '#3A3536', veg: '#363634', road: '#4A4445', main: '#54B772',
+    b0: '#4A4546', b1: '#8B8587', light: 0.36
+  };
+  var HOME = { center: [-79.497, 8.996], zoom: 12.55, pitch: 55, bearing: -22 };
+
+  var map = null, wrap = null, data = null, zoneMarkers = {}, projMarkers = [], lastZone = undefined, ready = false;
+
+  function log(m) { try { console.info('[TeroMapa3D ' + VERSION + '] ' + m); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function phone() { return window.innerWidth <= 760; }
+  function webgl() {
+    try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
+  }
+  function loadCss(href) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+  function loadJs(src) {
+    return new Promise(function (ok, ko) {
+      if (window.maplibregl) { return ok(); }
+      var s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = function () { ok(); }; s.onerror = function () { ko(new Error('no cargó ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function getJson(path) {
+    return fetch(BASE + path).then(function (r) { if (!r.ok) { throw new Error(path + ' ' + r.status); } return r.json(); });
+  }
+  /* Edificios en formato compacto: [altura, x0, y0, dx1, dy1, ...] en 1e-5 grados */
+  function decode(b) {
+    var f = [];
+    for (var i = 0; i < b.b.length; i++) {
+      var r = b.b[i], x = r[1], y = r[2], ring = [[b.x0 + x / b.q, b.y0 + y / b.q]];
+      for (var j = 3; j < r.length; j += 2) { x += r[j]; y += r[j + 1]; ring.push([b.x0 + x / b.q, b.y0 + y / b.q]); }
+      ring.push(ring[0]);
+      f.push({ type: 'Feature', properties: { h: r[0] }, geometry: { type: 'Polygon', coordinates: [ring] } });
+    }
+    return { type: 'FeatureCollection', features: f };
+  }
+
+  /* Margen para que lo importante no quede detrás del panel lateral (computador) o de las tarjetas (teléfono) */
+  function pad() {
+    if (!wrap) { return 40; }
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 20, right: 20 }; }
+    var side = document.querySelector('.zonas-widget .zw-side-panel');
+    var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
+    return { top: 110, bottom: 40, left: Math.max(40, left), right: 40 };
+  }
+
+  var css = [
+    '#teroMapa3d{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .9s ease;background:' + C.sea + ';}',
+    '#teroMapa3d.listo{opacity:1;}',
+    '.zonas-widget.tm3d-on .zw-map-stage{visibility:hidden !important;}',
+    '#teroMapa3d .maplibregl-ctrl-attrib{font:11px/1.4 "Nunito Sans",Arial,sans-serif;background:rgba(35,31,32,.6);color:#A3A6AA;}',
+    '#teroMapa3d .maplibregl-ctrl-attrib a{color:#C9CBCD;}',
+    '#teroMapa3d .maplibregl-ctrl-attrib-button{filter:invert(1);}',
+    '.tm3d-zm{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;transform:translateY(-50%);font:700 13px/1 "Nunito Sans","Segoe UI",Arial,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;-webkit-tap-highlight-color:transparent;}',
+    '.tm3d-zm span.t{padding:8px 12px 8px 10px;border-radius:999px;background:rgba(35,31,32,.78);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:background .15s ease,border-color .15s ease;}',
+    '.tm3d-zm i{flex:none;width:10px;height:10px;border-radius:50%;background:#54B772;box-shadow:0 0 0 5px rgba(84,183,114,.25);}',
+    '.tm3d-zm em{font-style:normal;color:#54B772;}',
+    '.tm3d-zm:hover span.t,.tm3d-zm:focus-visible span.t,.tm3d-zm.on span.t{background:#231F20;border-color:#54B772;}',
+    '.tm3d-zm.soon{font-weight:600;color:rgba(255,255,255,.72);}',
+    '.tm3d-zm.soon i{background:#6F7175;box-shadow:none;}',
+    '.tm3d-zm.soon em{color:#A3A6AA;font-weight:600;}',
+    '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
+    '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
+    '.tm3d-pm.on{visibility:visible;}',
+    '.tm3d-pm span{padding:6px 11px;border-radius:999px;background:#FFFFFF;color:#231F20;font:800 12.5px/1 "Nunito Sans",Arial,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
+    '.tm3d-pm i{width:2px;height:20px;background:#54B772;}',
+    '@media (max-width:760px){.tm3d-zm{font-size:12px;}.tm3d-zm span.t{padding:7px 10px 7px 9px;}}',
+    '@media (prefers-reduced-motion:reduce){#teroMapa3d{transition:none;}}'
+  ].join('\n');
+
+  function zoneCount(id) { try { return window.zwProjectsInZone(id).length; } catch (e) { return 0; } }
+  function zoneSoon(id) { try { return !!window.zwZoneIsSoon(id); } catch (e) { return false; } }
+  function zoneName(z) { return z.name || z.id; }
+
+  function addZoneMarkers() {
+    (window.ZONES || []).forEach(function (z) {
+      var ll = data.zonas[z.id];
+      if (!ll || ll.length !== 2) { log('zona sin centro: ' + z.id); return; }
+      var n = zoneCount(z.id), soon = zoneSoon(z.id) || !n;
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'tm3d-zm' + (soon ? ' soon' : '');
+      el.innerHTML = '<span class="t"><i></i>' + esc(zoneName(z)) + (soon ? ' <em>Próximamente</em>' : ' <em>' + n + '</em>') + '</span>';
+      el.setAttribute('aria-label', zoneName(z) + (soon ? ', próximamente' : ', ' + n + (n === 1 ? ' proyecto' : ' proyectos')));
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        try { if (typeof window.zwZoneDotClick === 'function') { window.zwZoneDotClick(z.id); } else { window.zwSelectZone(z.id); } } catch (err) { log(err.message); }
+      });
+      el.addEventListener('mouseenter', function () { try { window.zwHighlightZoneDot && window.zwHighlightZoneDot(z.id, true); } catch (e) {} });
+      el.addEventListener('mouseleave', function () { try { window.zwHighlightZoneDot && window.zwHighlightZoneDot(z.id, false); } catch (e) {} });
+      zoneMarkers[z.id] = { el: el, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'left' }).setLngLat(ll).addTo(map) };
+    });
+  }
+
+  /* Solo proyectos con ubicación confirmada (data/proyectos.json → ubicaciones) */
+  function addProjectMarkers() {
+    var u = (data.proyectos && data.proyectos.ubicaciones) || {};
+    (window.PROJECTS || []).forEach(function (p) {
+      var ll = u[p.id];
+      if (!ll || ll.length !== 2) { return; }
+      var el = document.createElement('button');
+      el.type = 'button'; el.className = 'tm3d-pm'; el.dataset.z = p.zone;
+      el.innerHTML = '<span>' + esc(p.name) + '</span><i></i>';
+      el.setAttribute('aria-label', 'Ver ' + p.name);
+      el.addEventListener('click', function (e) { e.stopPropagation(); try { window.zwOpenProjectFicha(p.id); } catch (err) { log(err.message); } });
+      projMarkers.push({ el: el, z: p.zone, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(ll).addTo(map) });
+    });
+  }
+
+  function currentZone() { try { return (window.zwState && window.zwState.zone) || null; } catch (e) { return null; } }
+
+  function goHome(instant) {
+    var o = { center: HOME.center, zoom: HOME.zoom + (phone() ? -0.9 : 0), pitch: HOME.pitch, bearing: HOME.bearing, padding: pad(), essential: true };
+    if (instant || RM) { map.jumpTo(o); } else { o.duration = 2200; map.flyTo(o); }
+  }
+  function goZone(id) {
+    var zm = zoneMarkers[id]; if (!zm) { return; }
+    var pts = projMarkers.filter(function (p) { return p.z === id; });
+    var o;
+    if (pts.length > 1) {
+      var b = new maplibregl.LngLatBounds(); pts.forEach(function (p) { b.extend(p.ll); });
+      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16, bearing: map.getBearing() - 20 });
+      o = { center: cam.center, zoom: Math.min(cam.zoom, 16) - 0.3 };
+    } else {
+      o = { center: zm.ll, zoom: phone() ? 14.6 : 15.1 };
+    }
+    o.pitch = 62; o.bearing = map.getBearing() - 20; o.padding = pad(); o.essential = true;
+    if (RM) { map.jumpTo(o); } else { o.duration = 2400; map.flyTo(o); }
+  }
+  function syncZone() {
+    if (!ready) { return; }
+    var z = currentZone();
+    if (z === lastZone) { return; }
+    lastZone = z;
+    Object.keys(zoneMarkers).forEach(function (k) { zoneMarkers[k].el.classList.toggle('on', k === z); });
+    projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
+    if (z) { goZone(z); } else { goHome(false); }
+  }
+  function nearClass() { if (wrap && map) { wrap.classList.toggle('cerca', map.getZoom() >= 14 && !!currentZone()); } }
+
+  /* El sitio redibuja el mapa en zwRenderMap: después de eso movemos la cámara */
+  function hookRender() {
+    if (typeof window.zwRenderMap !== 'function' || window.zwRenderMap.__tm3d) { return; }
+    var orig = window.zwRenderMap;
+    var w = function () { var r = orig.apply(this, arguments); try { syncZone(); } catch (e) {} return r; };
+    w.__tm3d = true;
+    window.zwRenderMap = w;
+  }
+
+  /* Escape (revisión A4): galería → ficha de proyecto → ficha de zona → zona elegida */
+  function onKey(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) { return; }
+    try {
+      var lb = document.getElementById('zwLightbox');
+      if (lb && lb.offsetParent !== null && getComputedStyle(lb).visibility !== 'hidden' && getComputedStyle(lb).opacity !== '0') { window.zwCloseLightbox && window.zwCloseLightbox(); return; }
+      var fs = window.zwFichaState || {};
+      if (fs.openProjectId && window.zwCloseProjectFicha) { window.zwCloseProjectFicha(); return; }
+      if (fs.openZoneId && window.zwCloseZoneFicha) { window.zwCloseZoneFicha(); return; }
+      if (currentZone() && window.zwClearZone) { window.zwClearZone(); }
+    } catch (err) {}
+  }
+
+  function build() {
+    var widget = document.querySelector('.zonas-widget');
+    var stage = widget && widget.querySelector('.zw-map-stage');
+    if (!widget || !stage) { log('no hay widget de zonas en esta página'); return; }
+    if (!webgl()) { log('sin WebGL: se queda el mapa dibujado'); return; }
+    var st = document.createElement('style'); st.id = 'teroMapa3dCss'; st.textContent = css; document.head.appendChild(st);
+    loadCss(ML + '.css');
+    wrap = document.createElement('div');
+    wrap.id = 'teroMapa3d';
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', 'Mapa 3D de Ciudad de Panamá con las zonas de TERO');
+    stage.parentNode.insertBefore(wrap, stage.nextSibling);
+
+    Promise.all([
+      loadJs(ML + '.js'),
+      getJson('data/zonas.json'), getJson('data/proyectos.json'),
+      getJson('data/land.geojson'), getJson('data/water.geojson'), getJson('data/roads.geojson'), getJson('data/bld.json')
+    ]).then(function (r) {
+      data = { zonas: r[1], proyectos: r[2] };
+      var land = r[3], water = r[4], roads = r[5], bld = decode(r[6]);
+      map = new maplibregl.Map({
+        container: wrap,
+        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': C.sea } }] },
+        center: [-79.505, 8.985], zoom: 11.3, pitch: 0, bearing: 0, maxPitch: 75, minZoom: 10.5, maxZoom: 18,
+        maxBounds: [[-79.75, 8.80], [-79.25, 9.17]],
+        attributionControl: false, cooperativeGestures: true, dragRotate: true, pitchWithRotate: true,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + rueda del mouse para acercar el mapa',
+          'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ + rueda del mouse para acercar el mapa',
+          'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa'
+        }
+      });
+      map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · Overture Maps Foundation' }), 'bottom-right');
+      map.on('error', function (e) { log('error del mapa: ' + (e && e.error && e.error.message)); });
+      map.on('load', function () {
+        map.addSource('land', { type: 'geojson', data: land });
+        map.addSource('water', { type: 'geojson', data: water });
+        map.addSource('roads', { type: 'geojson', data: roads });
+        map.addSource('bld', { type: 'geojson', data: bld });
+        map.addLayer({ id: 'land', type: 'fill', source: 'land', filter: ['!', ['in', ['get', 's'], ['literal', ['reef', 'physical']]]], paint: { 'fill-color': ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], C.veg, C.land] } });
+        map.addLayer({ id: 'water', type: 'fill', source: 'water', filter: ['!=', ['get', 's'], 'physical'], paint: { 'fill-color': C.sea } });
+        map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
+          'line-color': ['match', ['get', 'c'], ['motorway', 'trunk'], C.main, C.road],
+          'line-opacity': ['match', ['get', 'c'], ['motorway', 'trunk'], 0.85, 0.9],
+          'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'c'], ['motorway', 'trunk'], 1.8, 0.4], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 12, ['primary', 'secondary'], 8, 4]]
+        } });
+        map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 11.5, paint: {
+          'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 0, C.b0, 160, C.b1],
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
+          'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true
+        } });
+        map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
+        addZoneMarkers();
+        addProjectMarkers();
+        hookRender();
+        ready = true;
+        map.on('zoom', nearClass);
+        map.once('idle', function () {
+          wrap.classList.add('listo');
+          widget.classList.add('tm3d-on');
+          lastZone = currentZone();
+          if (lastZone) { lastZone = undefined; syncZone(); } else {
+            if (RM) { goHome(true); } else { map.flyTo({ center: HOME.center, zoom: HOME.zoom + (phone() ? -0.9 : 0), pitch: HOME.pitch, bearing: HOME.bearing, padding: pad(), duration: 4200, essential: true }); }
+          }
+          log('listo');
+        });
+      });
+      window.addEventListener('resize', function () { if (map) { map.resize(); } });
+    }).catch(function (err) {
+      log('no se pudo cargar, se queda el mapa dibujado: ' + err.message);
+      if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
+      widget.classList.remove('tm3d-on');
+    });
+    document.addEventListener('keydown', onKey);
+  }
+
+  function start() {
+    var n = 0;
+    (function wait() {
+      if (window.ZONES && window.ZONES.length && typeof window.zwZoneDotClick === 'function' && document.querySelector('.zonas-widget .zw-map-stage')) { build(); return; }
+      if (++n > 60) { log('el widget no apareció'); return; }
+      setTimeout(wait, 250);
+    })();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
+})();

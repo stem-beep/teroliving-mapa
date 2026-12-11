@@ -1,0 +1,4 @@
+{
+  "_nota": "Ubicación real de cada proyecto: [longitud, latitud]. Solo se agregan ubicaciones confirmadas por TJ o por la promotora. Un proyecto que no está aquí no se marca en el mapa (sigue en la lista de su zona). La clave es el id del proyecto en Inicio (window.PROJECTS[].id).",
+  "ubicaciones": {}
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa 3D de TERO Living · prototipo</title>
+<meta name="claude:search" content="Prototipo de mapa 3D de Ciudad de Panamá para un sitio inmobiliario. Se recorre la ciudad con sus edificios en relieve, se entra a una zona y luego a un proyecto, cuyo edificio se divide en pisos que se iluminan y muestran unidades disponibles de ejemplo. Estilo nocturno o diurno, minimalista, con panel lateral de fichas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* VOICE: sereno, de lujo, la ciudad es la protagonista; la interfaz casi desaparece.
+   IDEA: una maqueta de ciudad iluminada en un showroom, a la que uno se acerca hasta tocar un piso.
+   PICTURE: Ciudad de Panamá en 3D a pantalla completa, con los edificios de TERO encendidos en verde.
+   COLOUR and TYPE: grafito nocturno o marfil diurno, verde TERO #54B772 como única luz; Fraunces + Nunito Sans.
+   LAYOUT: mapa a sangre; panel de ficha a la izquierda en computador y como hoja inferior en teléfono. */
+:root{--g:#54B772;--g2:#2E6B45;--ink:#231F20;--mut:#6F7175;--card:rgba(255,255,255,.94);--line:rgba(35,31,32,.1)}
+.night{--card:rgba(22,24,26,.9);--ink:#F4F2EE;--mut:#A3A6AA;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#111416;overflow:hidden}
+body{font:16px/1.5 "Nunito Sans",system-ui,sans-serif;color:var(--ink)}
+#map{position:fixed;inset:0;height:100svh}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:400;margin:0;line-height:1.08;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(14px,env(safe-area-inset-top)) 20px 14px;pointer-events:none;z-index:5}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:baseline;gap:8px;padding:8px 16px;border-radius:99px;background:var(--card);backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.brand b{font-family:Fraunces,serif;font-weight:500;font-size:20px;letter-spacing:.06em}
+.brand span{font-size:13px;color:var(--mut)}
+.seg{display:flex;padding:4px;border-radius:99px;background:var(--card);backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.seg button{border:0;background:none;padding:8px 16px;min-height:40px;border-radius:99px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.night .seg button[aria-pressed=true]{background:#F4F2EE;color:#16181A}
+#panel{position:fixed;z-index:4;left:20px;top:84px;bottom:20px;width:380px;display:flex;flex-direction:column;background:var(--card);backdrop-filter:blur(18px);border-radius:22px;box-shadow:0 18px 60px rgba(0,0,0,.28);overflow:hidden}
+.pin{flex:1;overflow:auto;padding:22px 22px 12px;overscroll-behavior:contain}
+.eb{font-size:13px;font-weight:700;color:var(--g);margin-bottom:6px}
+#panel h1{font-size:34px}#panel h2{font-size:28px}
+.lead{color:var(--mut);margin:10px 0 18px;font-size:15px}
+.list{display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:none;border-radius:14px;padding:12px 14px;min-height:56px;transition:border-color .2s,background .2s}
+.row:hover,.row:focus-visible{border-color:var(--g);background:rgba(84,183,114,.08);outline:none}
+.row .n{font-weight:700;font-size:15px}.row .s{font-size:13px;color:var(--mut)}
+.row .c{font-size:13px;font-weight:700;color:var(--g);white-space:nowrap}
+.row.soon{opacity:.62}.row.soon .c{color:var(--mut)}
+.back{border:0;background:none;padding:10px 0;min-height:44px;font-size:14px;font-weight:600;color:var(--mut)}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.specs div{border:1px solid var(--line);border-radius:12px;padding:10px}
+.specs b{display:block;font-size:16px;white-space:nowrap}.specs small{font-size:13px;color:var(--mut)}
+.floors{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.floors button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-size:13px;font-weight:700}
+.floors button.av{border-color:rgba(84,183,114,.55)}
+.floors button.sold{color:var(--mut);opacity:.55}
+.floors button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff;opacity:1}
+.plan{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}
+.plan svg{width:100%;height:auto;display:block}
+.plan p{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:99px;background:var(--g);color:#fff;font-weight:700;text-decoration:none;margin:4px 0 10px}
+.cta:hover{background:var(--g2)}
+.note{font-size:13px;color:var(--mut);padding:10px 22px 16px;border-top:1px solid var(--line)}
+@media (max-width:700px){.note{padding:8px 16px 10px}.note .x{display:none}}
+h3{font-size:19px;margin:18px 0 4px}
+.zm{transform:translateY(-50%);border:0;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;min-height:44px;border-radius:99px;background:var(--card);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px;font-weight:700;white-space:nowrap}
+.zm i{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 0 6px rgba(84,183,114,.25)}
+.zm.soon i{background:var(--mut);box-shadow:none}.zm.soon{font-weight:600;color:var(--mut)}
+.zm em{font-style:normal;color:var(--g)}
+.pm{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px}
+.pm span{padding:5px 10px;border-radius:99px;background:var(--card);font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.pm i{width:2px;height:22px;background:var(--g)}
+.pm{visibility:hidden}.pm.on{visibility:visible}
+#map.near .zm{visibility:hidden}
+#tip{position:fixed;z-index:6;pointer-events:none;padding:8px 12px;border-radius:10px;background:var(--card);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .15s}
+#tip b{display:block;font-size:14px}
+#load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#111416;color:#F4F2EE;transition:opacity .8s}
+#load h2{font-size:32px;text-align:center}#load p{color:#A3A6AA;text-align:center;font-size:14px}
+#bar{width:220px;height:2px;background:#333;margin:16px auto 0}#bar div{height:100%;width:0;background:var(--g);transition:width .2s}
+.maplibregl-ctrl-attrib{font-size:11px}
+@media (max-width:700px){
+ .top{padding:max(10px,env(safe-area-inset-top)) 12px 10px}.brand span{display:none}.seg button{padding:8px 12px}
+ #panel{left:8px;right:8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-height:46svh;border-radius:20px}
+ .pin{padding:16px 16px 8px}#panel h1{font-size:28px}#panel h2{font-size:24px}.lead{margin:6px 0 12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load"><div><h2>Panamá, zona por zona</h2><p id="lp">Cargando la ciudad…</p><div id="bar"><div></div></div></div></div>
+<div id="map" class="far" aria-label="Mapa 3D de Ciudad de Panamá"></div>
+<header class="top">
+ <div class="brand"><b>TERO</b><span>Living · prototipo del mapa</span></div>
+ <div class="seg" role="group" aria-label="Luz del mapa"><button id="tn" aria-pressed="true">Noche</button><button id="td" aria-pressed="false">Día</button></div>
+</header>
+<aside id="panel" aria-live="polite"><div class="pin" id="pc"></div><div class="note">Prototipo. Ubicación de cada proyecto, alturas, pisos y disponibilidad son de ejemplo.<span class="x"> Mapa: © OpenStreetMap contributors, Overture Maps Foundation, MapLibre.</span></div></aside>
+<div id="tip"></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const WA='50765584478';
+const PAL={
+ night:{sea:'#0d1215',land:'#1c1f22',veg:'#1a221d',road:'#2c3236',main:'#3d6b4c',b0:'#343940',b1:'#767d86',proj:'#54B772',dim:'#33513d',sel:'#8fe3a8',sold:'#2b3a30',light:.38},
+ day:{sea:'#bcd3dc',land:'#f2efe9',veg:'#dfe7d6',road:'#ffffff',main:'#9cc9aa',b0:'#e8e4dc',b1:'#fbfaf8',proj:'#2E6B45',dim:'#a9c9b3',sel:'#54B772',sold:'#b9c7bd',light:.5}
+};
+let theme='night',P=PAL.night,DATA,BLD=[],map,sel=null,selFloor=null,hov=null,orbit=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile=()=>innerWidth<=700;
+const pad=()=>mobile()?{top:60,bottom:Math.round(innerHeight*.46),left:10,right:10}:{top:70,bottom:30,left:420,right:30};
+let got=0;const TOTAL=3290000;
+async function get(u){const r=await fetch(u);const rd=r.body.getReader();const parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#bar div').style.width=Math.min(100,got/TOTAL*100)+'%';$('#lp').textContent='Cargando la ciudad… '+(got/1e6).toFixed(1)+' MB'}return JSON.parse(await new Blob(parts).text())}
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function decode(b){const out=[];b.b.forEach((r,i)=>{let x=r[1],y=r[2];const ring=[[b.x0+x/b.q,b.y0+y/b.q]];for(let j=3;j<r.length;j+=2){x+=r[j];y+=r[j+1];ring.push([b.x0+x/b.q,b.y0+y/b.q])}ring.push(ring[0]);BLD[i]=ring;out.push({type:'Feature',properties:{h:r[0],i},geometry:{type:'Polygon',coordinates:[ring]}})});return{type:'FeatureCollection',features:out}}
+const zoneOf=id=>DATA.zones.find(z=>z.id===id);
+const projIn=id=>DATA.projects.filter(p=>p.z===id).sort((a,b)=>(b.dest?1:0)-(a.dest?1:0)||(a.dest||9)-(b.dest||9)||a.n.localeCompare(b.n));
+function floorsOf(p){const n=Math.max(6,Math.min(80,Math.round(p.h/3.4)));const fh=p.h/n,u=p.m2>250?2:4;return Array.from({length:n},(_,k)=>{const av=Math.max(0,(hash(p.n+k)%(u+3))-2);return{f:k+1,base:k*fh,top:(k+1)*fh-.6,u,av:Math.min(u,av)}})}
+
+/* ---------- panel ---------- */
+function showPM(z){document.querySelectorAll('.pm').forEach(m=>m.classList.toggle('on',m.dataset.z===z))}
+function home(){sel=null;selFloor=null;stopOrbit();setFloors(null);showPM(null);
+ const zs=DATA.zones.map(z=>({...z,c:projIn(z.id).length})).sort((a,b)=>b.c-a.c);
+ $('#pc').innerHTML=`<div class="eb">Ciudad de Panamá</div><h1>Encuentra dónde invertir, no solo dónde vivir</h1><p class="lead">Recorre la ciudad en 3D. Elige una zona y entra a cada edificio hasta su piso.</p><div class="list">${zs.map(z=>`<button class="row ${z.c?'':'soon'}" data-z="${esc(z.id)}"><span><span class="n">${esc(z.n)}</span></span><span class="c">${z.c?z.c+(z.c>1?' proyectos':' proyecto'):'Próximamente'}</span></button>`).join('')}</div>`;
+}
+function zone(id,fly=true){const z=zoneOf(id),ps=projIn(id);sel=null;selFloor=null;stopOrbit();setFloors(null);showPM(id);
+ $('#pc').innerHTML=`<button class="back" data-home>← Todas las zonas</button><div class="eb">Zona</div><h2>${esc(z.n)}</h2><p class="lead">${ps.length?ps.length+(ps.length>1?' proyectos':' proyecto')+'. Toca uno para entrar al edificio.':'Aún no hay proyectos en esta zona. Te avisamos cuando lleguen.'}</p><div class="list">${ps.map(p=>`<button class="row" data-p="${esc(p.n)}"><span><span class="n">${esc(p.n)}</span><br><span class="s">${p.m2?'Desde '+p.m2+' m²':''}${p.hab?' · '+esc(p.hab)+(p.hab==='Estudio'?'':' rec.'):''}</span></span><span class="c">${usd(p.p)}</span></button>`).join('')}</div>${ps.length?'':`<a class="cta" href="https://wa.me/${WA}?text=${encodeURIComponent('Hola TERO, quiero saber cuándo habrá proyectos en '+z.n+'.')}" target="_blank" rel="noopener">Avísame por WhatsApp</a>`}`;
+ if(fly){const pts=ps.length?ps:[z];const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend([p.lng,p.lat]));const br=map.getBearing()-25;const cam=map.cameraForBounds(b,{padding:pad(),maxZoom:15.2,bearing:br})||{center:[z.lng,z.lat],zoom:14.5};map.flyTo({center:cam.center,zoom:Math.min(cam.zoom,15.2)-.3,bearing:br,pitch:60,duration:RM?0:2600,essential:true})}
+}
+function project(name){const p=DATA.projects.find(x=>x.n===name);if(!p)return;showPM(p.z);sel=p;selFloor=null;const z=zoneOf(p.z),F=floorsOf(p);p.F=F;
+ const avail=F.reduce((a,f)=>a+f.av,0);
+ $('#pc').innerHTML=`<button class="back" data-z="${esc(p.z)}">← ${esc(z.n)}</button><div class="eb">${esc(z.n)}</div><h2>${esc(p.n)}</h2>
+ <div class="specs"><div><b>${usd(p.p)}</b><small>Desde</small></div><div><b>${p.m2?p.m2+' m²':'—'}</b><small>Área mínima</small></div><div><b>${esc(p.hab||'—')}</b><small>Recámaras</small></div></div>
+ <h3>Elige un piso</h3><p class="lead" style="margin:0">${F.length} pisos · ${avail} unidades disponibles (ejemplo). Pasa el cursor o toca el edificio.</p>
+ <div class="floors">${F.slice().reverse().map(f=>`<button data-f="${f.f}" class="${f.av?'av':'sold'}" aria-pressed="false" aria-label="Piso ${f.f}, ${f.av} disponibles">${f.f}</button>`).join('')}</div>
+ <div class="plan" id="plan" hidden></div>
+ <a class="cta" href="https://wa.me/${WA}?text=${encodeURIComponent('Hola TERO, quiero hablar con un asesor sobre '+p.n+'.')}" target="_blank" rel="noopener">Hablar con un asesor</a>`;
+ setFloors(p);
+ map.flyTo({center:[p.lng,p.lat],zoom:p.h>120?16.4:17,pitch:66,bearing:map.getBearing()+35,padding:pad(),duration:RM?0:3000,essential:true});
+ map.once('moveend',()=>{if(sel===p)startOrbit()});
+}
+function pickFloor(n){if(!sel)return;selFloor=n;const f=sel.F[n-1];
+ document.querySelectorAll('.floors button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===n));
+ if(map.getSource('floors'))sel.F.forEach(x=>map.setFeatureState({source:'floors',id:x.f},{sel:x.f===n}));
+ const u=f.u,W=320,H=150,units=Array.from({length:u},(_,k)=>({k,ok:k<f.av}));
+ const w=(W-20)/(u===2?2:2),rows=u===2?1:2,h=(H-20)/rows;
+ const cells=units.map(({k,ok})=>{const cx=10+(k%2)*w,cy=10+Math.floor(k/2)*h;return`<rect x="${cx+3}" y="${cy+3}" width="${w-6}" height="${h-6}" rx="8" fill="${ok?'rgba(84,183,114,.85)':'rgba(128,128,128,.25)'}"/><text x="${cx+w/2}" y="${cy+h/2+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${ok?'#fff':'currentColor'}">${String.fromCharCode(65+k)} · ${ok?'Disponible':'Vendida'}</text>`}).join('');
+ const pl=$('#plan');pl.hidden=false;pl.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano del piso ${n}">${cells}<rect x="${W/2-18}" y="${H/2-14}" width="36" height="28" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/></svg><p>Piso ${n} · ${f.av} de ${u} disponibles. Plano esquemático de ejemplo; aquí iría el plano real de la promotora.</p>`;
+ stopOrbit();
+}
+/* ---------- map layers ---------- */
+function setFloors(p){const src=map&&map.getSource('floors');if(!src)return;
+ if(!p){src.setData({type:'FeatureCollection',features:[]});map.setFilter('bld',null);map.setPaintProperty('bld','fill-extrusion-color',bldColor());return}
+ map.setPaintProperty('bld','fill-extrusion-color',bldColor(true));
+ const ring=BLD[p.b];src.setData({type:'FeatureCollection',features:p.F.map(f=>({type:'Feature',id:f.f,properties:{f:f.f,base:f.base,top:f.top,av:f.av},geometry:{type:'Polygon',coordinates:[ring]}}))});
+ map.setFilter('bld',['!=',['get','i'],p.b]);
+}
+function paint(){P=PAL[theme];document.body.classList.toggle('night',theme==='night');if(!map||!map.getLayer('land'))return;
+ map.setPaintProperty('bg','background-color',P.sea);map.setPaintProperty('land','fill-color',['match',['get','s'],['forest','tree','grass','shrub','wetland'],P.veg,P.land]);
+ map.setPaintProperty('water','fill-color',P.sea);map.setPaintProperty('roads','line-color',['match',['get','c'],['motorway','trunk'],P.main,P.road]);
+ map.setPaintProperty('bld','fill-extrusion-color',bldColor(!!sel));map.setPaintProperty('floors','fill-extrusion-color',floorColor());
+ map.setLight({anchor:'map',position:[1.4,210,35],color:'#ffffff',intensity:P.light});
+}
+function bldColor(dim){const ids=DATA.projects.map(p=>p.b);return['case',['in',['get','i'],['literal',ids]],dim?P.dim:P.proj,['interpolate',['linear'],['get','h'],0,P.b0,160,P.b1]]}
+function floorColor(){return['case',['boolean',['feature-state','sel'],false],'#ffffff',['boolean',['feature-state','hov'],false],P.sel,['>',['get','av'],0],P.proj,P.sold]}
+function markers(){
+ DATA.zones.forEach(z=>{const c=projIn(z.id).length,el=document.createElement('button');el.className='zm'+(c?'':' soon');el.innerHTML=`<i></i>${esc(z.n)}${c?` <em>${c}</em>`:''}`;el.setAttribute('aria-label',z.n+(c?', '+c+' proyectos':', próximamente'));el.onclick=e=>{e.stopPropagation();zone(z.id)};new maplibregl.Marker({element:el,anchor:'left'}).setLngLat([z.lng,z.lat]).addTo(map)});
+ DATA.projects.forEach(p=>{const el=document.createElement('button');el.className='pm';el.dataset.z=p.z;el.innerHTML=`<span>${esc(p.n)}</span><i></i>`;el.onclick=e=>{e.stopPropagation();project(p.n)};new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-4]}).setLngLat([p.lng,p.lat]).addTo(map)});
+}
+function zoomClass(){const z=map.getZoom(),m=$('#map');m.classList.toggle('far',z<13.6);m.classList.toggle('near',z>=13.6)}
+function startOrbit(){if(RM||orbit)return;const step=()=>{map.setBearing(map.getBearing()+.04);orbit=requestAnimationFrame(step)};orbit=requestAnimationFrame(step)}
+function stopOrbit(){if(orbit){cancelAnimationFrame(orbit);orbit=null}}
+/* ---------- start ---------- */
+(async()=>{
+ const [d,bl,land,water,roads]=await Promise.all([get('data/projects.json'),get('../data/bld.json'),get('../data/land.geojson'),get('../data/water.geojson'),get('../data/roads.geojson')]);
+ DATA=d;const bfc=decode(bl);
+ map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':P.sea}}]},center:[-79.505,8.975],zoom:11.2,pitch:0,bearing:0,maxPitch:80,antialias:true,attributionControl:false});
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenStreetMap contributors · Overture Maps Foundation'}));
+ map.on('load',()=>{
+  map.addSource('land',{type:'geojson',data:land});map.addSource('water',{type:'geojson',data:water});map.addSource('roads',{type:'geojson',data:roads});
+  map.addSource('bld',{type:'geojson',data:bfc});map.addSource('floors',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'land',type:'fill',source:'land',filter:['!',['in',['get','s'],['literal',['reef','physical']]]],paint:{'fill-color':P.land}});
+  map.addLayer({id:'water',type:'fill',source:'water',filter:['!=',['get','s'],'physical'],paint:{'fill-color':P.sea}});
+  map.addLayer({id:'roads',type:'line',source:'roads',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':P.road,'line-width':['interpolate',['exponential',1.6],['zoom'],11,['match',['get','c'],['motorway','trunk'],1.6,.4],17,['match',['get','c'],['motorway','trunk'],14,['primary','secondary'],9,5]]}});
+  map.addLayer({id:'bld',type:'fill-extrusion',source:'bld',minzoom:11,paint:{'fill-extrusion-color':bldColor(),'fill-extrusion-height':['interpolate',['linear'],['zoom'],11,0,12.5,['get','h']],'fill-extrusion-opacity':.94,'fill-extrusion-vertical-gradient':true}});
+  map.addLayer({id:'floors',type:'fill-extrusion',source:'floors',paint:{'fill-extrusion-color':floorColor(),'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top'],'fill-extrusion-opacity':.97}});
+  paint();markers();home();zoomClass();
+  $('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),900);
+  map.flyTo({center:[-79.493,9.003],zoom:13.05,pitch:60,bearing:-24,padding:pad(),duration:RM?0:5200,essential:true});
+  map.on('zoom',zoomClass);
+  map.on('mousemove','floors',e=>{const f=e.features[0];if(!f)return;if(hov!==f.id){if(hov!=null)map.setFeatureState({source:'floors',id:hov},{hov:false});hov=f.id;map.setFeatureState({source:'floors',id:hov},{hov:true})}map.getCanvas().style.cursor='pointer';const t=$('#tip');t.innerHTML=`<b>Piso ${f.properties.f}</b>${f.properties.av?f.properties.av+' unidades disponibles':'Vendido'} · ejemplo`;t.style.left=e.originalEvent.clientX+14+'px';t.style.top=e.originalEvent.clientY+14+'px';t.style.opacity=1});
+  map.on('mouseleave','floors',()=>{if(hov!=null)map.setFeatureState({source:'floors',id:hov},{hov:false});hov=null;map.getCanvas().style.cursor='';$('#tip').style.opacity=0});
+  map.on('click','floors',e=>{const f=e.features[0];if(f)pickFloor(f.properties.f)});
+  map.on('click','bld',e=>{if(sel)return;const f=e.features[0];const p=f&&DATA.projects.find(x=>x.b===f.properties.i);if(p)project(p.n)});
+  ['mousedown','touchstart','wheel'].forEach(ev=>map.on(ev,stopOrbit));
+ });
+})().catch(err=>{$('#lp').textContent='No se pudo cargar el mapa: '+err.message});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-z],[data-p],[data-home],[data-f]');if(!t)return;
+ if(t.dataset.f)pickFloor(+t.dataset.f);else if(t.dataset.p)project(t.dataset.p);else if(t.dataset.z)zone(t.dataset.z);else{home();map.flyTo({center:[-79.493,9.003],zoom:13.05,pitch:60,bearing:-24,padding:pad(),duration:RM?0:2400})}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!DATA)return;if(sel)zone(sel.z);else home()});
+$('#tn').onclick=()=>{theme='night';$('#tn').setAttribute('aria-pressed',true);$('#td').setAttribute('aria-pressed',false);paint()};
+$('#td').onclick=()=>{theme='day';$('#td').setAttribute('aria-pressed',true);$('#tn').setAttribute('aria-pressed',false);paint()};
+document.body.classList.add('night');
+}
+</script>
+</body>
+</html>
