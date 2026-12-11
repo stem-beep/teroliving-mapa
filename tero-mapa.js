@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.4.5';
+  var VERSION = '1.4.6';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -227,7 +227,7 @@
       var ring = null;
       for (var i = 0; i < bld.features.length; i++) {
         var r = bld.features[i].geometry.coordinates[0];
-        if (inRing(v.ll, r) && ringArea(r) > 300) { ring = r; bld.features.splice(i, 1); break; }
+        if (inRing(v.ll, r) && ringArea(r) > 300 && ringArea(r) < 2500) { ring = r; bld.features.splice(i, 1); break; }
       }
       if (!ring) {
         var x = v.ll[0], y = v.ll[1], dx = half * kx, dy = half * ky;
@@ -287,8 +287,8 @@
     var o;
     if (pts.length > 1) {
       var b = new maplibregl.LngLatBounds(); pts.forEach(function (p) { b.extend(p.ll); });
-      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16.2, bearing: map.getBearing() - 20 }) || {};
-      o = { center: cam.center || zm.ll, zoom: Math.max(phone() ? 13.6 : 14.2, Math.min(cam.zoom || 15, 16.2)) };
+      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 15.4, bearing: map.getBearing() - 20 }) || {};
+      o = { center: cam.center || zm.ll, zoom: Math.max(phone() ? 13.6 : 14.2, Math.min(cam.zoom || 15, 15.4)) };
     } else {
       o = { center: zm.ll, zoom: phone() ? 13.9 : 14.4 };
     }
