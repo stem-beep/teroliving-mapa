@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.2.0 (11 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.2.1 (11 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -84,15 +84,18 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       const L = { ps, el, z: ps[0].z, h: Math.max(...ps.map(p => p.h)), m: new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(ps[0].u.ll).addTo(map) };
       ps.forEach(p => p.L = L); return L; });
     /* Altura en pantalla de la punta de la torre y nombres que no se tapan entre sí */
-    function alza() {
+    let ult = 0;
+    function alza(e) {
+      const ahora = performance.now(), choca = !e || e.type === 'moveend' || ahora - ult > 450; if (choca) ult = ahora;
       const ppm = 512 * Math.pow(2, map.getZoom()) / (40075016.7 * Math.cos(9 * Math.PI / 180)), sp = Math.sin(map.getPitch() * Math.PI / 180), cajas = [];
       labels.filter(L => L.z === actual).sort((a, b) => b.h - a.h).forEach(L => {
         L.m.setOffset([0, -Math.min(L.h * ppm * sp, innerHeight * 0.45)]);
+        if (!choca) return;
         const r = L.el.getBoundingClientRect(), tapa = cajas.some(c => r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom + 2 && r.bottom > c.top - 2);
         L.el.classList.toggle('tapa', tapa); if (!tapa) cajas.push(r);
       });
     }
-    map.on('move', alza);
+    map.on('move', alza); map.on('moveend', alza);
     const caja = id => { const ps = proj.filter(p => p.z === id), b = new maplibregl.LngLatBounds(); ps.forEach(p => b.extend(p.u.ll)); return b; };
     const centro = id => { const ps = proj.filter(p => p.z === id); return [ps.reduce((a, p) => a + p.u.ll[0], 0) / ps.length, ps.reduce((a, p) => a + p.u.ll[1], 0) / ps.length]; };
     Z.slice(1).forEach(z => { z.c = centro(z[0]); z.n = proj.filter(p => p.z === z[0]).length; const el = document.createElement('div'); el.className = 'zn';
@@ -127,9 +130,9 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
     }
     /* Encuadre de la zona: todas sus torres a la vista, entre el título de arriba y el selector de abajo */
     function enc(id) {
-      const b = caja(id), br = map.getBearing(), pad = { top: innerHeight * 0.3, bottom: innerHeight * 0.22, left: 50, right: 50 };
+      const b = caja(id), br = map.getBearing(), pad = { top: innerHeight * 0.26, bottom: innerHeight * 0.16, left: 36, right: 36 };
       const c = map.cameraForBounds(b, { padding: pad, bearing: br, maxZoom: 16.2 }) || { center: b.getCenter(), zoom: 15.5 };
-      return { center: c.center, zoom: Math.min(c.zoom - 0.25, 16.2), pitch: 60, bearing: br };
+      return { center: c.center, zoom: Math.min(c.zoom + 0.45, 16.4), pitch: 60, bearing: br };
     }
     function gira() { girando = true; (function paso() { if (!girando) return; map.easeTo({ bearing: map.getBearing() + 12, duration: 9000, easing: t => t }); map.once('moveend', () => { if (girando) paso(); }); })(); }
     const para = () => { tocado = true; if (girando) { girando = false; map.stop(); } };
