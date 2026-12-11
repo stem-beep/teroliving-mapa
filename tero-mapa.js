@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.4.1';
+  var VERSION = '1.4.2';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -139,6 +139,10 @@
     '.tm3d-pm.on{visibility:visible;}',
     '.tm3d-pm span{padding:6px 11px;border-radius:999px;background:#FFFFFF;color:#231F20;font:800 12.5px/1 "Nunito Sans",Arial,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
     '.tm3d-pm i{width:2px;height:20px;background:#54B772;}',
+    '.tm3d-pm.chico span{display:none;}',
+    '.tm3d-pm.chico i{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;margin-top:30px;}',
+    '.tm3d-pm.chico:hover span,.tm3d-pm.chico:focus-visible span{display:block;}',
+    '.tm3d-pm.chico:hover i,.tm3d-pm.chico:focus-visible i{width:2px;height:20px;border:0;border-radius:0;margin-top:0;}',
     '@media (max-width:760px){.tm3d-zm{font-size:12px;}.tm3d-zm span.t{padding:7px 10px 7px 9px;}}',
     '@media (prefers-reduced-motion:reduce){#teroMapa3d{transition:none;}}'
   ].join('\n');
@@ -241,6 +245,16 @@
     });
   }
 
+  function declutter() {
+    var boxes = [];
+    projMarkers.forEach(function (p) {
+      p.el.classList.remove('chico');
+      if (!p.el.classList.contains('on')) { return; }
+      var r = p.el.querySelector('span').getBoundingClientRect();
+      var hit = boxes.some(function (b) { return r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4; });
+      if (hit) { p.el.classList.add('chico'); } else { boxes.push(r); }
+    });
+  }
   function currentZone() { try { return (window.zwState && window.zwState.zone) || null; } catch (e) { return null; } }
 
   /* Vista general: encuadra todas las zonas con proyectos, inclinada pero sin mostrar el borde de los datos */
@@ -261,8 +275,8 @@
     var o;
     if (pts.length > 1) {
       var b = new maplibregl.LngLatBounds(); pts.forEach(function (p) { b.extend(p.ll); });
-      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16, bearing: map.getBearing() - 20 });
-      o = { center: cam.center, zoom: Math.min(cam.zoom, 16) - 0.3 };
+      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16.2, bearing: map.getBearing() - 20 }) || {};
+      o = { center: cam.center || zm.ll, zoom: Math.max(phone() ? 13.6 : 14.2, Math.min(cam.zoom || 15, 16.2)) };
     } else {
       o = { center: zm.ll, zoom: phone() ? 13.9 : 14.4 };
     }
@@ -440,6 +454,8 @@
         gestures();
         new MutationObserver(gestures).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         map.on('zoom', nearClass);
+        map.on('moveend', declutter);
+        window.__tm3d = { map: function () { return map; }, version: VERSION };
         map.once('idle', function () {
           wrap.classList.add('listo');
           clearTimeout(timer);
