@@ -127,6 +127,8 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       const zt = $('#zona'); zt.classList.add('cambia');
       setTimeout(() => { zt.querySelector('h1').textContent = z[1]; zt.querySelector('p').innerHTML = i === 0 ? '<b>Elige una zona abajo o</b><button class="ay" type="button">Ayúdame a elegir</button><i>' + proj.length + ' proyectos en ' + (Z.length - 1) + ' zonas</i>' : '<b>' + esc(D[z[0]] || '') + '</b><i>' + z.n + (z.n === 1 ? ' proyecto · toca la torre' : ' proyectos · toca una torre') + '</i>'; zt.classList.remove('cambia'); }, 260);
       map.setPaintProperty('t', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], sel || ''], '#2E6B45', ['==', ['get', 'z'], actual], '#54B772', actual === 'ciudad' ? '#7FC495' : '#D3E3D7']);
+      /* En una zona, los edificios vecinos se vuelven translúcidos para que ninguna torre TERO quede escondida */
+      map.setPaintProperty('bld', 'fill-extrusion-opacity', i === 0 ? 0.9 : 0.62);
       labels.forEach(L => L.el.classList.toggle('lejos', L.z !== actual)); alza();
       Z.slice(1).forEach(q => q.el.classList.toggle('oculto', i !== 0));
       hitos.forEach(h => h.classList.toggle('oculto', i !== 0));
