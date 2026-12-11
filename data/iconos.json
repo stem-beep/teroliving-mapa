@@ -1,17 +1,42 @@
 {
-  "_nota": "Edificios emblemáticos con forma propia (11 dic 2026). Altura y pisos: fuente indicada (VERIFICADO). Ubicación y huella: Overture Maps. La forma en 3D es una aproximación (ESTIMADO): F&F gira su planta cuadrada 360° en total, repartidos entre sus pisos; JW Marriott es un podio de 13 pisos con una torre en forma de vela que se angosta hacia arriba. Medidas en metros respecto al centro.",
-  "iconos": [
-    {
-      "id": "ff-tower", "nombre": "F&F Tower (El Tornillo)", "tipo": "giro",
-      "centro": [-79.5184, 8.98286], "lado": 44, "angulo0": 60, "giro": 360,
-      "alto": 243, "pisos": 52,
-      "fuente": "Altura 242,9 m y 52 pisos: Wikipedia (F&F Tower). Giro total de 360°: orangesmile.com"
-    },
-    {
-      "id": "jw-marriott", "nombre": "JW Marriott Panamá (antes Trump Ocean Club)", "tipo": "vela",
-      "centro": [-79.507246, 8.975398], "podio": 52, "alto": 284, "pisos": 70,
-      "vela": { "dx": -8, "dy": 2, "largo0": 74, "fondo0": 34, "largo1": 18, "fondo1": 8, "angulo": 0 },
-      "fuente": "Altura 284,4 m, 70 pisos, base de 13 pisos y torre parecida al Burj Al Arab: Wikipedia (JW Marriott Panama)"
-    }
-  ]
+ "_nota": "Edificios emblemáticos con forma propia (11 dic 2026). Altura y pisos: fuente indicada (VERIFICADO). Ubicación y huella: Overture Maps. La forma en 3D es una aproximación (ESTIMADO): F&F gira su planta cuadrada 360° en total, repartidos entre sus pisos; JW Marriott es un podio de 13 pisos con una torre en forma de vela que se angosta hacia arriba. Medidas en metros respecto al centro.",
+ "iconos": [
+  {
+   "id": "ff-tower",
+   "nombre": "F&F Tower (El Tornillo)",
+   "tipo": "giro",
+   "centro": [
+    -79.5184,
+    8.98286
+   ],
+   "lado": 44,
+   "angulo0": 60,
+   "giro": 360,
+   "alto": 243,
+   "pisos": 52,
+   "fuente": "Altura 242,9 m y 52 pisos: Wikipedia (F&F Tower). Giro total de 360°: orangesmile.com"
+  },
+  {
+   "id": "jw-marriott",
+   "nombre": "JW Marriott Panamá (antes Trump Ocean Club)",
+   "tipo": "vela",
+   "centro": [
+    -79.507246,
+    8.975398
+   ],
+   "podio": 52,
+   "alto": 284,
+   "pisos": 70,
+   "vela": {
+    "dx": -4,
+    "dy": 2,
+    "largo0": 92,
+    "fondo0": 44,
+    "largo1": 26,
+    "fondo1": 10,
+    "angulo": 0
+   },
+   "fuente": "Altura 284,4 m, 70 pisos, base de 13 pisos y torre parecida al Burj Al Arab: Wikipedia (JW Marriott Panama)"
+  }
+ ]
 }
