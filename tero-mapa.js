@@ -72,7 +72,7 @@
   function pad() {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 10, right: 130 }; }
+    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 10, right: 115 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
     return { top: 110, bottom: 40, left: Math.max(40, left), right: 110 };
@@ -149,7 +149,7 @@
     Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
     if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
-    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 11.6 : 12.1, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.9 : 12.1, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
   }
   function goHome(instant) {
     var o = homeCam(); o.essential = true;
