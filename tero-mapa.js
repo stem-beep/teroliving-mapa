@@ -1161,7 +1161,7 @@
      Usan el mismo estado que el buscador completo (S), así todo queda sincronizado. */
   var chipsEl = null, chipMenu = null, guiaEl = null;
   var CHIP_CSS = [
-    '.tm3d-chips{position:absolute;z-index:5;top:72px;left:50%;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - 520px);overflow-x:auto;padding:6px 4px 10px;scrollbar-width:none;opacity:0;pointer-events:none;transition:opacity .5s ease;}',
+    '.tm3d-chips{position:absolute;z-index:5;top:72px;left:440px;right:200px;display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:none;opacity:0;pointer-events:none;transition:opacity .5s ease;}',
     '.tm3d-chips::-webkit-scrollbar{display:none;}',
     'html.tm3d-sin-titulo .tm3d-chips{opacity:1;pointer-events:auto;}',
     '.tm3d-chip{all:unset;box-sizing:border-box;flex:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 15px;border-radius:999px;background:#fff;color:#231F20;border:1px solid #E6E2DA;font:700 14px/1 "Nunito Sans",Arial,sans-serif;box-shadow:0 6px 18px rgba(35,31,32,.14);-webkit-tap-highlight-color:transparent;white-space:nowrap;}',
@@ -1255,7 +1255,7 @@
       if (a === 'lujo') { S.lujo = S.lujo ? null : true; }
       chipsAplicar('boton'); chipsPaint();
     });
-    document.addEventListener('click', function (e) { if (chipMenu && !e.target.closest('.tm3d-chips, .tm3d-chm')) { chipMenu = null; chipsPaint(); } });
+    document.addEventListener('click', function (e) { if (!chipMenu) { return; } var path = e.composedPath ? e.composedPath() : []; if (path.indexOf(chipsEl) < 0 && !path.some(function (n) { return n.classList && n.classList.contains('tm3d-chm'); })) { chipMenu = null; chipsPaint(); } });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (chipMenu) { chipMenu = null; chipsPaint(); } if (guiaEl && guiaEl.classList.contains('on')) { guiaClose(); } } });
     chipsEl.addEventListener('scroll', function () { if (chipMenu) { chipMenu = null; chipsPaint(); } }, { passive: true });
     chipsPaint();
@@ -1295,7 +1295,7 @@
     } else {
       h = '¿Dónde te gustaría?'; sub = 'O mira todo lo que encaja contigo.';
       ops = [{ k: 'zona', v: '', l: 'Me da igual, muéstrame todo', n: gc({ zona: null }) }, { k: 'zona', v: 'mar', l: 'Frente al mar', n: gc({ zona: 'mar' }) }]
-        .concat(zonasActivas().map(function (z) { return { k: 'zona', v: z.id, l: z.name, n: gc({ zona: z.id }) }; }));
+        .concat(zonasActivas().map(function (z) { return { k: 'zona', v: z.id, l: z.name, n: gc({ zona: z.id }) }; }).filter(function (o) { return o.n > 0; }));
     }
     guiaEl.innerHTML = '<div class="tm3d-guia-c"><div class="tm3d-guia-h"><div class="tm3d-guia-d">' + [0, 1, 2].map(function (i) { return '<i class="' + (i <= p ? 'on' : '') + '"></i>'; }).join('') + '</div><button type="button" class="tm3d-guia-x" data-a="x" aria-label="Cerrar">✕</button></div>' +
       '<h3>' + h + '</h3><p>' + sub + '</p><div class="tm3d-guia-o">' + ops.map(function (o) {
