@@ -90,7 +90,8 @@
     -79.5296963,
     8.9740903
    ],
-   "fuente": "Google Maps: AWA byLIVING - Marjalizo"
+   "fuente": "Google Maps: AWA byLIVING - Marjalizo. Pisos: ficha de TERO en el CMS («22 plantas»)",
+   "pisos": 22
   },
   "aurum": {
    "ll": [
@@ -104,14 +105,16 @@
     -79.5115123,
     8.992703
    ],
-   "fuente": "Google Maps: P.H. beLiving - Marjalizo, C. 67 Este"
+   "fuente": "Google Maps: P.H. beLiving - Marjalizo, C. 67 Este. Pisos: ficha de TERO en el CMS («torre de 15 pisos»)",
+   "pisos": 15
   },
   "bioma": {
    "ll": [
     -79.4663306,
     9.014204
    ],
-   "fuente": "Google Maps: Bioma"
+   "fuente": "Google Maps: Bioma. Pisos: skyscraperpage.com/b190732 (60)",
+   "pisos": 60
   },
   "euphoria": {
    "ll": [
@@ -125,21 +128,24 @@
     -79.4646547,
     9.0114088
    ],
-   "fuente": "Google Maps: Generation Tower, Costa del Este"
+   "fuente": "Google Maps: Generation Tower, Costa del Este. Pisos: skyscraperpage.com/b190731 (44)",
+   "pisos": 44
   },
   "ipanema": {
    "ll": [
     -79.4808224,
     9.0080991
    ],
-   "fuente": "Google Maps: Ipanema Oceanfront Residences"
+   "fuente": "Google Maps: Ipanema Oceanfront Residences. Pisos: Engel & Völkers («20-story Tower 1»)",
+   "pisos": 20
   },
   "madero": {
    "ll": [
     -79.4679106,
     9.0150791
    ],
-   "fuente": "Google Maps: PH MADERO"
+   "fuente": "Google Maps: PH MADERO. Pisos: panamaequity.com (47)",
+   "pisos": 47
   },
   "mova": {
    "ll": [
@@ -167,7 +173,8 @@
     -79.5169344,
     8.9806805
    ],
-   "fuente": "Google Maps: Wanders and Yoo"
+   "fuente": "Google Maps: Wanders and Yoo. Pisos: ficha de TERO en el CMS («dos torres de 33 pisos»); se dibuja una",
+   "pisos": 33
   },
   "vibe": {
    "ll": [
@@ -181,7 +188,7 @@
     -79.530038,
     8.9738456
    ],
-   "fuente": "Google Maps: Nuovo - Armani/Casa"
+   "fuente": "Google Maps: Nuovo - Armani/Casa. El edificio ya existe en los datos públicos con 109 m: solo pin"
   },
   "armonia": {
    "ll": [
