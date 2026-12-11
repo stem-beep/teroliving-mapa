@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.16.0';
+  var VERSION = '1.17.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1045,6 +1045,7 @@
   }
   function busReset() { S = S0(); NL = {}; LIBRE = ''; cmpOn = false; if (busEl) { busEl.querySelector('input').value = ''; busEl.classList.remove('cmp'); busEl.querySelector('.tm3d-bus-cmp').hidden = true; } }
   function busOpen() {
+    if (!/[?&]buscador=viejo/.test(location.search)) { conOpen('c'); return; }
     if (!busEl) { busBuild(); }
     busOn = true; busPaint(); medir('tero_busqueda_abrir');
     document.documentElement.classList.add('tm3d-bus-abierto');
@@ -1248,7 +1249,7 @@
     chipsEl.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) { return; }
       var a = b.dataset.a;
-      if (a === 'guia') { chipMenu = null; chipsPaint(); guiaOpen(); return; }
+      if (a === 'guia') { chipMenu = null; chipsPaint(); conOpen('c'); return; }
       if (a === 'm') { chipMenu = chipMenu === b.dataset.v ? null : b.dataset.v; chipsPaint(); return; }
       chipMenu = null;
       if (a === 'tipo') { S.tipo = S.tipo === b.dataset.v ? null : b.dataset.v; }
@@ -1317,6 +1318,276 @@
       busReset(); S.tipo = G.tipo; S.lujo = G.lujo; S.precio = G.precio; S.zona = v || null;
       guiaClose(); chipsAplicar('guia');
     }
+  }
+
+
+  /* ───────── Concierge TERO (1.17.0): «Conversar | Elegir» en una sola pantalla ─────────
+     Conversar: escribes (o dictas) como hablas; responde con proyectos reales, foto, y por qué encajan.
+       Hoy entiende frases con reglas (parse) y redacta con plantillas usando SOLO datos del CMS.
+       Una IA real (con servidor propio y costo mensual) se conecta después, con el sí de TJ.
+     Elegir: Para qué · Presupuesto · Zona (+ Recámaras y Entrega), con el número de proyectos en cada opción.
+     Las dos formas comparten el mismo estado (S + NL) y mueven el mismo mapa. */
+  var conEl = null, conModo = 'c', conMas = false, conLim = 12;
+  var CON_CSS = [
+    '.tm3d-con{position:fixed;inset:0;z-index:2147483000;visibility:hidden;font-family:"Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-con.on{visibility:visible;}',
+    '.tm3d-con-fondo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(35,31,32,.28),rgba(35,31,32,0) 60%);opacity:0;transition:opacity .3s;}',
+    '.tm3d-con.on .tm3d-con-fondo{opacity:1;}',
+    '.tm3d-con-hoja{position:absolute;top:16px;bottom:16px;left:16px;width:440px;display:flex;flex-direction:column;background:#fff;border-radius:28px;box-shadow:0 30px 70px rgba(35,31,32,.28);transform:translateX(-24px);opacity:0;transition:transform .35s ease,opacity .35s ease;overflow:hidden;}',
+    '.tm3d-con.on .tm3d-con-hoja{transform:none;opacity:1;}',
+    '.tm3d-con-cab{flex:none;display:flex;align-items:center;gap:10px;padding:16px 16px 0 20px;}',
+    '.tm3d-con-cab h2{margin:0;flex:1;font:500 24px/1.1 Fraunces,Georgia,serif;color:#231F20;}',
+    '.tm3d-con-x{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;background:#F3F1EC;display:flex;align-items:center;justify-content:center;}',
+    '.tm3d-con-x svg{width:18px;height:18px;}',
+    '.tm3d-con-modo{flex:none;display:flex;gap:4px;margin:12px 16px 0;padding:4px;border-radius:999px;background:#F3F1EC;}',
+    '.tm3d-con-modo button{all:unset;flex:1;text-align:center;cursor:pointer;min-height:40px;border-radius:999px;font:800 14px/40px "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    '.tm3d-con-modo button[aria-pressed="true"]{background:#fff;color:#231F20;box-shadow:0 2px 8px rgba(35,31,32,.12);}',
+    '.tm3d-con-cuerpo{flex:1;overflow:auto;padding:14px 18px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}',
+    '.tm3d-con-hi{margin:4px 0 6px;font:400 25px/1.15 Fraunces,Georgia,serif;}',
+    '.tm3d-con-sub{margin:0 0 12px;font-size:14px;color:#6F7175;}',
+    '.tm3d-con-ej{display:grid;gap:8px;}',
+    '.tm3d-con-ej button,.tm3d-con-sig button{all:unset;cursor:pointer;box-sizing:border-box;border:1px solid #E6E2DA;border-radius:16px;padding:11px 14px;min-height:46px;font:700 15px/1.3 "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-con-sig{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px;}.tm3d-con-sig button{border-radius:999px;padding:9px 14px;min-height:40px;font-size:14px;}',
+    '.tm3d-con-yo{margin:16px 0 10px auto;max-width:84%;width:fit-content;background:#231F20;color:#fff;border-radius:20px 20px 6px 20px;padding:10px 14px;font-weight:600;font-size:15px;}',
+    '.tm3d-con-bot{margin:6px 0 12px;font:400 19px/1.35 Fraunces,Georgia,serif;}',
+    '.tm3d-con-ent{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;}.tm3d-con-ent span{background:#EEF7F1;color:#2E6B45;border-radius:999px;padding:4px 10px;font:700 12px/1.4 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-con-card{border-radius:22px;overflow:hidden;background:#fff;border:1px solid #EEEAE3;box-shadow:0 10px 30px -18px rgba(35,31,32,.4);margin:0 0 14px;cursor:pointer;}',
+    '.tm3d-con-foto{position:relative;aspect-ratio:3/2;background:#E6E2DA;overflow:hidden;}',
+    '.tm3d-con-foto img{width:100%;height:100%;object-fit:cover;display:block;}',
+    '.tm3d-con-tags{position:absolute;left:12px;top:12px;display:flex;gap:6px;}.tm3d-con-tags span{background:rgba(255,255,255,.94);border-radius:999px;padding:3px 10px;font:800 12px/1.4 "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-con-cb{padding:12px 14px 14px;}',
+    '.tm3d-con-cb h3{margin:0;font:500 21px/1.1 Fraunces,Georgia,serif;color:#231F20;}',
+    '.tm3d-con-meta{margin:3px 0 8px;font-size:13px;color:#6F7175;}.tm3d-con-meta b{color:#231F20;white-space:nowrap;}',
+    '.tm3d-con-por{margin:0;padding:9px 11px;border-radius:12px;background:#F6F5F2;font-size:14px;line-height:1.4;}.tm3d-con-por b{color:#2E6B45;}',
+    '.tm3d-con-acc{display:flex;gap:8px;margin-top:10px;}',
+    '.tm3d-con-acc a,.tm3d-con-acc button{all:unset;cursor:pointer;flex:1;box-sizing:border-box;text-align:center;border-radius:999px;min-height:44px;font:800 14px/44px "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-con-acc .f{border:1px solid #231F20;color:#231F20;}.tm3d-con-acc .w{background:#54B772;color:#fff;}',
+    '.tm3d-con-fila{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #F1EEE8;cursor:pointer;}',
+    '.tm3d-con-fila img,.tm3d-con-fila i{flex:none;width:60px;height:60px;border-radius:14px;object-fit:cover;background:#E6E2DA;}',
+    '.tm3d-con-fila b{display:block;font-size:15px;}.tm3d-con-fila span{font-size:13px;color:#6F7175;}',
+    '.tm3d-con-grp{margin:2px 0 14px;}.tm3d-con-grp h4{margin:0 0 8px;font:800 12px/1 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    '.tm3d-con-chips{display:flex;flex-wrap:wrap;gap:8px;}',
+    '.tm3d-con-chips button{all:unset;cursor:pointer;box-sizing:border-box;border:1px solid #E6E2DA;border-radius:999px;padding:0 14px;min-height:42px;font:700 14px/42px "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-con-chips button small{font-weight:600;color:#6F7175;margin-left:5px;}',
+    '.tm3d-con-chips button.on{background:#231F20;color:#fff;border-color:#231F20;}.tm3d-con-chips button.on small{color:#BFC4C0;}',
+    '.tm3d-con-chips button[disabled]{opacity:.35;cursor:default;}',
+    '.tm3d-con-mas{all:unset;cursor:pointer;font:700 14px/44px "Nunito Sans",Arial,sans-serif;text-decoration:underline;}',
+    '.tm3d-con-n{margin:8px 0 12px;font:400 21px/1.2 Fraunces,Georgia,serif;}',
+    '.tm3d-con-vermas{all:unset;cursor:pointer;display:block;text-align:center;margin:8px 0 4px;min-height:44px;font:800 14px/44px "Nunito Sans",Arial,sans-serif;text-decoration:underline;}',
+    '.tm3d-con-pie{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #F1EEE8;background:#fff;}',
+    '.tm3d-con-campo{flex:1;display:flex;align-items:center;gap:6px;height:52px;border-radius:999px;background:#F3F1EC;padding:0 6px 0 18px;}',
+    '.tm3d-con-campo:focus-within{background:#fff;box-shadow:0 0 0 2px #231F20;}',
+    '.tm3d-con-campo input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 16px "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-con-env,.tm3d-con-mic{all:unset;cursor:pointer;flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;}',
+    '.tm3d-con-env{background:#231F20;color:#fff;}.tm3d-con-mic{width:44px;height:44px;background:#F3F1EC;color:#231F20;}.tm3d-con-mic.on{background:#54B772;color:#fff;}',
+    '.tm3d-con-env svg,.tm3d-con-mic svg{width:18px;height:18px;}',
+    '.tm3d-con-lim{all:unset;cursor:pointer;font:700 15px/44px "Nunito Sans",Arial,sans-serif;text-decoration:underline;min-height:44px;padding:0 4px;}',
+    '.tm3d-con-ver{all:unset;cursor:pointer;margin-left:auto;box-sizing:border-box;min-height:50px;padding:0 22px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/50px "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-con-ver[disabled]{opacity:.45;cursor:default;}',
+    '.tm3d-con.el .tm3d-con-campo,.tm3d-con.el .tm3d-con-mic{display:none;}',
+    '.tm3d-con:not(.el) .tm3d-con-lim,.tm3d-con:not(.el) .tm3d-con-ver{display:none;}',
+    '.tm3d-con-esc{display:inline-flex;gap:4px;padding:8px 0;}.tm3d-con-esc i{width:7px;height:7px;border-radius:50%;background:#B9B6B0;animation:tm3dB 1s infinite;}.tm3d-con-esc i:nth-child(2){animation-delay:.15s;}.tm3d-con-esc i:nth-child(3){animation-delay:.3s;}',
+    '@keyframes tm3dB{50%{transform:translateY(-4px);background:#54B772;}}',
+    '.tm3d-con button:focus-visible,.tm3d-con a:focus-visible{outline:2px solid #54B772;outline-offset:2px;}',
+    '@media (max-width:760px){.tm3d-con-fondo{background:rgba(35,31,32,.18);}.tm3d-con-hoja{top:auto;left:0;right:0;bottom:0;width:auto;height:74svh;border-radius:28px 28px 0 0;transform:translateY(30px);}}',
+    '@media (prefers-reduced-motion:reduce){.tm3d-con-hoja,.tm3d-con-fondo{transition:none;}.tm3d-con-esc i{animation:none;}}'
+  ].join('\n');
+  var ICO_C = {
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    env: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'
+  };
+  /* Foto optimizada: se usa el srcset que Webflow ya generó para la foto del proyecto en Inicio */
+  function conFoto(p, tam) {
+    var item = null;
+    [].some.call(document.querySelectorAll('.zonas-widget .w-dyn-item [data-slug]'), function (d) { if (d.getAttribute('data-slug') === p.id) { item = d.closest('.w-dyn-item'); return true; } return false; });
+    var img = item && item.querySelector('img.zw-proj-foto');
+    var ss = img && img.getAttribute('srcset');
+    if (!p.foto && !ss) { return '<i></i>'; }
+    return '<img loading="lazy" decoding="async" alt="' + esc(p.name) + '" src="' + esc(p.foto || (img && img.src) || '') + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="' + tam + '"' : '') + '>';
+  }
+  var HECHOS = [
+    [/licencia hotelera/i, 'Licencia hotelera para rentas cortas'], [/amoblad/i, 'Se entrega amoblado'], [/lock.?off/i, 'Modelos con lock-off para rentar una parte'],
+    [/playa privada/i, 'Playa privada'], [/Fendi/, 'Firma Fendi Casa'], [/Pininfarina/, 'Diseño Pininfarina'], [/Armani/, 'Firma Armani/Casa'],
+    [/Marcel Wanders/, 'Diseño de Marcel Wanders'], [/B&B Italia/, 'Interiores B&B Italia'], [/campo de golf/i, 'Junto al campo de golf'],
+    [/Cinta Costera/, 'A pasos de la Cinta Costera'], [/Metro/, 'Cerca del Metro'], [/coworking/i, 'Coworking en el edificio'], [/infinity pool|piscina infinita/i, 'Piscina infinita']
+  ];
+  function porQue(p) {
+    var r = [];
+    if (val('tipo') && esTipo(p, val('tipo'))) { r.push(val('tipo') === 'Inversión' ? 'Para invertir' : 'Para vivir'); }
+    if (val('lujo') && esLujo(p)) { r.push('Lujo'); }
+    if (val('zona')) { r.push(val('zona') === 'mar' ? 'Frente al mar' : zn(p.zone)); }
+    if (val('rec') !== null) { var rr = recRange(p); if (rr) { r.push(val('rec') === 0 ? 'Estudios' : val('rec') + ' recámaras'); } }
+    if (NL.max) { r.push('Dentro de tu presupuesto'); }
+    if (p.entrega === 'Entrega inmediata') { r.push('Lista para entrar'); }
+    var d = p.descripcion || '', h = HECHOS.filter(function (x) { return x[0].test(d); }).slice(0, 2).map(function (x) { return x[1]; });
+    return r.concat(h).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' · ');
+  }
+  function conTags(p) { var t = tagsDe(p) || []; var N = { residencial: 'Residencial', inversion: 'Inversión', lujo: 'Lujo' }; return t.map(function (x) { return N[x] ? '<span>' + N[x] + '</span>' : ''; }).join(''); }
+  function conRec(p) { var h = String(p.habitaciones || ''); return /estudio/i.test(h) ? 'Estudios' : h ? h + ' rec.' : ''; }
+  function conCard(p) {
+    var ag = agotado(p);
+    return '<article class="tm3d-con-card" data-id="' + esc(p.id) + '"><div class="tm3d-con-foto">' + conFoto(p, '(max-width:760px) 100vw, 420px') + '<div class="tm3d-con-tags">' + conTags(p) + '</div></div>' +
+      '<div class="tm3d-con-cb"><h3>' + esc(p.name) + '</h3><p class="tm3d-con-meta">' + esc(zn(p.zone)) + (conRec(p) ? ' · ' + esc(conRec(p)) : '') + ' · <b>' + (ag ? 'Agotado' : 'desde ' + money(p.price)) + '</b></p>' +
+      (porQue(p) ? '<p class="tm3d-con-por"><b>Por qué encaja:</b> ' + esc(porQue(p)) + '</p>' : '') +
+      '<div class="tm3d-con-acc"><button type="button" class="f" data-ficha="' + esc(p.id) + '">Ver ficha</button><a class="w" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('Hola TERO, me interesa ' + p.name + '. ¿Me dan más información?') + '">WhatsApp</a></div></div></article>';
+  }
+  function conFila(p) { return '<div class="tm3d-con-fila" data-id="' + esc(p.id) + '">' + conFoto(p, '60px') + '<div><b>' + esc(p.name) + '</b><span>' + esc(zn(p.zone)) + ' · ' + (agotado(p) ? 'Agotado' : 'desde ' + money(p.price)) + '</span></div></div>'; }
+  function conMapa() {
+    var res = results(null);
+    matchIds = activos() ? res.map(function (p) { return p.id; }) : null;
+    try { towerPaint(); } catch (e) {}
+    if (activos()) { if ((!val('zona') || val('zona') === 'mar') && currentZone() && typeof window.zwClearZone === 'function') { try { window.zwClearZone(); } catch (e) {} } busApply(); }
+    else { busBadge(); }
+    return res;
+  }
+  function conBuild() {
+    var st = document.createElement('style'); st.textContent = CON_CSS; document.head.appendChild(st);
+    conEl = document.createElement('div'); conEl.className = 'tm3d-con'; conEl.setAttribute('role', 'dialog'); conEl.setAttribute('aria-modal', 'true'); conEl.setAttribute('aria-label', 'Buscar con TERO');
+    var voz = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    conEl.innerHTML = '<div class="tm3d-con-fondo"></div><div class="tm3d-con-hoja"><div class="tm3d-con-cab"><h2>Buscar</h2><button type="button" class="tm3d-con-x" aria-label="Cerrar">' + ICO_C.x + '</button></div>' +
+      '<div class="tm3d-con-modo" role="group" aria-label="Cómo quieres buscar"><button type="button" data-m="c" aria-pressed="true">Conversar</button><button type="button" data-m="e" aria-pressed="false">Elegir</button></div>' +
+      '<div class="tm3d-con-cuerpo" aria-live="polite"></div>' +
+      '<div class="tm3d-con-pie"><form class="tm3d-con-campo"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Cuéntame qué buscas…" aria-label="Escribe lo que buscas"><button type="submit" class="tm3d-con-env" aria-label="Enviar">' + ICO_C.env + '</button></form>' +
+      (voz ? '<button type="button" class="tm3d-con-mic" aria-label="Dictar por voz">' + ICO_C.mic + '</button>' : '') +
+      '<button type="button" class="tm3d-con-lim">Limpiar</button><button type="button" class="tm3d-con-ver"></button></div></div>';
+    document.body.appendChild(conEl);
+    conEl.querySelector('.tm3d-con-fondo').addEventListener('click', function () { conClose(); });
+    conEl.querySelector('.tm3d-con-x').addEventListener('click', function () { conClose(); });
+    conEl.querySelector('.tm3d-con-modo').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { conModoSet(b.dataset.m); } });
+    conEl.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var i = conEl.querySelector('input'), v = i.value.trim(); if (v) { i.value = ''; conPreguntar(v); } });
+    conEl.querySelector('.tm3d-con-lim').addEventListener('click', function () { busLimpiar(); conPintarElegir(); });
+    conEl.querySelector('.tm3d-con-ver').addEventListener('click', function () { conClose(true); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && conEl.classList.contains('on')) { conClose(); } });
+    var mic = conEl.querySelector('.tm3d-con-mic');
+    if (mic) {
+      mic.addEventListener('click', function () {
+        try {
+          var R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); R.lang = 'es-PA'; R.interimResults = false;
+          mic.classList.add('on'); R.onresult = function (ev) { var t = ev.results[0][0].transcript; if (t) { conPreguntar(t); } };
+          R.onend = R.onerror = function () { mic.classList.remove('on'); }; R.start(); medir('tero_concierge_voz');
+        } catch (err) { mic.classList.remove('on'); }
+      });
+    }
+    conEl.querySelector('.tm3d-con-cuerpo').addEventListener('click', conClick);
+  }
+  function conOpen(modo) {
+    if (!conEl) { conBuild(); }
+    conEl.classList.add('on'); document.documentElement.classList.add('tm3d-bus-abierto');
+    conModoSet(modo || conModo, true); medir('tero_busqueda_abrir', { modo: conModo });
+  }
+  function conClose(ver) {
+    if (!conEl) { return; }
+    conEl.classList.remove('on'); document.documentElement.classList.remove('tm3d-bus-abierto');
+    if (ver) { medir('tero_busqueda_aplicar', { filtros: activos(), resultados: results(null).length }); }
+    conMapa();
+  }
+  function conModoSet(m, abrir) {
+    conModo = m; conEl.classList.toggle('el', m === 'e');
+    [].forEach.call(conEl.querySelectorAll('.tm3d-con-modo button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    if (m === 'e') { conLim = 12; conPintarElegir(); } else { conPintarCharla(abrir); }
+  }
+  /* ── Conversar ── */
+  function conPintarCharla(abrir) {
+    var c = conEl.querySelector('.tm3d-con-cuerpo');
+    if (!c.querySelector('.tm3d-con-hi') || !c.__charla) {
+      c.__charla = true;
+      c.innerHTML = '<p class="tm3d-con-hi">Hola. Cuéntame qué buscas y te muestro dónde está.</p><p class="tm3d-con-sub">Escribe como hablas. Por ejemplo:</p><div class="tm3d-con-ej">' +
+        ['Quiero invertir para rentar, cerca del mar', 'Algo de lujo para mi familia en Santa María', '2 recámaras lista para entrar hasta 350 mil'].map(function (t) { return '<button type="button" data-q="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    }
+    if (abrir && !phone()) { setTimeout(function () { conEl.querySelector('input').focus(); }, 80); }
+  }
+  function conPreguntar(texto) {
+    var c = conEl.querySelector('.tm3d-con-cuerpo');
+    if (conModo !== 'c') { conModoSet('c'); }
+    c.insertAdjacentHTML('beforeend', '<div class="tm3d-con-yo">' + esc(texto) + '</div><div class="tm3d-con-esc" aria-label="Escribiendo"><i></i><i></i><i></i></div>');
+    c.scrollTop = c.scrollHeight;
+    if (/asesor|humano|persona|llamar|whatsapp/i.test(norm(texto))) {
+      setTimeout(function () { var e = c.querySelector('.tm3d-con-esc'); if (e) { e.parentNode.removeChild(e); }
+        c.insertAdjacentHTML('beforeend', '<p class="tm3d-con-bot">Te paso con un asesor por WhatsApp. Escríbenos y te respondemos con lo que estuviste viendo.</p><div class="tm3d-con-acc" style="margin-bottom:16px"><a class="w" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent('Hola TERO, estaba buscando en el sitio y quiero hablar con un asesor.') + '">Abrir WhatsApp</a></div>');
+        c.scrollTop = c.scrollHeight; }, 500);
+      medir('tero_concierge_asesor'); return;
+    }
+    var nuevo = /^(empezar|de nuevo|otra cosa|borrar|limpiar)/.test(norm(texto));
+    if (nuevo) { busReset(); }
+    var r = parse(texto);
+    /* Se suma a lo ya dicho, para que se pueda afinar: «¿y con 2 recámaras?» */
+    Object.keys(r.f).forEach(function (k) { NL[k] = r.f[k]; S[k] = null; });
+    LIBRE = r.libre ? (LIBRE ? LIBRE + ' ' : '') + r.libre : LIBRE;
+    if (LIBRE && !results(null).length) { LIBRE = r.libre || ''; if (!results(null).length) { LIBRE = ''; } }
+    medir('tero_busqueda_texto', { texto: texto.slice(0, 60) });
+    setTimeout(function () { var e = c.querySelector('.tm3d-con-esc'); if (e) { e.parentNode.removeChild(e); } conResponder(); }, 650);
+  }
+  function conResponder() {
+    var c = conEl.querySelector('.tm3d-con-cuerpo'), res = conMapa(), n = res.length, ent = entendi().filter(function (x) { return x.charAt(0) !== '«'; });
+    var h;
+    if (!activos()) { h = '<p class="tm3d-con-bot">Cuéntame un poco más: ¿es para vivir o para invertir? ¿Tienes una zona o un presupuesto en mente?</p>'; }
+    else if (!n) {
+      var mejor = null;
+      ['max', 'min', 'rec', 'entrega', 'zona', 'tipo', 'lujo', 'qiv'].forEach(function (k) { if (NL[k] === undefined) { return; } var g = NL[k]; delete NL[k]; var m = results(null).length; NL[k] = g; if (m && (!mejor || m > mejor.n)) { mejor = { k: k, n: m }; } });
+      var NOM = { max: 'el presupuesto', min: 'el mínimo', rec: 'las recámaras', entrega: 'la entrega', zona: 'la zona', tipo: 'el tipo', lujo: 'lujo', qiv: 'la residencia' };
+      h = '<p class="tm3d-con-bot">Con todo eso junto no tengo nada todavía.' + (mejor ? ' Si cambiamos ' + NOM[mejor.k] + ', tengo ' + mejor.n + '.' : '') + '</p>' +
+        (mejor ? '<div class="tm3d-con-sig"><button type="button" data-quitar="' + mejor.k + '">Sin ' + NOM[mejor.k].replace(/^(el|la|las) /, '') + '</button><button type="button" data-q="Hablar con un asesor">Hablar con un asesor</button></div>' : '');
+    } else {
+      var top = res.slice(0, 3);
+      h = '<p class="tm3d-con-bot">' + (n === 1 ? 'Tengo uno que encaja con lo que buscas.' : n <= 3 ? 'Tengo ' + n + ' que encajan con lo que buscas.' : 'Tengo ' + n + ' que encajan. Estos son los tres que te mostraría primero.') + '</p>' +
+        (ent.length ? '<div class="tm3d-con-ent">' + ent.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+        top.map(conCard).join('');
+      var sig = [];
+      if (n > 3) { sig.push(['ver', 'Ver los ' + n + ' en el mapa']); }
+      if (!NL.max && !S.precio) { sig.push(['q', 'Hasta 300 mil']); }
+      if (NL.rec === undefined && S.rec === null) { sig.push(['q', '2 recámaras']); }
+      if (!NL.entrega && !S.entrega) { sig.push(['q', 'Lista para entrar']); }
+      sig.push(['q', 'Hablar con un asesor']);
+      h += '<div class="tm3d-con-sig">' + sig.slice(0, 4).map(function (s) { return s[0] === 'ver' ? '<button type="button" data-ver="1">' + esc(s[1]) + '</button>' : '<button type="button" data-q="' + esc(s[1]) + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>';
+      medir('tero_busqueda_resultado', { resultados: n, modo: 'conversar' });
+    }
+    var antes = c.querySelectorAll('.tm3d-con-yo'), ult = antes[antes.length - 1];
+    c.insertAdjacentHTML('beforeend', h);
+    if (ult) { c.scrollTop = ult.offsetTop - 12; }
+  }
+  /* ── Elegir ── */
+  function conPintarElegir() {
+    var c = conEl.querySelector('.tm3d-con-cuerpo'); c.__charla = false;
+    function cuenta(k, v) { var g = S[k], gn = NL[k]; S[k] = v; delete NL[k]; var n = results(null).length; S[k] = g; if (gn !== undefined) { NL[k] = gn; } return n; }
+    function grupo(k, t, ops, ocultarCero) {
+      return '<div class="tm3d-con-grp"><h4>' + t + '</h4><div class="tm3d-con-chips">' + ops.map(function (o) {
+        var on = val(k) === o.v, n = cuenta(k, o.v); if (ocultarCero && !n && !on) { return ''; }
+        return '<button type="button" data-k="' + k + '" data-v="' + esc(String(o.v)) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (n || on ? '' : ' disabled') + '>' + esc(o.l) + '<small>' + n + '</small></button>';
+      }).join('') + '</div></div>';
+    }
+    var tipo = [{ v: 'Residencial', l: 'Para vivir' }, { v: 'Inversión', l: 'Para invertir' }];
+    var h = grupo('tipo', 'Para qué', tipo) .replace('</div></div>', (function () { var on = !!val('lujo'), n = cuenta('lujo', true); return '<button type="button" data-k="lujo" data-v="true" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (n || on ? '' : ' disabled') + '>Lujo<small>' + n + '</small></button>'; })() + '</div></div>') +
+      grupo('precio', 'Presupuesto', precios().map(function (r) { return { v: r.id, l: r.label }; })) +
+      grupo('zona', 'Zona', [{ v: 'mar', l: 'Frente al mar' }].concat(zonasActivas().map(function (z) { return { v: z.id, l: z.name }; })), true);
+    if (conMas) {
+      h += grupo('rec', 'Recámaras', [{ v: 0, l: 'Estudio' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 4, l: '4 o más' }]) +
+        grupo('entrega', 'Entrega', [{ v: 'Entrega inmediata', l: 'Lista para entrar' }, { v: 'Entrega futura', l: 'En construcción' }]);
+    }
+    h += '<button type="button" class="tm3d-con-mas" data-mas="1">' + (conMas ? 'Menos filtros' : 'Más filtros: recámaras y entrega') + '</button>';
+    var res = conMapa(), n = res.length, tot = (window.PROJECTS || []).length;
+    h += '<p class="tm3d-con-n">' + (n === tot ? 'Los ' + n + ' proyectos' : n === 1 ? '1 proyecto para ti' : n + ' proyectos para ti') + '</p>' +
+      res.slice(0, 3).map(conCard).join('') + res.slice(3, conLim).map(conFila).join('') +
+      (n > conLim ? '<button type="button" class="tm3d-con-vermas" data-vermas="1">Ver más (' + (n - conLim) + ')</button>' : '');
+    var top = c.scrollTop; c.innerHTML = h; c.scrollTop = top;
+    var v = conEl.querySelector('.tm3d-con-ver'); v.textContent = n ? (n === 1 ? 'Ver 1 en el mapa' : 'Ver ' + n + ' en el mapa') : 'Sin resultados'; v.disabled = !n;
+    conEl.querySelector('.tm3d-con-lim').style.visibility = activos() ? '' : 'hidden';
+  }
+  function conClick(e) {
+    var b = e.target.closest('button,[data-id]'); if (!b) { return; }
+    var d = b.dataset;
+    if (d.ficha) { conClose(); try { window.zwOpenProjectFicha(d.ficha); } catch (err) {} medir('tero_concierge_ficha', { proyecto: d.ficha }); return; }
+    if (d.q) { conPreguntar(d.q); return; }
+    if (d.ver) { conClose(true); return; }
+    if (d.quitar) { delete NL[d.quitar]; conResponder(); return; }
+    if (d.mas) { conMas = !conMas; conPintarElegir(); return; }
+    if (d.vermas) { conLim += 12; conPintarElegir(); return; }
+    if (d.k) {
+      var k = d.k, v = k === 'rec' ? Number(d.v) : k === 'lujo' ? true : d.v;
+      if (val(k) === v) { S[k] = null; delete NL[k]; } else { S[k] = v; delete NL[k]; }
+      medir('tero_busqueda_filtro', { filtro: k, modo: 'elegir' }); conPintarElegir(); return;
+    }
+    if (d.id && !e.target.closest('a')) { conClose(); try { window.zwOpenProjectFicha(d.id); } catch (err) {} }
   }
 
   /* Título del mapa: se ve al entrar y se desvanece al empezar a usar el mapa o a los pocos segundos */
