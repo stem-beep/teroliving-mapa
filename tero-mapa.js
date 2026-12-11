@@ -733,7 +733,7 @@
     C = TEMA === 'dia' ? DIA : NOCHE; LUX = TEMA === 'dia';
     var h = document.documentElement; h.classList.toggle('tm3d-dia', LUX); h.classList.toggle('tm3d-noche', !LUX);
     if (wrap) { wrap.style.background = C.sea; }
-    if (veil) { veil.style.backgroundColor = C.sea; veil.classList.toggle('poster', LUX); }
+    if (veil) { veil.style.backgroundColor = LUX ? C.land : C.sea; veil.classList.toggle('poster', LUX); }
     document.querySelectorAll('.tm3d-tema button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === TEMA)); });
     var ic = document.querySelector('.tm3d-tema-ico'); if (ic) { ic.innerHTML = LUX ? ICO_T.luna : ICO_T.sol; ic.setAttribute('aria-label', LUX ? 'Ver el mapa de noche' : 'Ver el mapa de día'); }
     if (!map || !map.getLayer('land')) { return; }
