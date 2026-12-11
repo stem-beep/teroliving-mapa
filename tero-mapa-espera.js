@@ -52,6 +52,7 @@
   }
   if (ik) { try { sessionStorage.setItem('teroIntroSeen', '1'); localStorage.setItem('teroIntroVisto', String(Date.now())); } catch (e) {} }
   var rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (/[?&]mapa=2080\b/.test(location.search)) { ik = null; }
   if (ik && !rm && base) { try { introStart(ik); } catch (e) {} }
   function introStart(k) {
     var I = window.__teroIntro = { k: k, salio: false };

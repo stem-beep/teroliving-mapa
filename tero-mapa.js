@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.24.1';
+  var VERSION = '1.24.2';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1941,6 +1941,8 @@
   }
 
   function start() {
+    /* Maqueta «Mapa 2080» (?mapa=2080): el mapa de siempre no arranca debajo, para no cargar dos mapas en el teléfono */
+    if (/[?&]mapa=2080\b/.test(location.search)) { log('modo maqueta 2080'); return; }
     var n = 0;
     (function wait() {
       if (window.ZONES && window.ZONES.length && typeof window.zwZoneDotClick === 'function' && document.querySelector('.zonas-widget .zw-map-stage')) {
