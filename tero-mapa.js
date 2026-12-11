@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.10.0';
+  var VERSION = '1.10.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -153,7 +153,7 @@
     /* Teléfono, vista general: la hoja muestra una sola llamada a la acción; las tarjetas aparecen al tocarla o al elegir zona */
     '.tm3d-cta{display:none;}',
     '@media (max-width:760px){.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .zw-side-panel:not(.zw-sheet-open) .zw-panel-list{display:none !important;}.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .zw-side-panel:not(.zw-sheet-open) .tm3d-cta{display:flex;}.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .tm3d-zm.soon{display:none;}}',
-    '.tm3d-cta{all:unset;box-sizing:border-box;width:100%;min-height:52px;margin:12px 0 4px;align-items:center;justify-content:center;gap:10px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 24px rgba(84,183,114,.28);-webkit-tap-highlight-color:transparent;}',
+    '.tm3d-cta{all:unset;display:none;box-sizing:border-box;width:100%;min-height:52px;margin:12px 0 4px;align-items:center;justify-content:center;gap:10px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 24px rgba(84,183,114,.28);-webkit-tap-highlight-color:transparent;}',
     '.tm3d-cta:active{background:#2E6B45;}',
     '.tm3d-cta svg{width:16px;height:16px;}',
     '@media (max-width:760px){body.tm3d-mapa-vista .zw-ig{display:none !important;}body.tm3d-mapa-vista a.tm3d-wa{bottom:var(--tm3d-wa,96px) !important;transition:bottom .25s ease;}}',
