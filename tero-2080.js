@@ -93,11 +93,14 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
         L.m.setOffset([0, -Math.min(L.h * ppm * sp, innerHeight * 0.45)]);
         if (!choca) return;
         const r = L.el.getBoundingClientRect(), tapa = cajas.some(c => r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom + 2 && r.bottom > c.top - 2);
-        const fuera = r.right < 8 || r.left > innerWidth - 8; const no = tapa || fuera || cajas.length >= 5; L.el.classList.toggle('tapa', no); if (!no) cajas.push(r);
+        const fuera = r.left < 4 || r.right > innerWidth - 4; const no = tapa || fuera || cajas.length >= 5; L.el.classList.toggle('tapa', no); if (!no) cajas.push(r);
       });
     }
     map.on('move', alza); map.on('moveend', alza);
-    const caja = id => { const ps = proj.filter(p => p.z === id), b = new maplibregl.LngLatBounds(); ps.forEach(p => b.extend(p.u.ll)); return b; };
+    /* Caja de la zona sin las torres sueltas que quedan muy lejos del grupo: así el foco es el conjunto principal */
+    const caja = id => { const ps = proj.filter(p => p.z === id), med = k => ps.map(p => p.u.ll[k]).sort((x, y) => x - y)[ps.length >> 1];
+      const m = [med(0), med(1)], dd = p => Math.hypot((p.u.ll[0] - m[0]) * 0.988, p.u.ll[1] - m[1]), ds = ps.map(dd).sort((x, y) => x - y), lim = Math.max(ds[ds.length >> 1] * 2.2, 0.006);
+      const b = new maplibregl.LngLatBounds(); ps.filter(p => dd(p) <= lim).forEach(p => b.extend(p.u.ll)); return b; };
     const centro = id => { const ps = proj.filter(p => p.z === id); return [ps.reduce((a, p) => a + p.u.ll[0], 0) / ps.length, ps.reduce((a, p) => a + p.u.ll[1], 0) / ps.length]; };
     Z.slice(1).forEach(z => { z.c = centro(z[0]); z.n = proj.filter(p => p.z === z[0]).length; const el = document.createElement('div'); el.className = 'zn';
       el.innerHTML = esc(z[1]) + '<small>' + z.n + (z.n === 1 ? ' proyecto' : ' proyectos') + '</small>'; z.el = el; new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(z.c).addTo(map); });
@@ -133,8 +136,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
     function enc(id) {
       const b = caja(id), br = map.getBearing(), pad = { top: innerHeight * 0.26, bottom: innerHeight * 0.16, left: 44, right: 44 };
       const c = map.cameraForBounds(b, { padding: pad, bearing: br, maxZoom: 16.2 }) || { center: b.getCenter(), zoom: 15.5 };
-      const m = centro(id), cc = maplibregl.LngLat.convert(c.center);
-      return { center: [(cc.lng + m[0]) / 2, (cc.lat + m[1]) / 2], zoom: Math.min(c.zoom + 0.1, 16.4), pitch: 60, bearing: br };
+      return { center: c.center, zoom: Math.min(c.zoom + 0.15, 16.4), pitch: 60, bearing: br };
     }
     function gira() { girando = true; (function paso() { if (!girando) return; map.easeTo({ bearing: map.getBearing() + 12, duration: 9000, easing: t => t }); map.once('moveend', () => { if (girando) paso(); }); })(); }
     const para = () => { tocado = true; if (girando) { girando = false; map.stop(); } };
