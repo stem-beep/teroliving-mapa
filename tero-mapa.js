@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.0';
+  var VERSION = '1.18.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1205,6 +1205,8 @@
     'html.tm3d-cab-b .tm3d-chip.guia{background:rgba(255,255,255,.94) !important;color:#231F20 !important;box-shadow:0 6px 20px rgba(35,31,32,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
     'html.tm3d-cab-b .tm3d-chip.guia:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#54B772;vertical-align:1px;}',
     'html.tm3d-cab-a .tm3d-tema-ico,html.tm3d-cab-b .tm3d-tema-ico{top:auto;right:auto;left:14px;bottom:150px;width:40px;height:40px;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(35,31,32,.14);}}',
+    /* De día, cuando el título ya se desvaneció, también se va la sombra oscura que tenía detrás */
+    'html.tm3d-dia.tm3d-sin-titulo .zonas-widget .hero-overlay-bg{opacity:0;transition:opacity .5s ease;pointer-events:none;}',
     '@media (prefers-reduced-motion:reduce){.tm3d-chips,.tm3d-guia,.tm3d-guia-c{transition:none;}}'
   ].join('\n');
   var FLECHA = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';

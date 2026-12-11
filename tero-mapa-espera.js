@@ -1,4 +1,4 @@
-/* TERO Mapa 3D · cabecera de Inicio. Versión 1.2.0 (11 dic 2026).
+/* TERO Mapa 3D · cabecera de Inicio. Versión 1.2.1 (11 dic 2026).
    1) El mapa dibujado viejo (SVG y puntos) no se muestra ni se descarga.
    2) De día, mientras carga el 3D, se ve al instante una imagen liviana de la ciudad (data/poster-dia.jpg, 34 KB).
    3) Empieza a bajar MapLibre y los datos del mapa desde aquí, para que el módulo del pie los encuentre listos.
@@ -21,6 +21,7 @@
   }
   if (base && /\/teroliving-mapa@/.test(base) && document.head) {
     pre('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'script');
+    if (dia) { pre(base + 'data/poster-dia.jpg', 'image'); }
     ['zonas.json', 'proyectos.json', 'land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'iconos.json'].forEach(function (f) { pre(base + 'data/' + f, 'fetch'); });
   }
   function cambiar(img) {
