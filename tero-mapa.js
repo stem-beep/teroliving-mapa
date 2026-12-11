@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.8.2';
+  var VERSION = '1.9.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -105,6 +105,13 @@
   function pad(kind) {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (phone() && kind !== 'zona') {
+      /* Vista general en teléfono: el encuadre usa exactamente el espacio libre entre el título y la hoja de tarjetas */
+      var wr = wrap.getBoundingClientRect(), ov = document.querySelector('.zonas-widget .hero-overlay'), sp = document.querySelector('.zonas-widget .zw-side-panel');
+      var top = ov ? Math.max(40, ov.getBoundingClientRect().bottom - wr.top + 12) : Math.round(h * 0.14);
+      var bot = sp ? Math.max(60, wr.bottom - sp.getBoundingClientRect().top + 12) : Math.round(h * 0.32);
+      if (top + bot < h - 160) { return { top: top, bottom: bot, left: 20, right: 60 }; }
+    }
     if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 24, right: 70 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
@@ -141,6 +148,15 @@
     '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) span.t{padding:6px 9px 6px 8px;gap:6px;}',
     '.tm3d-zm.oculto{opacity:0;pointer-events:none;}',
     '.tm3d-zm.izq span.t{flex-direction:row-reverse;padding:8px 10px 8px 12px;}',
+    /* Teléfono: fila de zonas en la hoja de tarjetas (como las categorías de Airbnb) */
+    '.tm3d-chips{display:none;}',
+    '@media (max-width:760px){.tm3d-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch;}.tm3d-chips::-webkit-scrollbar{display:none;}.zw-zona-sel .tm3d-chips{display:none;}}',
+    '.tm3d-chip{all:unset;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font:700 13px/1 "Nunito Sans",Arial,sans-serif;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
+    '.tm3d-chip i{width:8px;height:8px;border-radius:50%;background:#54B772;}',
+    '.tm3d-chip em{font-style:normal;color:#54B772;}',
+    '.tm3d-chip:active{background:#231F20;border-color:#54B772;}',
+    /* Teléfono, con el mapa en pantalla: Instagram se esconde y WhatsApp sube sobre la hoja para no tapar las tarjetas */
+    '@media (max-width:760px){body.tm3d-mapa-vista .zw-ig{display:none !important;}body.tm3d-mapa-vista a.tm3d-wa{bottom:var(--tm3d-wa,96px) !important;transition:bottom .25s ease;}}',
     '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
     '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
     '.tm3d-pm.on{visibility:visible;}',
@@ -365,7 +381,7 @@
     Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
     if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
-    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.3 : 11.3, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.3 : 11.3, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: phone() ? 40 : HOME.pitch, bearing: HOME.bearing };
   }
   /* La vista inicial se calcula una vez (con el panel como está al cargar) y «Regresar» vuelve exactamente a ella */
   var homeView = null;
@@ -410,12 +426,44 @@
     o.pitch = 58; o.bearing = br; o.essential = true;
     if (RM) { map.jumpTo(o); } else { o.duration = 2400; map.flyTo(o); }
   }
+  function chips() {
+    var head = document.querySelector('.zonas-widget .zw-panel-head-top');
+    if (!head || document.querySelector('.tm3d-chips')) { return; }
+    var row = document.createElement('div'); row.className = 'tm3d-chips'; row.setAttribute('role', 'list');
+    (window.ZONES || []).filter(function (z) { return zoneMarkers[z.id] && !zoneMarkers[z.id].soon; })
+      .sort(function (a, b) { return zoneCount(b.id) - zoneCount(a.id); })
+      .forEach(function (z) {
+        var n = zoneCount(z.id), c = document.createElement('button');
+        c.type = 'button'; c.className = 'tm3d-chip'; c.setAttribute('role', 'listitem');
+        c.innerHTML = '<i></i>' + esc(zoneName(z)) + ' <em>' + n + '</em>';
+        c.setAttribute('aria-label', zoneName(z) + ', ' + n + (n === 1 ? ' proyecto' : ' proyectos'));
+        c.addEventListener('click', function () { try { window.zwZoneDotClick(z.id); } catch (e) { log(e.message); } });
+        row.appendChild(c);
+      });
+    head.parentNode.insertBefore(row, head.nextSibling);
+  }
+  function floaters() {
+    var widget = document.querySelector('.zonas-widget');
+    var wa = [].slice.call(document.querySelectorAll('a[href*="wa.me"]')).filter(function (a) { return getComputedStyle(a).position === 'fixed'; })[0];
+    if (!widget || !wa) { return; }
+    wa.classList.add('tm3d-wa');
+    function upd() {
+      var r = widget.getBoundingClientRect(), side = document.querySelector('.zonas-widget .zw-side-panel');
+      var on = phone() && r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.6;
+      document.body.classList.toggle('tm3d-mapa-vista', on);
+      if (on && side) { document.body.style.setProperty('--tm3d-wa', Math.max(16, Math.round(window.innerHeight - side.getBoundingClientRect().top + 12)) + 'px'); }
+    }
+    window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd);
+    new MutationObserver(upd).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setInterval(upd, 1500); upd();
+  }
   function syncZone() {
     if (!ready) { return; }
     var z = currentZone();
     if (z === lastZone) { return; }
     lastZone = z;
     Object.keys(zoneMarkers).forEach(function (k) { zoneMarkers[k].el.classList.toggle('on', k === z); });
+    var wd = document.querySelector('.zonas-widget'); if (wd) { wd.classList.toggle('zw-zona-sel', !!z); }
     projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
     try { towerPaint(); } catch (e) {}
     if (z) { goZone(z); } else { goHome(false); }
@@ -576,6 +624,7 @@
         map.on('mouseleave', 'proj', function () { map.getCanvas().style.cursor = ''; });
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
+        try { chips(); floaters(); } catch (e) { log(e.message); }
         addProjectMarkers();
         cardSync();
         hookRender();
