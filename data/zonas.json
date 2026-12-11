@@ -1,14 +1,47 @@
 {
-  "_nota": "Centro aproximado de cada zona (ESTIMADO, 11 dic 2026). Solo ubica la etiqueta de la zona; confirmar con TJ. Las claves son los slugs de la colección Zonas.",
-  "santa-maria": [-79.4840, 9.0300],
-  "costa-del-este": [-79.4670, 9.0125],
-  "san-miguelito": [-79.5050, 9.0360],
-  "obarrio": [-79.5200, 8.9880],
-  "san-francisco": [-79.5070, 8.9960],
-  "cinta-costera": [-79.5260, 8.9770],
-  "punta-pacifica": [-79.5090, 8.9810],
-  "ocean-reef-islands": [-79.5110, 8.9735],
-  "coco-del-mar": [-79.4975, 8.9965],
-  "causeway-de-amador": [-79.5320, 8.9130],
-  "bella-vista-marbella": [-79.5230, 8.9830]
+"_nota": "Centro de cada zona: solo ubica la etiqueta. Revisado 11 dic 2026 contra Overture Maps (divisions y nombres de edificios, release 2026-11-18). Santa María = Santa María Golf (hotel The Santa Maria y Santa Maria Office Plex), no el barrio Santa María de Betania. San Miguelito, Cinta Costera y Causeway siguen ESTIMADO.",
+"santa-maria": [
+-79.457,
+9.0278
+],
+"costa-del-este": [
+-79.467,
+9.0125
+],
+"san-miguelito": [
+-79.505,
+9.036
+],
+"obarrio": [
+-79.5189,
+8.9865
+],
+"san-francisco": [
+-79.507,
+8.996
+],
+"cinta-costera": [
+-79.526,
+8.977
+],
+"punta-pacifica": [
+-79.5079,
+8.9764
+],
+"ocean-reef-islands": [
+-79.5055,
+8.9712
+],
+"coco-del-mar": [
+-79.4966,
+8.9959
+],
+"causeway-de-amador": [
+-79.532,
+8.913
+],
+"bella-vista-marbella": [
+-79.523,
+8.983
+]
 }

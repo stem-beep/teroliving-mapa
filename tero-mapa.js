@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.3.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -236,14 +236,16 @@
   }
 
   /* Escape (revisión A4): galería → ficha de proyecto → ficha de zona → zona elegida */
+  function shown(id) { var el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'; }
   function onKey(e) {
     if (e.key !== 'Escape' || e.defaultPrevented) { return; }
     try {
       var lb = document.getElementById('zwLightbox');
       if (lb && lb.offsetParent !== null && getComputedStyle(lb).visibility !== 'hidden' && getComputedStyle(lb).opacity !== '0') { window.zwCloseLightbox && window.zwCloseLightbox(); return; }
       var fs = window.zwFichaState || {};
-      if (fs.openProjectId && window.zwCloseProjectFicha) { window.zwCloseProjectFicha(); return; }
-      if (fs.openZoneId && window.zwCloseZoneFicha) { window.zwCloseZoneFicha(); return; }
+      if (fs.openProjectId && shown('zw-project-ficha-overlay') && window.zwCloseProjectFicha) { window.zwCloseProjectFicha(); return; }
+      /* El widget no borra openZoneId al cerrar la ficha de zona: se mira si la ficha se ve de verdad. */
+      if (fs.openZoneId && shown('zw-zone-ficha-overlay') && window.zwCloseZoneFicha) { window.zwCloseZoneFicha(); return; }
       if (currentZone() && window.zwClearZone) { window.zwClearZone(); }
     } catch (err) {}
   }
