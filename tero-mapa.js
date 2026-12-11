@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.4.3';
+  var VERSION = '1.4.4';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -215,6 +215,11 @@
     });
     return { type: 'FeatureCollection', features: out };
   }
+  function ringArea(r) {
+    var kx = 111320 * Math.cos(9 * Math.PI / 180), ky = 110570, a = 0;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) { a += (r[j][0] * kx) * (r[i][1] * ky) - (r[i][0] * kx) * (r[j][1] * ky); }
+    return Math.abs(a / 2);
+  }
   function projTowers(bld) {
     var out = [], kx = 1 / (111320 * Math.cos(9 * Math.PI / 180)), ky = 1 / 110570, half = 16;
     (window.PROJECTS || []).forEach(function (p) {
@@ -222,13 +227,13 @@
       var ring = null;
       for (var i = 0; i < bld.features.length; i++) {
         var r = bld.features[i].geometry.coordinates[0];
-        if (inRing(v.ll, r)) { ring = r; bld.features.splice(i, 1); break; }
+        if (inRing(v.ll, r) && ringArea(r) > 300) { ring = r; bld.features.splice(i, 1); break; }
       }
       if (!ring) {
         var x = v.ll[0], y = v.ll[1], dx = half * kx, dy = half * ky;
         ring = [[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]];
       }
-      out.push({ type: 'Feature', properties: { h: Math.round(v.pisos * 3.25), z: p.zone, id: p.id }, geometry: { type: 'Polygon', coordinates: [ring] } });
+      out.push({ type: 'Feature', properties: { h: Math.round(v.alto || v.pisos * 3.25), z: p.zone, id: p.id }, geometry: { type: 'Polygon', coordinates: [ring] } });
     });
     return { type: 'FeatureCollection', features: out };
   }
@@ -272,6 +277,13 @@
   function goZone(id) {
     var zm = zoneMarkers[id]; if (!zm) { return; }
     var pts = projMarkers.filter(function (p) { return p.z === id; });
+    /* Se encuadra el grupo principal: un proyecto suelto a más de 1,2 km de la mediana no aleja la cámara */
+    if (pts.length > 2) {
+      var med = function (k) { var a = pts.map(function (p) { return p.ll[k]; }).sort(function (x, y) { return x - y; }); return a[Math.floor(a.length / 2)]; };
+      var mx = med(0), my = med(1), kx = 111320 * Math.cos(9 * Math.PI / 180), ky = 110570;
+      var core = pts.filter(function (p) { return Math.hypot((p.ll[0] - mx) * kx, (p.ll[1] - my) * ky) < 1200; });
+      if (core.length >= 2) { pts = core; }
+    }
     var o;
     if (pts.length > 1) {
       var b = new maplibregl.LngLatBounds(); pts.forEach(function (p) { b.extend(p.ll); });

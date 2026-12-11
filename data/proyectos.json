@@ -1,32 +1,201 @@
 {
-  "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa se calcula como pisos x 3,25 m (ESTIMADO). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id).",
-  "ubicaciones": {
-    "maison": { "ll": [-79.4435687, 9.0272204], "pisos": 69, "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent. Pisos: CTBUH Skyscraper Center (69 pisos, 235 m)" },
-    "bosco-di-santa-maria": { "ll": [-79.4542621, 9.0338221], "fuente": "Google Maps: Bosco Di Santa Maria, Blvd. Sta. María. Pisos: sin fuente" },
-    "casa-bosco": { "ll": [-79.4542621, 9.0338221], "fuente": "Google Maps devuelve Bosco Di Santa Maria (mismo desarrollo, casas). Ubicación ESTIMADO" },
-    "celeste": { "ll": [-79.4650142, 9.0249707], "pisos": 42, "fuente": "Google Maps: PH CELESTE, Santa Maria & Country Club. Pisos: panama-real-estate.com (42 niveles)" },
-    "corotu": { "ll": [-79.4449072, 9.0255817], "pisos": 47, "fuente": "Google Maps: PH Corotú Santa María, lote HD. Pisos: panamaequity.com (47 pisos)" },
-    "guayacan": { "ll": [-79.4461687, 9.0306186], "pisos": 47, "fuente": "Google Maps: PH GUAYACÁN. Pisos: panamaequity.com (47 pisos)" },
-    "oceana": { "ll": [-79.4449276, 9.0252832], "pisos": 29, "fuente": "Google Maps: Oceana Residences & Skyhomes. Pisos: panamaequity.com (29 pisos)" },
-    "the-ivy": { "ll": [-79.4444219, 9.0258125], "pisos": 46, "fuente": "Google Maps: PH The Ivy. Pisos: Engel & Völkers (46 pisos)" },
-    "the-woods": { "ll": [-79.4461479, 9.0243528], "fuente": "Google Maps: PH The Woods | Sta. Maria. Son casas: solo pin" },
-    "puerto-ladera": { "ll": [-79.5063905, 9.0360115], "fuente": "Google Maps: PH PUERTO LADERA, Av. Boyd Roosevelt, San Miguelito" },
-    "dieci": { "ll": [-79.4670494, 9.011403], "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar" },
-    "awa": { "ll": [-79.5296963, 8.9740903], "fuente": "Google Maps: AWA byLIVING - Marjalizo" },
-    "aurum": { "ll": [-79.4685781, 9.0140625], "fuente": "Google Maps: Aurum Costa del Este" },
-    "be-living": { "ll": [-79.5115123, 8.992703], "fuente": "Google Maps: P.H. beLiving - Marjalizo, C. 67 Este" },
-    "bioma": { "ll": [-79.4663306, 9.014204], "fuente": "Google Maps: Bioma" },
-    "euphoria": { "ll": [-79.5083572, 8.9841317], "fuente": "Google Maps: Euphoria ART DISTRIC - Marjalizo, Av. B Sur" },
-    "generation-tower": { "ll": [-79.4646547, 9.0114088], "fuente": "Google Maps: Generation Tower, Costa del Este" },
-    "ipanema": { "ll": [-79.4808224, 9.0080991], "fuente": "Google Maps: Ipanema Oceanfront Residences" },
-    "madero": { "ll": [-79.4679106, 9.0150791], "fuente": "Google Maps: PH MADERO" },
-    "mova": { "ll": [-79.5192071, 8.9858769], "fuente": "Google Maps: MOVA by B&B Italia, Calle 56 y 57" },
-    "the-hub": { "ll": [-79.5058049, 8.9935051], "fuente": "Google Maps: THE HUB" },
-    "the-well-panama": { "ll": [-79.5192382, 8.9852244], "fuente": "Google Maps: The Well, Calle San Gabriel" },
-    "wanders": { "ll": [-79.5169344, 8.9806805], "fuente": "Google Maps: Wanders and Yoo" },
-    "vibe": { "ll": [-79.5307459, 8.9728035], "fuente": "Google Maps: Vibe - Cinta Costera" },
-    "nuovo-by-armani-casa": { "ll": [-79.530038, 8.9738456], "fuente": "Google Maps: Nuovo - Armani/Casa" },
-    "armonia": { "ll": [-79.5308222, 8.9729984], "fuente": "Google Maps: PH Armonía Bella Vista, C. 41 Este" },
-    "kyte": { "ll": [-79.5211517, 8.9879769], "fuente": "Google Maps: Kyte byLiving - Marjalizo, Calle Juan Ramón Poll" }
+ "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa es la publicada (alto, VERIFICADO) o, si no hay, pisos x 3,25 m (ESTIMADO). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id).",
+ "ubicaciones": {
+  "maison": {
+   "ll": [
+    -79.4435687,
+    9.0272204
+   ],
+   "pisos": 69,
+   "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent. Pisos: CTBUH Skyscraper Center (69 pisos, 235 m)",
+   "alto": 235
+  },
+  "bosco-di-santa-maria": {
+   "ll": [
+    -79.4542621,
+    9.0338221
+   ],
+   "fuente": "Google Maps: Bosco Di Santa Maria, Blvd. Sta. María. Pisos: sin fuente"
+  },
+  "casa-bosco": {
+   "ll": [
+    -79.4542621,
+    9.0338221
+   ],
+   "fuente": "Google Maps devuelve Bosco Di Santa Maria (mismo desarrollo, casas). Ubicación ESTIMADO"
+  },
+  "celeste": {
+   "ll": [
+    -79.4650142,
+    9.0249707
+   ],
+   "pisos": 42,
+   "fuente": "Google Maps: PH CELESTE, Santa Maria & Country Club. Pisos: panama-real-estate.com (42 niveles)"
+  },
+  "corotu": {
+   "ll": [
+    -79.4449072,
+    9.0255817
+   ],
+   "pisos": 47,
+   "fuente": "Google Maps: PH Corotú Santa María, lote HD. Pisos: panamaequity.com (47 pisos)"
+  },
+  "guayacan": {
+   "ll": [
+    -79.4461687,
+    9.0306186
+   ],
+   "pisos": 47,
+   "fuente": "Google Maps: PH GUAYACÁN. Pisos: panamaequity.com (47 pisos)"
+  },
+  "oceana": {
+   "ll": [
+    -79.4449276,
+    9.0252832
+   ],
+   "pisos": 29,
+   "fuente": "Google Maps: Oceana Residences & Skyhomes. Pisos: panamaequity.com (29 pisos)"
+  },
+  "the-ivy": {
+   "ll": [
+    -79.4444219,
+    9.0258125
+   ],
+   "pisos": 46,
+   "fuente": "Google Maps: PH The Ivy. Pisos: Engel & Völkers (46 pisos)"
+  },
+  "the-woods": {
+   "ll": [
+    -79.4461479,
+    9.0243528
+   ],
+   "fuente": "Google Maps: PH The Woods | Sta. Maria. Son casas: solo pin"
+  },
+  "puerto-ladera": {
+   "ll": [
+    -79.5063905,
+    9.0360115
+   ],
+   "fuente": "Google Maps: PH PUERTO LADERA, Av. Boyd Roosevelt, San Miguelito"
+  },
+  "dieci": {
+   "ll": [
+    -79.4670494,
+    9.011403
+   ],
+   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar"
+  },
+  "awa": {
+   "ll": [
+    -79.5296963,
+    8.9740903
+   ],
+   "fuente": "Google Maps: AWA byLIVING - Marjalizo"
+  },
+  "aurum": {
+   "ll": [
+    -79.4685781,
+    9.0140625
+   ],
+   "fuente": "Google Maps: Aurum Costa del Este"
+  },
+  "be-living": {
+   "ll": [
+    -79.5115123,
+    8.992703
+   ],
+   "fuente": "Google Maps: P.H. beLiving - Marjalizo, C. 67 Este"
+  },
+  "bioma": {
+   "ll": [
+    -79.4663306,
+    9.014204
+   ],
+   "fuente": "Google Maps: Bioma"
+  },
+  "euphoria": {
+   "ll": [
+    -79.5083572,
+    8.9841317
+   ],
+   "fuente": "Google Maps: Euphoria ART DISTRIC - Marjalizo, Av. B Sur"
+  },
+  "generation-tower": {
+   "ll": [
+    -79.4646547,
+    9.0114088
+   ],
+   "fuente": "Google Maps: Generation Tower, Costa del Este"
+  },
+  "ipanema": {
+   "ll": [
+    -79.4808224,
+    9.0080991
+   ],
+   "fuente": "Google Maps: Ipanema Oceanfront Residences"
+  },
+  "madero": {
+   "ll": [
+    -79.4679106,
+    9.0150791
+   ],
+   "fuente": "Google Maps: PH MADERO"
+  },
+  "mova": {
+   "ll": [
+    -79.5192071,
+    8.9858769
+   ],
+   "fuente": "Google Maps: MOVA by B&B Italia, Calle 56 y 57"
+  },
+  "the-hub": {
+   "ll": [
+    -79.5058049,
+    8.9935051
+   ],
+   "fuente": "Google Maps: THE HUB"
+  },
+  "the-well-panama": {
+   "ll": [
+    -79.5192382,
+    8.9852244
+   ],
+   "fuente": "Google Maps: The Well, Calle San Gabriel"
+  },
+  "wanders": {
+   "ll": [
+    -79.5169344,
+    8.9806805
+   ],
+   "fuente": "Google Maps: Wanders and Yoo"
+  },
+  "vibe": {
+   "ll": [
+    -79.5307459,
+    8.9728035
+   ],
+   "fuente": "Google Maps: Vibe - Cinta Costera"
+  },
+  "nuovo-by-armani-casa": {
+   "ll": [
+    -79.530038,
+    8.9738456
+   ],
+   "fuente": "Google Maps: Nuovo - Armani/Casa"
+  },
+  "armonia": {
+   "ll": [
+    -79.5308222,
+    8.9729984
+   ],
+   "fuente": "Google Maps: PH Armonía Bella Vista, C. 41 Este"
+  },
+  "kyte": {
+   "ll": [
+    -79.5211517,
+    8.9879769
+   ],
+   "fuente": "Google Maps: Kyte byLiving - Marjalizo, Calle Juan Ramón Poll"
   }
+ }
 }
