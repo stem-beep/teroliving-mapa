@@ -142,6 +142,10 @@
     '.tpj-cuota:focus-visible{outline:2px solid #54B772;outline-offset:3px;}',
     '.tpj-card .tpj-acts{margin:0 0 16px;}',
     '.tpj-card .tpj-sec{margin-top:auto;}',
+    '.tpj-res{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:#EEF7F1;color:#2E6B45;font-size:13px;font-weight:700;}',
+    '.tpj-res b{font-size:15px;white-space:nowrap;}',
+    '.tpj-res:focus-visible{outline:2px solid #54B772;outline-offset:3px;}',
+    '.tpj-plan{scroll-margin-top:80px;}',
     '.tpj-card .tpj-eb{color:var(--mut);margin-bottom:8px;}',
     '.tpj-cname{display:none;}',
     '.tpj-price{font-family:Fraunces,Georgia,serif;font-size:30px;margin:0 0 12px;}',
@@ -350,6 +354,7 @@
       '  <div class="tpj-acts"><a class="tpj-cta" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener">' + (ago ? 'Ver proyectos similares' : 'Hablar con un asesor') + '</a></div>' +
       '  <div class="tpj-stats">' + stats.map(function (s) { return '<div class="tpj-stat"><span>' + ico(s[0]) + esc(s[1]) + '</span><b>' + esc(s[2]) + '</b></div>'; }).join('') +
       (qiv === null ? '' : '<div class="tpj-stat w' + (qiv ? ' ok' : '') + '"><span>' + ico('check') + 'Residencia (QIV)</span><b>' + (qiv ? 'Alcanza el mínimo' : 'Por debajo del mínimo') + '</b></div>') + '</div>' +
+      (!ago && precio ? '  <button type="button" class="tpj-res" data-go="plan"><span>Separas con el 10% (plan ilustrativo)</span><b>' + usd(precio * 0.10) + '</b></button>' : '') +
       '  <a class="tpj-sec" href="' + mapa + '">' + ico('pin') + 'Ver en el mapa</a>' +
       (ago ? '' : '  <p class="tpj-note">Precio desde, referencial y sujeto a cambio de la promotora. Cuota: extranjero, 30% de abono, 30 años, 8,5%.</p>') +
       '</aside>';
@@ -387,7 +392,7 @@
     var lb = lightbox(items, name);
     $$('[data-lb]', w).forEach(function (b) { b.addEventListener('click', function () { lb.open(0); }); });
     if ($('.tpj-gal', w)) { mosaic($('.tpj-gal', w), items, lb); }
-    $$('[data-go="calc"]', w).forEach(function (b) { b.addEventListener('click', function () { var c = $('.tpj-calc', w); if (c) { c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } }); });
+    $$('[data-go]', w).forEach(function (b) { b.addEventListener('click', function () { var c = $('.tpj-' + b.dataset.go, w); if (c) { c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } }); });
     if ($('.tpj-calc', w)) { cotizador($('.tpj-calc', w), precio, 'Hola TERO, vi ' + name + ' en la web.'); }
     document.documentElement.classList.add('tpj-on');
     /* Logo del encabezado igual al de Inicio (en la plantilla salía el texto «TERO°») */
