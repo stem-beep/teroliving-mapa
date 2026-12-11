@@ -1,4 +1,4 @@
-/* TERO Mapa 3D · cabecera de Inicio. Versión 1.4.1 (11 dic 2026).
+/* TERO Mapa 3D · cabecera de Inicio. Versión 1.5.0 (11 dic 2026).
    1) El mapa dibujado viejo (SVG y puntos) no se muestra ni se descarga.
    2) De día, mientras carga el 3D, el fondo es claro y liso (sin imagen fija: TJ la vio como mala carga).
    3) Empieza a bajar MapLibre y los datos del mapa desde aquí, para que el módulo del pie los encuentre listos.
@@ -47,9 +47,10 @@
   var ik = (location.search.match(/[?&]intro=([abx])/) || [])[1] || null;
   if (ik === 'x') { ik = null; } else if (!ik) {
     ik = 'a';
-    try { if (sessionStorage.getItem('teroIntroSeen')) { ik = null; (document.head || document.documentElement).appendChild(Object.assign(document.createElement('style'), { textContent: '#tero-intro{display:none !important;}' })); } } catch (e) {}
+    /* Revisión (11 dic 2026): quien vuelve (comprador que repite) no tiene que esperar la intro. Se ve una vez cada 30 días. */
+    try { var vis = +localStorage.getItem('teroIntroVisto') || 0; if (sessionStorage.getItem('teroIntroSeen') || Date.now() - vis < 30 * 864e5) { ik = null; try { sessionStorage.setItem('teroIntroSeen', '1'); } catch (e2) {} (document.head || document.documentElement).appendChild(Object.assign(document.createElement('style'), { textContent: '#tero-intro{display:none !important;}' })); } } catch (e) {}
   }
-  if (ik) { try { sessionStorage.setItem('teroIntroSeen', '1'); } catch (e) {} }
+  if (ik) { try { sessionStorage.setItem('teroIntroSeen', '1'); localStorage.setItem('teroIntroVisto', String(Date.now())); } catch (e) {} }
   var rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (ik && !rm && base) { try { introStart(ik); } catch (e) {} }
   function introStart(k) {

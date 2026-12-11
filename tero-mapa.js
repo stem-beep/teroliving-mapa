@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.23.1';
+  var VERSION = '1.24.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -201,6 +201,7 @@
     'html.tm3d-tit .zonas-widget .hero-title em{font-style:italic;color:#2E6B45 !important;}',
     'html.tm3d-noche.tm3d-tit .zonas-widget .hero-title{color:#fff !important;}html.tm3d-noche.tm3d-tit .zonas-widget .hero-title em{color:#54B772 !important;}',
     '.tm3d-tit-sub{margin:10px 0 0;font:600 14px/1.4 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    'html.tm3d-noche .tm3d-tit-sub{color:rgba(255,255,255,.72);}',
     /* Buscador */
     'html.tm3d-bus-abierto,html.tm3d-bus-abierto body{overflow:hidden;}',
     '.tm3d-activos{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(84,183,114,.12);border:1px solid rgba(84,183,114,.35);font:700 13px/1.3 "Nunito Sans",Arial,sans-serif;color:#fff;}',
@@ -557,7 +558,7 @@
     Object.keys(zoneMarkers).map(function (id) { return { id: id, z: zoneMarkers[id] }; })
       .sort(function (a, b) { return (b.id === sel) - (a.id === sel) || (a.z.soon - b.z.soon) || (zoneCount(b.id) - zoneCount(a.id)); })
       .forEach(function (o) {
-        var el = o.z.el, t = el.querySelector('span.t'); el.classList.remove('mini', 'oculto', 'izq'); t.style.transform = '';
+        var el = o.z.el, t = el.querySelector('span.t'), nb = el.querySelector('b'); el.classList.remove('mini', 'oculto', 'izq', 'vert'); t.style.transform = ''; if (nb) { nb.style.transform = ''; }
         var r = t.getBoundingClientRect();
         if (!r.width) { return; }
         if (!bad(r)) { boxes.push(r); return; }
@@ -567,6 +568,19 @@
         r = t.getBoundingClientRect();
         if (!bad(r)) { boxes.push(r); return; }
         el.classList.remove('izq'); t.style.transform = '';
+        /* Nombres como texto del mapa: tercer intento, el nombre centrado arriba o abajo del punto */
+        if (nb && document.documentElement.classList.contains('tm3d-air')) {
+          var di = el.querySelector('i').getBoundingClientRect(), br = nb.getBoundingClientRect();
+          var dx = (di.left + di.width / 2) - (br.left + br.width / 2);
+          var ok = [-15, 15].some(function (dy) {
+            nb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            var rb = nb.getBoundingClientRect();
+            if (bad(rb)) { return false; }
+            boxes.push(rb, di); el.classList.add('vert'); return true;
+          });
+          if (ok) { return; }
+          nb.style.transform = '';
+        }
         el.classList.add('mini'); boxes.push(t.getBoundingClientRect());
       });
     projMarkers.forEach(function (p) {
@@ -696,9 +710,9 @@
   }
   /* Ciudad viva (TJ, 11 dic 2026: «que el mapa se mueva»): después de la entrada la cámara gira muy despacio
      alrededor de las zonas. Se detiene al tocar, arrastrar o hacer rueda, al elegir una zona y con la pestaña oculta;
-     vuelve sola tras 25 s sin tocar si no hay zona elegida. Tramos largos con easeTo (un solo moveend por tramo). */
+     una vez tocado no vuelve a girar solo (revisión 11 dic 2026). Tramos largos con easeTo (un solo moveend por tramo). */
   var orbita = (function () {
-    var on = false, tramo = null, espera = null, oyentes = false, GRADOS = 18, MS = 15000;
+    var on = false, tramo = null, espera = null, oyentes = false, tocado = false, GRADOS = 18, MS = 15000;
     function sigue() {
       if (!on || !map || currentZone() || document.hidden) { return; }
       var b = map.getBearing() + GRADOS; tramo = b;
@@ -712,9 +726,11 @@
     function pausa() {
       on = false; clearTimeout(espera);
       if (tramo !== null) { tramo = null; try { map.stop(); } catch (e) {} }
-      espera = setTimeout(function () { if (!currentZone() && !document.hidden) { empezar(); } else { pausa(); } }, 25000);
+      /* Revisión (11 dic 2026): una vez que la persona toca el mapa, no vuelve a girar solo (moverle el mapa a quien
+         está leyendo confunde). Solo se reanuda si se fue a otra pestaña sin haberlo tocado. */
+      if (!tocado) { espera = setTimeout(function () { if (!currentZone() && !document.hidden) { empezar(); } }, 4000); }
     }
-    function toque() { if (on || tramo !== null) { pausa(); } else { clearTimeout(espera); espera = setTimeout(function () { if (!currentZone()) { empezar(); } }, 25000); } }
+    function toque() { tocado = true; clearTimeout(espera); if (on || tramo !== null) { pausa(); } }
     function empezar() {
       if (RM || !map || on || currentZone()) { return; }
       if (!oyentes) {
@@ -723,7 +739,7 @@
         ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { c.addEventListener(ev, toque, { passive: true }); });
         if (widgetEl) { widgetEl.addEventListener('pointerdown', function (e) { if (!c.contains(e.target)) { toque(); } }, { passive: true }); }
         map.on('moveend', fin);
-        document.addEventListener('visibilitychange', function () { if (document.hidden) { pausa(); } });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) { pausa(); } else if (!tocado && !on) { clearTimeout(espera); espera = setTimeout(function () { if (!currentZone()) { empezar(); } }, 1500); } });
       }
       on = true; sigue();
     }
@@ -1332,7 +1348,10 @@
      b: mayúsculas espaciadas con línea fina hacia el punto (estilo Pininfarina); número pequeño en verde.
      c: nombre en Fraunces sobre cristal suave; número discreto. Sin parámetro, las píldoras de hoy. */
   function etiquetas() {
-    var k = (location.search.match(/[?&]etiquetas=([abcde])/) || [])[1]; if (!k) { return; }
+    /* Revisión completa (TJ delegó la decisión, 11 dic 2026): E es la predeterminada. Carbón y no gris: el gris #7A7C80 sobre
+       el mapa claro queda bajo el contraste mínimo de lectura (WCAG 4.5:1); el carbón se lee bien y sigue siendo discreto.
+       ?etiquetas=x muestra las píldoras viejas. */
+    var k = (location.search.match(/[?&]etiquetas=([abcdex])/) || [])[1] || 'e'; if (k === 'x') { return; }
     document.documentElement.classList.add(k === 'd' || k === 'e' ? 'tm3d-air' : 'tm3d-et', 'tm3d-et-' + k);
     var H = 'html.tm3d-et ', D = 'html.tm3d-et.tm3d-dia ';
     var css = [
@@ -1767,6 +1786,8 @@
         if (h1) { h1.innerHTML = 'La ciudad, <em>proyecto por proyecto</em>'; }
         if (np && !ov.querySelector('.tm3d-tit-sub')) { var sb = document.createElement('p'); sb.className = 'tm3d-tit-sub'; sb.textContent = 'Toca una zona para ver lo que hay en ella'; ov.appendChild(sb); }
       }
+      /* Revisión (11 dic 2026): quien no conoce Panamá necesita saber qué hacer en el mapa. Una sola línea de ayuda. */
+      if (tit === 'b' && !ov.querySelector('.tm3d-tit-sub')) { var sb2 = document.createElement('p'); sb2.className = 'tm3d-tit-sub'; sb2.textContent = 'Elige una zona para ver sus proyectos'; ov.appendChild(sb2); }
     }
     var t = null;
     function ir() { if (ov.classList.contains('fuera')) { return; } ov.classList.add('fuera'); clearTimeout(t); document.documentElement.classList.add('tm3d-sin-titulo'); }
