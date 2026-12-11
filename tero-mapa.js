@@ -30,17 +30,27 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.11.1';
+  var VERSION = '1.12.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
   var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   /* Colores del mapa actual (grafito cálido) con el verde TERO como única luz */
-  var C = {
+  var NOCHE = {
     sea: '#1E1A1B', land: '#3A3536', veg: '#363634', road: '#4A4445', main: '#54B772',
     b0: '#4A4546', b1: '#8B8587', light: 0.36
   };
-  var LUX = false;
+  /* Día: ciudad blanca tipo maqueta, mar gris azulado, verde TERO como acento (como el modo Día del prototipo) */
+  var DIA = {
+    sea: '#C9D8DF', land: '#F3F1EC', veg: '#E2E9DA', road: '#FFFFFF', main: '#7DBF91',
+    b0: '#E6E2DA', b1: '#FFFFFF', light: 0.5
+  };
+  /* Modo del mapa: el que eligió la persona (se recuerda) o Día por defecto */
+  var TEMA = 'dia';
+  try { var tq = (location.search.match(/[?&]mapa=(dia|noche)/) || [])[1]; TEMA = tq || localStorage.getItem('tm3dTema') || 'dia'; } catch (e) {}
+  var C = TEMA === 'dia' ? DIA : NOCHE;
+  var LUX = TEMA === 'dia';
+  document.documentElement.classList.add(LUX ? 'tm3d-dia' : 'tm3d-noche');
   var HOME = { center: [-79.497, 9.0], zoom: 12.8, pitch: 48, bearing: -22 };
 
   var map = null, wrap = null, data = null, zoneMarkers = {}, projMarkers = [], lastZone = undefined, ready = false;
@@ -233,6 +243,67 @@
     '.tm3d-bus-ver:active{background:#2E6B45;}',
     '.tm3d-bus-ver:disabled{background:#4A4546;box-shadow:none;cursor:default;}',
     '@media (max-width:760px){.tm3d-bus-fondo{background:rgba(18,16,17,.55);}.tm3d-bus-guia{padding-left:20px;}.tm3d-bus-hoja{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:calc(100% - 44px);height:calc(100svh - 44px);border-radius:24px 24px 0 0;border-width:1px 0 0;transform:translateY(100%);opacity:1;transition:transform .42s cubic-bezier(.2,.8,.2,1);}.tm3d-bus-asa{display:block;width:40px;height:4px;margin:10px auto 0;border-radius:4px;background:rgba(255,255,255,.2);}.tm3d-bus-cab{padding:10px 16px 2px 20px;}.tm3d-bus-campo{margin:10px 16px 4px;}.tm3d-bus-gt{padding-left:20px;}.tm3d-bus-chips{padding:0 16px 4px;}.tm3d-bus-n{padding-left:20px;}.tm3d-bus-lista{padding:0 8px;}.tm3d-bus-pie{padding-left:20px;padding-right:16px;}.tm3d-bus-ver{flex:1;}}',
+    /* Día y noche: selector discreto (segmentos en computador, un botón sol/luna en teléfono) */
+    '.tm3d-tema{position:absolute;top:72px;right:24px;z-index:4;display:flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(35,31,32,.16);}',
+    '.tm3d-tema button{all:unset;cursor:pointer;min-height:36px;padding:0 16px;border-radius:999px;font:700 13px/36px "Nunito Sans",Arial,sans-serif;color:#6F7175;transition:background .2s ease,color .2s ease;}',
+    '.tm3d-tema button[aria-pressed="true"]{background:#231F20;color:#fff;}',
+    '.tm3d-tema button:focus-visible,.tm3d-tema-ico:focus-visible{outline:2px solid #54B772;outline-offset:2px;}',
+    '.tm3d-tema-ico{all:unset;display:none;cursor:pointer;position:absolute;top:12px;right:12px;z-index:4;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;background:rgba(255,255,255,.92);color:#231F20;box-shadow:0 6px 20px rgba(35,31,32,.18);}',
+    '.tm3d-tema-ico svg{width:20px;height:20px;}',
+    '@media (max-width:760px){.tm3d-tema{display:none;}.tm3d-tema-ico{display:flex;}}',
+    '#teroMapa3d{transition:background .4s ease;}',
+    /* Día: título en tinta oscura sobre la ciudad blanca */
+    'html.tm3d-dia .zonas-widget .hero-overlay{background:none !important;}',
+    'html.tm3d-dia .zonas-widget .hero-eyebrow{color:#6F7175 !important;}',
+    'html.tm3d-dia .zonas-widget .hero-title{color:#231F20 !important;}',
+    'html.tm3d-dia #teroMapa3d .maplibregl-ctrl-attrib{background:rgba(255,255,255,.75);color:#6F7175;}',
+    'html.tm3d-dia #teroMapa3d .maplibregl-ctrl-attrib a{color:#6F7175;}',
+    'html.tm3d-dia #teroMapa3d .maplibregl-ctrl-attrib-button{filter:none;}',
+    /* Blanco: nombres de zona, hoja de proyectos y botones en blanco con tinta oscura (en día y en noche) */
+    '.tm3d-zm{color:#231F20;}',
+    '.tm3d-zm span.t{background:rgba(255,255,255,.96);border:1px solid rgba(35,31,32,.06);box-shadow:0 6px 18px rgba(35,31,32,.18);}',
+    '.tm3d-zm em{color:#2E6B45;}',
+    '.tm3d-zm:hover span.t,.tm3d-zm:focus-visible span.t,.tm3d-zm.on span.t{background:#fff;border-color:#54B772;}',
+    '.tm3d-zm.soon{color:#6F7175;}',
+    '.tm3d-zm.soon:not(:hover):not(:focus-visible):not(.on) span.t{background:rgba(255,255,255,.8);}',
+    '.zonas-widget .zw-side-panel{background:#FFFFFF !important;color:#231F20 !important;border-color:rgba(35,31,32,.06) !important;box-shadow:0 -10px 40px rgba(35,31,32,.14) !important;}',
+    '.zonas-widget .zw-panel-scroll,.zonas-widget .zw-panel-head{background:transparent !important;color:#231F20;}',
+    '.zonas-widget .zw-filter-btn{background:#F5F4F1 !important;color:#231F20 !important;border:1px solid rgba(35,31,32,.1) !important;}',
+    '.zonas-widget .zw-filter-btn svg{color:#231F20;}',
+    '.zonas-widget .zw-sheet-all{background:#F5F4F1 !important;color:#231F20 !important;border-color:rgba(35,31,32,.1) !important;}',
+    '.zonas-widget .zw-sheet-handle{background:rgba(35,31,32,.18) !important;}',
+    '.zonas-widget #zwPanelTitle,.zonas-widget .zw-panel-head .zw-eyebrow{color:#231F20 !important;}',
+    '.zonas-widget .zw-map-back{background:#fff !important;color:#231F20 !important;box-shadow:0 6px 20px rgba(35,31,32,.18) !important;}',
+    '.tm3d-activos{background:#EEF7F1 !important;border-color:rgba(46,107,69,.25) !important;color:#231F20 !important;}',
+    '.tm3d-activos button{background:#fff !important;color:#231F20 !important;box-shadow:0 1px 4px rgba(35,31,32,.12);}',
+    /* Buscador en blanco */
+    '.tm3d-bus{color:#231F20;}',
+    '.tm3d-bus-hoja{background:#FFFFFF !important;border-color:rgba(35,31,32,.06) !important;box-shadow:0 30px 80px rgba(35,31,32,.25) !important;}',
+    '.tm3d-bus-asa{background:rgba(35,31,32,.18) !important;}',
+    '.tm3d-bus-cab h2{color:#231F20 !important;}',
+    '.tm3d-bus-x{background:#F5F4F1 !important;color:#231F20 !important;}',
+    '.tm3d-bus-campo{background:#F5F4F1 !important;border-color:transparent !important;}',
+    '.tm3d-bus-campo:focus-within{background:#fff !important;border-color:#231F20 !important;}',
+    '.tm3d-bus-campo>svg,.tm3d-bus-borrar{color:#6F7175 !important;}',
+    '.tm3d-bus-campo input{color:#231F20 !important;}',
+    '.tm3d-bus-campo input::placeholder{color:#8E9095;}',
+    '.tm3d-bus-guia,.tm3d-bus-gt{color:#6F7175 !important;}',
+    '.tm3d-bus-chips button{border-color:rgba(35,31,32,.16) !important;color:#231F20 !important;background:#fff;}',
+    '.tm3d-bus-chips button small{color:#8E9095 !important;}',
+    '.tm3d-bus-chips button:hover{border-color:#231F20 !important;}',
+    '.tm3d-bus-chips button.on{background:#231F20 !important;border-color:#231F20 !important;color:#fff !important;}',
+    '.tm3d-bus-chips button.on small{color:#7BD093 !important;}',
+    '.tm3d-bus-n{color:#231F20 !important;border-top-color:rgba(35,31,32,.08) !important;}',
+    '.tm3d-bus-r:hover{background:#F5F4F1 !important;}',
+    '.tm3d-bus-f{background-color:#ECE9E4 !important;}',
+    '.tm3d-bus-rt b{color:#231F20 !important;}',
+    '.tm3d-bus-rt span{color:#6F7175 !important;}',
+    '.tm3d-bus-rt em{color:#2E6B45 !important;}',
+    '.tm3d-bus-vacio{color:#6F7175 !important;}.tm3d-bus-vacio b{color:#231F20 !important;}',
+    '.tm3d-bus-pie{background:#fff !important;border-top-color:rgba(35,31,32,.08) !important;}',
+    '.tm3d-bus-limpiar{color:#231F20 !important;}',
+    '.tm3d-bus-ver:disabled{background:#D8D5D0 !important;}',
+    '.tm3d-bus-cuerpo{scrollbar-color:rgba(35,31,32,.2) transparent !important;}.tm3d-bus-cuerpo::-webkit-scrollbar-thumb{background:rgba(35,31,32,.2) !important;}',
     '@media (prefers-reduced-motion:reduce){.tm3d-bus-hoja,.tm3d-bus-fondo{transition:none;}}'
   ].join('\n');
 
@@ -400,7 +471,7 @@
   function towerPaint() {
     if (!map || !map.getLayer('proj')) { return; }
     var z = currentZone() || '__ninguna__';
-    map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], hlId || '__ninguno__'], LUX ? '#2E6B45' : '#7BD093', ['in', ['get', 'id'], ['literal', matchIds || []]], '#54B772', ['==', ['get', 'z'], z], LUX ? '#54B772' : '#5E9E70', LUX ? '#DEDAD4' : '#9C9698']);
+    map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], hlId || '__ninguno__'], LUX ? '#2E6B45' : '#7BD093', ['in', ['get', 'id'], ['literal', matchIds || []]], '#54B772', ['==', ['get', 'z'], z], LUX ? '#54B772' : '#5E9E70', LUX ? '#D8D3CB' : '#9C9698']);
   }
   function highlight(id) {
     if (id === hlId) { return; }
@@ -580,6 +651,43 @@
       if (ok) { setTimeout(function () { try { window.zwOpenProjectFicha(want); } catch (e) {} }, 300); }
       else if (want) { setParam(null); }
     } catch (e) {}
+  }
+
+  /* ───────── Día y noche ─────────
+     Selector discreto sobre el mapa. Cambia solo los colores; la cámara y los datos quedan igual. */
+  function pintar() {
+    C = TEMA === 'dia' ? DIA : NOCHE; LUX = TEMA === 'dia';
+    var h = document.documentElement; h.classList.toggle('tm3d-dia', LUX); h.classList.toggle('tm3d-noche', !LUX);
+    if (wrap) { wrap.style.background = C.sea; }
+    if (veil) { veil.style.background = C.sea; }
+    document.querySelectorAll('.tm3d-tema button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === TEMA)); });
+    var ic = document.querySelector('.tm3d-tema-ico'); if (ic) { ic.innerHTML = LUX ? ICO_T.luna : ICO_T.sol; ic.setAttribute('aria-label', LUX ? 'Ver el mapa de noche' : 'Ver el mapa de día'); }
+    if (!map || !map.getLayer('land')) { return; }
+    map.setPaintProperty('bg', 'background-color', C.sea);
+    map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], C.veg, C.land]);
+    map.setPaintProperty('water', 'fill-color', C.sea);
+    map.setPaintProperty('roads', 'line-color', ['match', ['get', 'c'], ['motorway', 'trunk'], C.main, C.road]);
+    map.setPaintProperty('bld', 'fill-extrusion-color', ['interpolate', ['linear'], ['get', 'h'], 0, C.b0, 160, C.b1]);
+    map.setPaintProperty('icon', 'fill-extrusion-color', C.b1);
+    map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
+    towerPaint();
+  }
+  var ICO_T = {
+    sol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+    luna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'
+  };
+  function setTema(t) { if (t === TEMA) { return; } TEMA = t; try { localStorage.setItem('tm3dTema', t); } catch (e) {} pintar(); medir('tero_mapa_tema', { tema: t }); }
+  function selectorTema() {
+    if (!wrap || wrap.querySelector('.tm3d-tema')) { return; }
+    var seg = document.createElement('div');
+    seg.className = 'tm3d-tema'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Luz del mapa');
+    seg.innerHTML = '<button type="button" data-t="dia">Día</button><button type="button" data-t="noche">Noche</button>';
+    seg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setTema(b.dataset.t); } });
+    var ic = document.createElement('button');
+    ic.type = 'button'; ic.className = 'tm3d-tema-ico';
+    ic.addEventListener('click', function () { setTema(TEMA === 'dia' ? 'noche' : 'dia'); });
+    wrap.appendChild(seg); wrap.appendChild(ic);
+    pintar();
   }
 
   /* ───────── Buscador (1.11.0) ─────────
@@ -864,7 +972,7 @@
         map.addLayer({ id: 'water', type: 'fill', source: 'water', filter: ['!=', ['get', 's'], 'physical'], paint: { 'fill-color': C.sea } });
         map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
           'line-color': ['match', ['get', 'c'], ['motorway', 'trunk'], C.main, C.road],
-          'line-opacity': ['match', ['get', 'c'], ['motorway', 'trunk'], LUX ? 1 : 0.85, 0.9],
+          'line-opacity': ['match', ['get', 'c'], ['motorway', 'trunk'], 0.9, 0.9],
           'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'c'], ['motorway', 'trunk'], 1.8, 0.4], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 12, ['primary', 'secondary'], 8, 4]]
         } });
         map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 10, paint: {
@@ -880,7 +988,7 @@
         } });
         /* Torres de proyectos TERO: mismo material que la ciudad, un poco más claras; la zona elegida se tiñe de verde */
         map.addLayer({ id: 'proj', type: 'fill-extrusion', source: 'proj', minzoom: 10, paint: {
-          'fill-extrusion-color': ['case', ['==', ['get', 'z'], '__ninguna__'], '#5E9E70', LUX ? '#DEDAD4' : '#9C9698'],
+          'fill-extrusion-color': ['case', ['==', ['get', 'z'], '__ninguna__'], '#5E9E70', LUX ? '#D8D3CB' : '#9C9698'],
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
           'fill-extrusion-opacity': 0.97, 'fill-extrusion-vertical-gradient': true
         } });
@@ -889,7 +997,7 @@
         map.on('mouseleave', 'proj', function () { map.getCanvas().style.cursor = ''; });
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
-        try { cta(); floaters(); } catch (e) { log(e.message); }
+        try { cta(); floaters(); selectorTema(); } catch (e) { log(e.message); }
         addProjectMarkers();
         cardSync();
         hookRender();
