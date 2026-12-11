@@ -7,8 +7,9 @@
  * Cómo funciona
  * 1. Espera a que exista el widget (.zonas-widget) y sus funciones (zwZoneDotClick, ZONES...).
  * 2. Carga MapLibre GL y los datos del mapa (ciudad, agua, calles, edificios) desde jsDelivr.
- * 3. Pone el mapa 3D encima del mapa dibujado viejo y, cuando está listo, oculta el viejo.
- *    Si el navegador no tiene WebGL o algo falla, no toca nada: se queda el mapa viejo.
+ * 3. El mapa dibujado viejo ya no se muestra ni se descarga (TJ, 11 dic 2026): lo oculta el script corto
+ *    «TeroMapa3DEspera» de la cabecera. Mientras carga el 3D se ve un velo oscuro con barra de carga.
+ *    Si algo falla, se reintenta solo con otros servidores y, si aun así falla, el velo ofrece «Reintentar».
  * 4. Cada zona del CMS sale como etiqueta; al tocarla se abre la ficha de zona de siempre.
  * 5. Cuando el sitio entra o sale de una zona (zwState.zone), la cámara vuela a esa zona.
  * 6. Proyectos: solo se marcan los que tengan ubicación CONFIRMADA en data/proyectos.json.
@@ -29,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -51,16 +52,40 @@
     try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
   }
   function loadCss(href) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
-  function loadJs(src) {
+  /* Servidores alternos del mismo archivo (jsDelivr tiene tres puertas de entrada) */
+  var HOSTS = ['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'gcore.jsdelivr.net'];
+  function alt(url, i) { return i ? url.replace('cdn.jsdelivr.net', HOSTS[i % HOSTS.length]) : url; }
+  function loadJs1(src) {
     return new Promise(function (ok, ko) {
       if (window.maplibregl) { return ok(); }
       var s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
-      s.onload = function () { ok(); }; s.onerror = function () { ko(new Error('no cargó ' + src)); };
+      s.onload = function () { window.maplibregl ? ok() : ko(new Error('vacío ' + src)); }; s.onerror = function () { ko(new Error('no cargó ' + src)); };
       document.head.appendChild(s);
     });
   }
+  function loadJs(src) {
+    var list = [alt(src, 0), alt(src, 1), 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'];
+    var i = 0;
+    function next() { return loadJs1(list[i]).catch(function (e) { if (++i < list.length) { return next(); } throw e; }); }
+    return next();
+  }
   function getJson(path) {
-    return fetch(BASE + path).then(function (r) { if (!r.ok) { throw new Error(path + ' ' + r.status); } return r.json(); });
+    var i = 0;
+    function next() {
+      return fetch(alt(BASE + path, i)).then(function (r) { if (!r.ok) { throw new Error(path + ' ' + r.status); } return r.json(); })
+        .catch(function (e) { if (++i < HOSTS.length) { return new Promise(function (w) { setTimeout(w, 600 * i); }).then(next); } throw e; });
+    }
+    return next();
+  }
+  function tick(p) { done++; if (veil) { var b = veil.querySelector('.tm3d-bar i'); if (b) { b.style.width = Math.round(done / total * 90) + '%'; } } return p; }
+  var veil = null, done = 0, total = 7, widgetEl = null, stageEl = null, timer = null;
+  function veilState(kind) {
+    if (!veil) { return; }
+    veil.className = 'tm3d-veil ' + kind;
+    var msg = veil.querySelector('.tm3d-msg');
+    if (kind === 'err') { msg.innerHTML = 'No pudimos cargar el mapa.<button type="button" class="tm3d-retry">Reintentar</button>'; msg.querySelector('button').onclick = function () { retry(); }; }
+    else if (kind === 'nogl') { msg.textContent = 'Este dispositivo no puede mostrar el mapa 3D. Usa la lista de proyectos.'; }
+    else { msg.textContent = 'Cargando la ciudad…'; }
   }
   /* Edificios en formato compacto: [altura, x0, y0, dx1, dy1, ...] en 1e-5 grados */
   function decode(b) {
@@ -85,8 +110,16 @@
   }
 
   var css = [
-    '#teroMapa3d{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .9s ease;background:' + C.sea + ';}',
-    '#teroMapa3d.listo{opacity:1;}',
+    '#teroMapa3d{position:absolute;inset:0;z-index:1;background:' + C.sea + ';}',
+    '.tm3d-veil{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12%;background:' + C.sea + ';transition:opacity .9s ease,visibility 0s linear .9s;pointer-events:none;}',
+    '.tm3d-veil.ok{opacity:0;visibility:hidden;}',
+    '.tm3d-veil.err,.tm3d-veil.nogl{pointer-events:auto;}',
+    '.tm3d-box{display:flex;flex-direction:column;align-items:center;gap:12px;font:600 13px/1.4 "Nunito Sans",Arial,sans-serif;color:rgba(255,255,255,.7);text-align:center;padding:0 24px;}',
+    '.tm3d-bar{width:180px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;}',
+    '.tm3d-bar i{display:block;height:100%;width:6%;background:#54B772;transition:width .4s ease;}',
+    '.tm3d-veil.err .tm3d-bar,.tm3d-veil.nogl .tm3d-bar{display:none;}',
+    '.tm3d-retry{all:unset;cursor:pointer;display:block;margin:12px auto 0;padding:12px 22px;border-radius:999px;background:#54B772;color:#fff;font-weight:800;}',
+    '@media (max-width:760px){.tm3d-veil{padding-bottom:45%;}}',
     '.zonas-widget.tm3d-on .zw-map-stage{visibility:hidden !important;}',
     '#teroMapa3d .maplibregl-ctrl-attrib{font:11px/1.4 "Nunito Sans",Arial,sans-serif;background:rgba(35,31,32,.6);color:#A3A6AA;}',
     '#teroMapa3d .maplibregl-ctrl-attrib a{color:#C9CBCD;}',
@@ -243,20 +276,44 @@
   function build() {
     var widget = document.querySelector('.zonas-widget');
     var stage = widget && widget.querySelector('.zw-map-stage');
-    if (!widget || !stage) { log('no hay widget de zonas en esta página'); unwait(); return; }
-    if (!webgl()) { log('sin WebGL: se queda el mapa dibujado'); unwait(); return; }
+    if (!widget || !stage) { log('no hay widget de zonas en esta página'); return; }
+    widgetEl = widget; stageEl = stage;
     var st = document.createElement('style'); st.id = 'teroMapa3dCss'; st.textContent = css; document.head.appendChild(st);
     loadCss(ML + '.css');
+    widget.classList.add('tm3d-on');
+    veil = document.createElement('div');
+    veil.innerHTML = '<div class="tm3d-box" role="status" aria-live="polite"><div class="tm3d-bar"><i></i></div><div class="tm3d-msg"></div></div>';
+    stage.parentNode.insertBefore(veil, stage.nextSibling);
+    veilState('load');
+    if (!webgl()) { log('sin WebGL'); veilState('nogl'); return; }
+    document.addEventListener('keydown', onKey);
+    load();
+  }
+  function retry() {
+    try { if (map) { map.remove(); } } catch (e) {}
+    map = null; ready = false; zoneMarkers = {}; projMarkers = [];
+    if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
+    done = 0; veilState('load'); load();
+  }
+  function fail(err) {
+    log('no se pudo cargar: ' + (err && err.message));
+    clearTimeout(timer);
+    veilState('err');
+  }
+  function load() {
+    var widget = widgetEl, stage = stageEl;
     wrap = document.createElement('div');
     wrap.id = 'teroMapa3d';
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', 'Mapa 3D de Ciudad de Panamá con las zonas de TERO');
-    stage.parentNode.insertBefore(wrap, stage.nextSibling);
+    stage.parentNode.insertBefore(wrap, veil);
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!wrap.classList.contains('listo')) { fail(new Error('tardó más de 30 s')); } }, 30000);
 
     Promise.all([
-      loadJs(ML + '.js'),
-      getJson('data/zonas.json'), getJson('data/proyectos.json'),
-      getJson('data/land.geojson'), getJson('data/water.geojson'), getJson('data/roads.geojson'), getJson('data/bld.json')
+      loadJs(ML + '.js').then(tick),
+      getJson('data/zonas.json').then(tick), getJson('data/proyectos.json').then(tick),
+      getJson('data/land.geojson').then(tick), getJson('data/water.geojson').then(tick), getJson('data/roads.geojson').then(tick), getJson('data/bld.json').then(tick)
     ]).then(function (r) {
       data = { zonas: r[1], proyectos: r[2] };
       var land = r[3], water = r[4], roads = r[5], bld = decode(r[6]);
@@ -274,6 +331,7 @@
       });
       map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · Overture Maps Foundation' }), 'bottom-right');
       map.on('error', function (e) { log('error del mapa: ' + (e && e.error && e.error.message)); });
+      map.on('webglcontextlost', function () { fail(new Error('se perdió WebGL')); });
       map.on('load', function () {
         map.addSource('land', { type: 'geojson', data: land });
         map.addSource('water', { type: 'geojson', data: water });
@@ -301,7 +359,8 @@
         map.on('zoom', nearClass);
         map.once('idle', function () {
           wrap.classList.add('listo');
-          widget.classList.add('tm3d-on');
+          clearTimeout(timer);
+          veilState('ok');
           unwait();
           lastZone = currentZone();
           if (lastZone) { lastZone = undefined; syncZone(); } else {
@@ -310,14 +369,8 @@
           log('listo');
         });
       });
-      window.addEventListener('resize', function () { if (map) { map.resize(); } });
-    }).catch(function (err) {
-      log('no se pudo cargar, se queda el mapa dibujado: ' + err.message);
-      if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
-      widget.classList.remove('tm3d-on');
-      unwait();
-    });
-    document.addEventListener('keydown', onKey);
+      if (!window.__tm3dResize) { window.__tm3dResize = true; window.addEventListener('resize', function () { if (map) { map.resize(); } }); }
+    }).catch(fail);
   }
 
   function start() {
