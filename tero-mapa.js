@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.12.0';
+  var VERSION = '1.13.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -304,6 +304,62 @@
     '.tm3d-bus-limpiar{color:#231F20 !important;}',
     '.tm3d-bus-ver:disabled{background:#D8D5D0 !important;}',
     '.tm3d-bus-cuerpo{scrollbar-color:rgba(35,31,32,.2) transparent !important;}.tm3d-bus-cuerpo::-webkit-scrollbar-thumb{background:rgba(35,31,32,.2) !important;}',
+    /* Buscador 1.13: intención, «Entendí», sugerencias, orden y comparador */
+    '.tm3d-bus-entendi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 24px 2px;}',
+    '.tm3d-bus-entendi[hidden]{display:none;}',
+    '.tm3d-bus-entendi span{font:800 11px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#2E6B45;margin-right:2px;}',
+    '.tm3d-bus-entendi b{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:#EEF7F1;color:#231F20;font:700 13px/1 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-bus-sugl{display:flex;flex-direction:column;padding:4px 12px 6px;}',
+    '.tm3d-bus-sugl button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;font:700 15px/1.2 "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-bus-sugl button:hover,.tm3d-bus-sugl button:focus-visible{background:#F5F4F1;}',
+    '.tm3d-bus-sugl i{font-style:normal;flex:none;min-width:64px;font:700 11px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8E9095;}',
+    '.tm3d-bus-chips.ideas button{background:#F5F4F1;border-color:transparent !important;}',
+    '.tm3d-bus-int{padding:12px 0 4px;}',
+    '.tm3d-bus-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 20px;}',
+    '.tm3d-bus-cards button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;min-height:112px;padding:14px 12px 12px;border-radius:18px;border:1px solid rgba(35,31,32,.12);background:#fff;color:#231F20;transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;}',
+    '.tm3d-bus-cards button svg{width:24px;height:24px;margin-bottom:6px;color:#2E6B45;}',
+    '.tm3d-bus-cards button b{font:800 14px/1.2 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-bus-cards button span{font:600 12px/1.3 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    '.tm3d-bus-cards button small{margin-top:auto;padding-top:6px;font:700 11.5px/1 "Nunito Sans",Arial,sans-serif;color:#8E9095;}',
+    '.tm3d-bus-cards button:hover{border-color:#231F20;}',
+    '.tm3d-bus-cards button.on{border:2px solid #231F20;padding:13px 11px 11px;box-shadow:0 8px 22px rgba(35,31,32,.1);}',
+    '.tm3d-bus-cards button:disabled{opacity:.35;cursor:default;}',
+    '.tm3d-bus-aviso,.tm3d-bus-nota{margin:10px 24px 0;font:600 12px/1.45 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    '.tm3d-bus-nota{margin:14px 24px 4px;color:#8E9095;}',
+    '.tm3d-bus-resh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:18px 20px 8px 24px;border-top:1px solid rgba(35,31,32,.08);}',
+    '.tm3d-bus-resh .tm3d-bus-n{padding:0;margin:0;border:0 !important;}',
+    '.tm3d-bus-orden{display:flex;align-items:center;gap:6px;font:700 12px/1 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
+    '.tm3d-bus-orden select{-webkit-appearance:none;appearance:none;height:36px;padding:0 30px 0 12px;border-radius:999px;border:1px solid rgba(35,31,32,.14);background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23231F20%27 stroke-width=%272%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 10px center/14px;font:700 13px/1 "Nunito Sans",Arial,sans-serif;color:#231F20;cursor:pointer;}',
+    '.tm3d-bus-r{position:relative;}',
+    '.tm3d-bus-rt{flex:1;}',
+    '.tm3d-bus-r.ago .tm3d-bus-f{filter:grayscale(1);opacity:.6;}',
+    '.tm3d-bus-r.ago .tm3d-bus-rt em{color:#8E9095 !important;}',
+    '.tm3d-bus-c{all:unset;flex:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:56px;min-height:48px;border-radius:12px;color:#6F7175;font:700 10.5px/1 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-bus-c svg{width:20px;height:20px;padding:4px;border-radius:50%;border:1.5px solid rgba(35,31,32,.25);box-sizing:content-box;}',
+    '.tm3d-bus-c.on{color:#231F20;}',
+    '.tm3d-bus-c.on svg{background:#231F20;border-color:#231F20;color:#fff;}',
+    '.tm3d-bus-comparar{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:999px;border:1.5px solid #231F20;color:#231F20;font:800 15px/1 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-bus-comparar[hidden]{display:none;}',
+    '.tm3d-bus-cmp{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 20px;}',
+    '.tm3d-bus-cmp[hidden]{display:none;}',
+    '.tm3d-bus.cmp .tm3d-bus-campo,.tm3d-bus.cmp .tm3d-bus-entendi,.tm3d-bus.cmp .tm3d-bus-cuerpo,.tm3d-bus.cmp .tm3d-bus-pie,.tm3d-bus.cmp .tm3d-bus-cab{display:none !important;}',
+    '.tm3d-cmp-cab{display:flex;align-items:center;gap:8px;padding:14px 16px 6px;}',
+    '.tm3d-cmp-cab button{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#F5F4F1;color:#231F20;}',
+    '.tm3d-cmp-cab svg{width:20px;height:20px;}',
+    '.tm3d-cmp-cab h3{margin:0;font:400 24px/1.1 Fraunces,Georgia,serif;color:#231F20;}',
+    '.tm3d-cmp-tabla{overflow-x:auto;padding:0 12px;}',
+    '.tm3d-cmp-tabla table{border-collapse:collapse;width:100%;min-width:100%;font:600 13.5px/1.35 "Nunito Sans",Arial,sans-serif;color:#231F20;}',
+    '.tm3d-cmp-tabla th{position:sticky;left:0;background:#fff;text-align:left;vertical-align:top;padding:12px 10px 12px 12px;width:84px;font:700 11px/1.3 "Nunito Sans",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8E9095;}',
+    '.tm3d-cmp-tabla td{vertical-align:top;padding:12px 8px;min-width:110px;border-top:1px solid rgba(35,31,32,.07);}',
+    '.tm3d-cmp-tabla thead td{border-top:0;}',
+    '.tm3d-cmp-tabla thead .tm3d-bus-f{display:block;width:100%;height:84px;border-radius:12px;margin-bottom:8px;}',
+    '.tm3d-cmp-tabla thead b{display:block;font:800 14px/1.25 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-cmp-tabla strong{font-weight:800;}',
+    '.tm3d-cmp-tabla strong.mejor{color:#2E6B45;}',
+    '.tm3d-cmp-q,.tm3d-cmp-ficha{all:unset;cursor:pointer;display:inline-block;margin-top:6px;padding:8px 0;font:700 12.5px/1 "Nunito Sans",Arial,sans-serif;color:#6F7175;text-decoration:underline;text-underline-offset:3px;}',
+    '.tm3d-cmp-ficha{color:#231F20;}',
+    '.tm3d-cmp-wa{display:flex;align-items:center;justify-content:center;margin:16px 20px 0;min-height:52px;border-radius:999px;background:#54B772;color:#fff !important;text-decoration:none;font:800 15px/1 "Nunito Sans",Arial,sans-serif;box-shadow:0 8px 24px rgba(84,183,114,.28);}',
+    '@media (max-width:760px){.tm3d-bus-cards{padding:0 16px;gap:6px;}.tm3d-bus-cards button{min-height:118px;padding:12px 10px 10px;}.tm3d-bus-cards button.on{padding:11px 9px 9px;}.tm3d-bus-entendi{padding-left:20px;padding-right:16px;}.tm3d-bus-resh{padding-left:20px;padding-right:16px;}.tm3d-bus-orden span{display:none;}.tm3d-bus-aviso,.tm3d-bus-nota{margin-left:20px;margin-right:16px;}.tm3d-bus-pie{gap:8px;}.tm3d-bus-comparar{padding:0 16px;}}',
     '@media (prefers-reduced-motion:reduce){.tm3d-bus-hoja,.tm3d-bus-fondo{transition:none;}}'
   ].join('\n');
 
@@ -690,97 +746,256 @@
     pintar();
   }
 
-  /* ───────── Buscador (1.11.0) ─────────
-     Reemplaza el panel de filtros por un buscador inmediato: texto (proyecto, zona o promotora) y filtros visuales
-     con el número de resultados en cada opción. El resultado se ve en vivo en la lista y en el mapa (torres en verde),
-     y al aplicar, la lista de tarjetas y el mapa muestran solo esos proyectos. Datos: PROJECTS y ZONES del widget (CMS). */
-  var S = { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null }, busEl = null, busOn = false, matchIds = null;
+  /* ───────── Buscador (1.13.0) ─────────
+     Pensado para que se entienda sin explicación:
+     1) Empieza por la intención (vivir, invertir, residencia por inversión).
+     2) Se escribe como se habla: «2 recámaras frente al mar hasta 400 mil». Lo que se entiende se muestra en «Entendí».
+     3) Filtros visibles con el número de proyectos en cada opción; las opciones sin resultados se apagan.
+     4) Resultados en vivo en la lista y en el mapa, con orden y comparador de hasta 3 proyectos.
+     Datos: PROJECTS y ZONES del widget (CMS); agotados según __zwEstado (sin precio y al final). */
+  var WA_NUM = '50765584478';
+  var QIV_MIN = 300000; /* PENDIENTE DE CONFIRMAR con abogado: fuentes de sep 2026 hablan de cambios en el monto */
+  var MAR = ['cinta-costera', 'costa-del-este', 'punta-pacifica', 'coco-del-mar', 'ocean-reef-islands', 'causeway-de-amador', 'bella-vista-marbella'];
+  function S0() { return { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null, qiv: null, orden: 'reco', cmp: [] }; }
+  var S = S0(), NL = {}, LIBRE = '', busEl = null, busOn = false, matchIds = null, cmpOn = false;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function agotado(p) { try { return /agotado/i.test((window.__zwEstado || {})[p.id] || ''); } catch (e) { return false; } }
+  function zn(id) { try { return window.zwZoneName ? window.zwZoneName(id) : id; } catch (e) { return id; } }
   function recRange(p) {
     var t = norm(p.habitaciones); if (!t) { return null; }
     var n = (t.match(/\d+/g) || []).map(Number); if (/estudio/.test(t)) { n.unshift(0); }
     return n.length ? [Math.min.apply(null, n), Math.max.apply(null, n)] : null;
   }
+  function k$(n) { return n >= 1000000 ? '$' + (n / 1000000).toLocaleString('es-PA', { maximumFractionDigits: 1 }) + ' M' : '$' + Math.round(n / 1000) + ' mil'; }
   var GRUPOS = [
-    { k: 'zona', t: 'Zona', ops: function () { return (window.ZONES || []).filter(function (z) { return !zoneSoon(z.id); }).map(function (z) { return { v: z.id, l: z.name }; }); }, ok: function (p, v) { return p.zone === v; } },
+    { k: 'zona', t: 'Zona', ops: function () { return [{ v: 'mar', l: 'Frente al mar' }].concat((window.ZONES || []).filter(function (z) { return !zoneSoon(z.id); }).map(function (z) { return { v: z.id, l: z.name }; })); }, ok: function (p, v) { return v === 'mar' ? MAR.indexOf(p.zone) >= 0 : p.zone === v; } },
     { k: 'precio', t: 'Presupuesto', ops: function () { return (window.ZW_PRICE_RANGES || []).filter(function (r) { return r.id !== 'todos'; }).map(function (r) { return { v: r.id, l: r.label }; }); }, ok: function (p, v) { try { return window.zwPriceInRange(p.price, v); } catch (e) { return true; } } },
     { k: 'rec', t: 'Recámaras', ops: function () { return [{ v: 0, l: 'Estudio' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 4, l: '4 o más' }]; }, ok: function (p, v) { var r = recRange(p); return !!r && (v === 4 ? r[1] >= 4 : r[0] <= v && r[1] >= v); } },
-    { k: 'entrega', t: 'Entrega', ops: function () { return [{ v: 'Entrega inmediata', l: 'Inmediata' }, { v: 'Entrega futura', l: 'En construcción' }]; }, ok: function (p, v) { return p.entrega === v; } },
-    { k: 'tipo', t: 'Tipo', ops: function () { return [{ v: 'Residencial', l: 'Para vivir' }, { v: 'Inversión', l: 'Para invertir' }]; }, ok: function (p, v) { return p.category === v; } }
+    { k: 'entrega', t: 'Entrega', ops: function () { return [{ v: 'Entrega inmediata', l: 'Lista para entrar' }, { v: 'Entrega futura', l: 'En construcción' }]; }, ok: function (p, v) { return p.entrega === v; } }
   ];
+  var INTENCION = [
+    { k: 'tipo', v: 'Residencial', t: 'Para vivir', s: 'Tu próximo hogar', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>' },
+    { k: 'tipo', v: 'Inversión', t: 'Para invertir', s: 'Renta y licencia hotelera', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg>' },
+    { k: 'qiv', v: true, t: 'Residencia', s: 'Por inversión (QIV)', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 2.5-3 4-3s3 1 4 3"/></svg>' }
+  ];
+  var IDEAS = ['Lista para entrar', 'Hasta 300 mil', '2 recámaras frente al mar', 'Para invertir en Cinta Costera', '3 recámaras en Santa María'];
+  var ORDENES = [{ v: 'reco', l: 'Recomendados' }, { v: 'barato', l: 'Menor precio' }, { v: 'caro', l: 'Mayor precio' }, { v: 'm2', l: 'Menor precio por m²' }];
+  var STOP = 'de del la las el los en con y o a al un una unos unas que para por mi me quiero busco buscando apartamento apartamentos apto aptos proyecto proyectos cerca zona sector algo tipo dolares usd'.split(' ');
+
+  /* Lenguaje natural: convierte la frase en filtros. Lo que no se entiende se busca como texto libre. */
+  function parse(txt) {
+    var t = ' ' + norm(txt).replace(/[,$]/g, ' ').replace(/\s+/g, ' ') + ' ', o = {};
+    function cut(re) { t = t.replace(re, ' '); }
+    function num(n, u) { n = parseFloat(String(n).replace(/\.(?=\d{3}\b)/g, '')); if (!u && n < 10) { u = 'm'; } if (/^(m|millon|millones)$/.test(u || '')) { return n * 1000000; } if (/^(mil|k)$/.test(u || '') || n < 10000) { return n * 1000; } return n; }
+    var m;
+    if ((m = t.match(/ (?:hasta|menos de|maximo|max|bajo|tope|no mas de) (\d[\d.]*) ?(mil|k|m|millon|millones)? /))) { o.max = num(m[1], m[2]); cut(m[0]); }
+    if ((m = t.match(/ (?:desde|mas de|minimo|arriba de|sobre) (\d[\d.]*) ?(mil|k|m|millon|millones)? /))) { o.min = num(m[1], m[2]); cut(m[0]); }
+    if ((m = t.match(/ (\d) ?(?:recamaras?|habitacion(?:es)?|cuartos?|dormitorios?|rec|hab)\b/))) { o.rec = Math.min(4, +m[1]); cut(m[0]); }
+    if (/ (estudio|monoambiente|loft) /.test(t)) { o.rec = 0; cut(/ (estudio|monoambiente|loft) /); }
+    if (o.max === undefined && (m = t.match(/ (\d[\d.]*) ?(mil|k|millon|millones) /))) { o.max = num(m[1], m[2]); cut(m[0]); }
+    if (/ (inmediata|lista|listo|listos|listas|terminado|ya) /.test(t)) { o.entrega = 'Entrega inmediata'; cut(/ (entrega )?(inmediata|lista|listo|listos|listas|terminado|ya)( para entrar| para mudarse)? /); }
+    if (/ (construccion|preventa|planos|futura|en obra) /.test(t)) { o.entrega = 'Entrega futura'; cut(/ (en )?(construccion|preventa|planos|futura|obra) /); }
+    if (/ (invertir|inversion|inversionista|renta|rentar|alquiler|airbnb|hotelera) /.test(t)) { o.tipo = 'Inversión'; cut(/ (para )?(invertir|inversion|inversionista|renta|rentar|alquiler|airbnb|licencia hotelera|hotelera) /); }
+    if (/ (vivir|familia|hogar|casa|residencial|mudarme) /.test(t)) { o.tipo = 'Residencial'; cut(/ (para )?(vivir|familia|hogar|casa|residencial|mudarme) /); }
+    if (/ (qiv|residencia|visa|inversionista calificado) /.test(t)) { o.qiv = true; cut(/ (qiv|residencia|visa|inversionista calificado) /); }
+    if (/ (mar|playa|oceano|frente al mar|vista al mar|costa) /.test(t) && !/costa del este/.test(t)) { o.zona = 'mar'; cut(/ (frente al |vista al |cerca del |junto al )?(mar|playa|oceano|costa) /); }
+    (window.ZONES || []).forEach(function (z) { var n = norm(z.name).replace(/[·]/g, ' ').replace(/\s+/g, ' ').trim(); var short = n.split(' ')[0]; if (t.indexOf(' ' + n + ' ') >= 0) { o.zona = z.id; t = t.replace(' ' + n + ' ', ' '); } else if (short.length > 4 && ['santa', 'costa', 'punta', 'cinta', 'bella', 'ocean', 'coco'].indexOf(short) < 0 && t.indexOf(' ' + short + ' ') >= 0) { o.zona = z.id; t = t.replace(' ' + short + ' ', ' '); } });
+    var libre = t.split(' ').filter(function (w) { return w && STOP.indexOf(w) < 0; }).join(' ');
+    return { f: o, libre: libre };
+  }
+  function val(k) { return S[k] !== null && S[k] !== undefined ? S[k] : (NL[k] !== undefined ? NL[k] : null); }
   function textOk(p) {
-    if (!S.q) { return true; }
-    var hay = norm([p.name, p.promotora, p.category, p.entrega, (window.zwZoneName ? window.zwZoneName(p.zone) : p.zone)].join(' '));
-    return norm(S.q).split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
+    if (!LIBRE) { return true; }
+    var hay = norm([p.name, p.promotora, p.category, p.entrega, zn(p.zone)].join(' '));
+    return LIBRE.split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
   }
   function results(skip) {
-    return (window.PROJECTS || []).filter(function (p) {
-      return textOk(p) && GRUPOS.every(function (g) { return g.k === skip || S[g.k] === null || g.ok(p, S[g.k]); });
+    var list = (window.PROJECTS || []).filter(function (p) {
+      if (!textOk(p)) { return false; }
+      if (!GRUPOS.every(function (g) { var v = val(g.k); return g.k === skip || v === null || g.ok(p, v); })) { return false; }
+      if (skip !== 'tipo' && val('tipo') !== null && p.category !== val('tipo')) { return false; }
+      if (skip !== 'qiv' && val('qiv') && (agotado(p) || !(p.price >= QIV_MIN))) { return false; }
+      if (NL.max !== undefined && skip !== 'precio' && !(p.price <= NL.max)) { return false; }
+      if (NL.min !== undefined && skip !== 'precio' && !(p.price >= NL.min)) { return false; }
+      return true;
+    });
+    if (skip === null) { list = ordenar(list); }
+    return list;
+  }
+  function ordenar(list) {
+    var o = S.orden, idx = {}; (window.PROJECTS || []).forEach(function (p, i) { idx[p.id] = i; });
+    function m2(p) { return p.price && p.m2Min ? p.price / p.m2Min : Infinity; }
+    return list.slice().sort(function (a, b) {
+      var ag = agotado(a) - agotado(b); if (ag) { return ag; }
+      if (o === 'barato') { return (a.price || Infinity) - (b.price || Infinity); }
+      if (o === 'caro') { return (b.price || 0) - (a.price || 0); }
+      if (o === 'm2') { return m2(a) - m2(b); }
+      return (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0) || idx[a.id] - idx[b.id];
     });
   }
-  function activos() { return (S.q ? 1 : 0) + GRUPOS.filter(function (g) { return S[g.k] !== null; }).length; }
+  function activos() {
+    var n = (LIBRE ? 1 : 0) + Object.keys(NL).length;
+    ['zona', 'precio', 'rec', 'entrega', 'tipo', 'qiv'].forEach(function (k) { if (S[k] !== null && NL[k] === undefined) { n++; } });
+    return n;
+  }
   function money(n) { try { return window.zwUsd ? window.zwUsd(n) : '$' + Math.round(n).toLocaleString('en-US'); } catch (e) { return '$' + n; } }
+  function entendi() {
+    var a = [];
+    if (NL.tipo) { a.push(NL.tipo === 'Inversión' ? 'para invertir' : 'para vivir'); }
+    if (NL.qiv) { a.push('residencia por inversión'); }
+    if (NL.rec !== undefined) { a.push(NL.rec === 0 ? 'estudio' : NL.rec === 4 ? '4 o más recámaras' : NL.rec + (NL.rec === 1 ? ' recámara' : ' recámaras')); }
+    if (NL.zona) { a.push(NL.zona === 'mar' ? 'frente al mar' : 'en ' + zn(NL.zona)); }
+    if (NL.entrega) { a.push(NL.entrega === 'Entrega inmediata' ? 'lista para entrar' : 'en construcción'); }
+    if (NL.min !== undefined) { a.push('desde ' + k$(NL.min)); }
+    if (NL.max !== undefined) { a.push('hasta ' + k$(NL.max)); }
+    if (LIBRE) { a.push('«' + LIBRE + '»'); }
+    return a;
+  }
   var ICO = {
     lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
-    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    atras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>'
   };
   function busBuild() {
     busEl = document.createElement('div');
     busEl.className = 'tm3d-bus'; busEl.setAttribute('role', 'dialog'); busEl.setAttribute('aria-modal', 'true'); busEl.setAttribute('aria-label', 'Buscar proyectos');
     busEl.innerHTML = '<div class="tm3d-bus-fondo"></div><div class="tm3d-bus-hoja"><div class="tm3d-bus-asa"></div>' +
       '<div class="tm3d-bus-cab"><h2>Buscar</h2><button type="button" class="tm3d-bus-x" aria-label="Cerrar">' + ICO.x + '</button></div>' +
-      '<label class="tm3d-bus-campo">' + ICO.lupa + '<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Proyecto, zona o promotora" aria-label="Buscar por proyecto, zona o promotora"><button type="button" class="tm3d-bus-borrar" aria-label="Borrar texto">' + ICO.x + '</button></label>' +
-      '<div class="tm3d-bus-cuerpo"><div class="tm3d-bus-guia">Escribe o toca lo que buscas. Los resultados y el mapa cambian al instante.</div><div class="tm3d-bus-grupos"></div><div class="tm3d-bus-n" aria-live="polite"></div><div class="tm3d-bus-lista"></div></div>' +
-      '<div class="tm3d-bus-pie"><button type="button" class="tm3d-bus-limpiar">Limpiar</button><button type="button" class="tm3d-bus-ver"></button></div></div>';
+      '<label class="tm3d-bus-campo">' + ICO.lupa + '<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Ej.: 2 recámaras hasta 400 mil" aria-label="Escribe lo que buscas"><button type="button" class="tm3d-bus-borrar" aria-label="Borrar texto">' + ICO.x + '</button></label>' +
+      '<div class="tm3d-bus-entendi" aria-live="polite"></div>' +
+      '<div class="tm3d-bus-cuerpo"><div class="tm3d-bus-sug"></div><div class="tm3d-bus-int"></div><div class="tm3d-bus-grupos"></div>' +
+      '<div class="tm3d-bus-resh"><div class="tm3d-bus-n" aria-live="polite"></div><label class="tm3d-bus-orden"><span>Ordenar</span><select aria-label="Ordenar resultados">' + ORDENES.map(function (o) { return '<option value="' + o.v + '">' + o.l + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="tm3d-bus-lista"></div><p class="tm3d-bus-nota">Precios «desde», referenciales y sujetos a cambio de la promotora.</p></div>' +
+      '<div class="tm3d-bus-cmp" hidden></div>' +
+      '<div class="tm3d-bus-pie"><button type="button" class="tm3d-bus-limpiar">Limpiar</button><button type="button" class="tm3d-bus-comparar" hidden></button><button type="button" class="tm3d-bus-ver"></button></div></div>';
     document.body.appendChild(busEl);
     var inp = busEl.querySelector('input');
-    inp.addEventListener('input', function () { S.q = inp.value.trim(); busPaint(); });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
-    busEl.querySelector('.tm3d-bus-borrar').addEventListener('click', function () { inp.value = ''; S.q = ''; busPaint(); inp.focus(); });
+    inp.addEventListener('input', function () { S.q = inp.value.trim(); var r = parse(S.q); NL = r.f; LIBRE = r.libre; busPaint(); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); medir('tero_busqueda_texto', { texto: S.q.slice(0, 60), entendido: Object.keys(NL).join(','), resultados: results(null).length }); } });
+    busEl.querySelector('.tm3d-bus-borrar').addEventListener('click', function () { setQ(''); inp.focus(); });
     busEl.querySelector('.tm3d-bus-x').addEventListener('click', function () { busClose(false); });
     busEl.querySelector('.tm3d-bus-fondo').addEventListener('click', function () { busClose(false); });
     busEl.querySelector('.tm3d-bus-limpiar').addEventListener('click', function () { busReset(); busPaint(); });
     busEl.querySelector('.tm3d-bus-ver').addEventListener('click', function () { busClose(true); });
-    busEl.querySelector('.tm3d-bus-grupos').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-k]'); if (!b || b.disabled) { return; }
-      var k = b.dataset.k, v = k === 'rec' ? Number(b.dataset.v) : b.dataset.v;
-      S[k] = S[k] === v ? null : v; busPaint(); medir('tero_busqueda_filtro', { filtro: k, valor: String(v), activo: S[k] !== null, resultados: results(null).length });
+    busEl.querySelector('.tm3d-bus-comparar').addEventListener('click', function () { cmpShow(true); });
+    busEl.querySelector('select').addEventListener('change', function (e) { S.orden = e.target.value; busPaint(); medir('tero_busqueda_orden', { orden: S.orden }); });
+    busEl.querySelector('.tm3d-bus-cuerpo').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) { return; }
+      if (b.dataset.idea) { setQ(b.dataset.idea); medir('tero_busqueda_idea', { idea: b.dataset.idea }); return; }
+      if (b.dataset.sz) { setQ(''); S.zona = b.dataset.sz; busPaint(); return; }
+      if (b.dataset.sp) { abrir(b.dataset.sp); return; }
+      if (b.dataset.cmp) { cmpToggle(b.dataset.cmp); return; }
+      var k = b.dataset.k; if (!k || b.disabled) { return; }
+      var v = k === 'rec' ? Number(b.dataset.v) : k === 'qiv' ? true : b.dataset.v;
+      var cur = val(k);
+      if (NL[k] !== undefined) { delete NL[k]; S[k] = cur === v ? null : v; } else { S[k] = S[k] === v ? null : v; }
+      if (k === 'precio') { delete NL.max; delete NL.min; }
+      busPaint(); medir('tero_busqueda_filtro', { filtro: k, valor: String(v), activo: val(k) !== null, resultados: results(null).length });
     });
     var lista = busEl.querySelector('.tm3d-bus-lista');
     lista.addEventListener('click', function (e) {
-      var r = e.target.closest('[data-id]'); if (!r) { return; }
-      var id = r.dataset.id; medir('tero_busqueda_resultado', { proyecto: id, resultados: results(null).length }); busClose(true);
-      setTimeout(function () { try { window.zwOpenProjectFicha(id); } catch (err) {} }, 60);
+      if (e.target.closest('[data-cmp]')) { return; }
+      var r = e.target.closest('[data-id]'); if (r) { abrir(r.dataset.id); }
     });
     lista.addEventListener('mouseover', function (e) { var r = e.target.closest('[data-id]'); if (r) { try { highlight(r.dataset.id); } catch (err) {} } });
     lista.addEventListener('mouseleave', function () { try { highlight(null); } catch (err) {} });
-    busEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); busClose(false); } });
+    busEl.querySelector('.tm3d-bus-cmp').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) { return; }
+      if (b.dataset.volver !== undefined) { cmpShow(false); }
+      else if (b.dataset.quitar) { cmpToggle(b.dataset.quitar); if (S.cmp.length < 2) { cmpShow(false); } else { cmpShow(true); } }
+      else if (b.dataset.ficha) { abrir(b.dataset.ficha); }
+    });
+    busEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (cmpOn) { cmpShow(false); } else { busClose(false); } } });
+  }
+  function setQ(q) { var inp = busEl.querySelector('input'); inp.value = q; S.q = q.trim(); var r = parse(S.q); NL = r.f; LIBRE = r.libre; busPaint(); }
+  function abrir(id) { medir('tero_busqueda_resultado', { proyecto: id, resultados: results(null).length }); busClose(true); setTimeout(function () { try { window.zwOpenProjectFicha(id); } catch (err) {} }, 60); }
+  function chip(k, o, base) {
+    var g = GRUPOS.filter(function (x) { return x.k === k; })[0];
+    var c = base.filter(function (p) { return g.ok(p, o.v); }).length, on = val(k) === o.v;
+    return '<button type="button" data-k="' + k + '" data-v="' + esc(o.v) + '" aria-pressed="' + on + '"' + (c || on ? '' : ' disabled') + ' class="' + (on ? 'on' : '') + '">' + esc(o.l) + '<small>' + c + '</small></button>';
   }
   function busPaint() {
     if (!busEl) { return; }
     var res = results(null), n = res.length;
     busEl.querySelector('.tm3d-bus-borrar').style.visibility = S.q ? 'visible' : 'hidden';
+    /* Entendí: lo que la frase convirtió en filtros */
+    var en = S.q ? entendi() : [];
+    var ent = busEl.querySelector('.tm3d-bus-entendi');
+    ent.innerHTML = en.length ? '<span>Entendí</span>' + en.map(function (x) { return '<b>' + esc(x) + '</b>'; }).join('') : '';
+    ent.hidden = !en.length;
+    /* Sugerencias mientras escribe, o ideas para empezar */
+    var sug = busEl.querySelector('.tm3d-bus-sug'), h = '';
+    if (!S.q && !activos()) {
+      h = '<div class="tm3d-bus-gt">Ideas para empezar</div><div class="tm3d-bus-chips ideas">' + IDEAS.map(function (i) { return '<button type="button" data-idea="' + esc(i) + '">' + esc(i) + '</button>'; }).join('') + '</div>';
+    } else if (S.q.length >= 2) {
+      var qn = norm(S.q), items = [];
+      (window.ZONES || []).filter(function (z) { return !zoneSoon(z.id) && norm(z.name).indexOf(qn) >= 0; }).slice(0, 2).forEach(function (z) { items.push('<button type="button" data-sz="' + esc(z.id) + '"><i>Zona</i>' + esc(z.name) + '</button>'); });
+      (window.PROJECTS || []).filter(function (p) { return norm(p.name).indexOf(qn) >= 0 || norm(p.promotora).indexOf(qn) >= 0; }).slice(0, 4).forEach(function (p) { items.push('<button type="button" data-sp="' + esc(p.id) + '"><i>' + (norm(p.name).indexOf(qn) >= 0 ? 'Proyecto' : esc(p.promotora)) + '</i>' + esc(p.name) + '</button>'); });
+      if (items.length) { h = '<div class="tm3d-bus-sugl">' + items.join('') + '</div>'; }
+    }
+    sug.innerHTML = h;
+    /* Intención */
+    var intBase = { tipo: results('tipo'), qiv: results('qiv') };
+    busEl.querySelector('.tm3d-bus-int').innerHTML = '<div class="tm3d-bus-gt">¿Qué buscas?</div><div class="tm3d-bus-cards">' + INTENCION.map(function (i) {
+      var on = val(i.k) === i.v, c = intBase[i.k].filter(function (p) { return i.k === 'qiv' ? !agotado(p) && p.price >= QIV_MIN : p.category === i.v; }).length;
+      return '<button type="button" data-k="' + i.k + '" data-v="' + esc(i.v) + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (c || on ? '' : ' disabled') + '>' + i.ico + '<b>' + i.t + '</b><span>' + i.s + '</span><small>' + c + (c === 1 ? ' proyecto' : ' proyectos') + '</small></button>';
+    }).join('') + '</div>' + (val('qiv') ? '<p class="tm3d-bus-aviso">Proyectos desde $300 mil, monto de referencia para la residencia por inversión. El monto y los requisitos se confirman con un asesor y un abogado.</p>' : '');
     busEl.querySelector('.tm3d-bus-grupos').innerHTML = GRUPOS.map(function (g) {
       var base = results(g.k);
-      return '<div class="tm3d-bus-g"><div class="tm3d-bus-gt">' + g.t + '</div><div class="tm3d-bus-chips">' + g.ops().map(function (o) {
-        var c = base.filter(function (p) { return g.ok(p, o.v); }).length, on = S[g.k] === o.v;
-        return '<button type="button" data-k="' + g.k + '" data-v="' + esc(o.v) + '" aria-pressed="' + on + '"' + (c || on ? '' : ' disabled') + ' class="' + (on ? 'on' : '') + '">' + esc(o.l) + '<small>' + c + '</small></button>';
-      }).join('') + '</div></div>';
+      return '<div class="tm3d-bus-g"><div class="tm3d-bus-gt">' + g.t + '</div><div class="tm3d-bus-chips">' + g.ops().map(function (o) { return chip(g.k, o, base); }).join('') + '</div></div>';
     }).join('');
     busEl.querySelector('.tm3d-bus-n').textContent = n === 1 ? '1 proyecto' : n + ' proyectos';
+    busEl.querySelector('select').value = S.orden;
     busEl.querySelector('.tm3d-bus-lista').innerHTML = n ? res.map(function (p) {
-      var sub = [window.zwZoneName ? window.zwZoneName(p.zone) : p.zone, p.habitaciones ? p.habitaciones + (/estudio|oficina/i.test(p.habitaciones) ? '' : ' rec.') : '', p.entrega ? p.entrega.replace('Entrega ', 'Entrega ') : ''].filter(Boolean).join(' · ');
-      return '<button type="button" class="tm3d-bus-r" data-id="' + esc(p.id) + '"><span class="tm3d-bus-f"' + (p.foto ? ' style="background-image:url(\'' + esc(p.foto) + '\')"' : '') + '></span><span class="tm3d-bus-rt"><b>' + esc(p.name) + '</b><span>' + esc(sub) + '</span><em>' + (p.price ? 'Desde ' + money(p.price) : 'Consultar') + '</em></span></button>';
-    }).join('') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro.</span></div>';
+      var ag = agotado(p), en = S.cmp.indexOf(p.id) >= 0;
+      var sub = [zn(p.zone), p.habitaciones ? p.habitaciones + (/estudio|oficina/i.test(p.habitaciones) ? '' : ' rec.') : '', p.entrega === 'Entrega inmediata' ? 'Lista para entrar' : (p.entrega ? 'En construcción' : '')].filter(Boolean).join(' · ');
+      return '<div class="tm3d-bus-r' + (ag ? ' ago' : '') + '" data-id="' + esc(p.id) + '" role="button" tabindex="0"><span class="tm3d-bus-f"' + (p.foto ? ' style="background-image:url(\'' + esc(p.foto) + '\')"' : '') + '></span><span class="tm3d-bus-rt"><b>' + esc(p.name) + '</b><span>' + esc(sub) + '</span><em>' + (ag ? 'Agotado' : p.price ? 'Desde ' + money(p.price) : 'Consultar') + '</em></span>' +
+        (ag ? '' : '<button type="button" class="tm3d-bus-c' + (en ? ' on' : '') + '" data-cmp="' + esc(p.id) + '" aria-pressed="' + en + '" aria-label="Comparar ' + esc(p.name) + '">' + (en ? ICO.ok : ICO.mas) + '<span>Comparar</span></button>') + '</div>';
+    }).join('') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro o escribiendo menos palabras.</span></div>';
     var ver = busEl.querySelector('.tm3d-bus-ver');
-    ver.textContent = n ? (n === 1 ? 'Ver 1 proyecto' : 'Ver ' + n + ' proyectos') : 'Sin resultados';
+    ver.textContent = n ? (n === 1 ? 'Ver 1 en el mapa' : 'Ver ' + n + ' en el mapa') : 'Sin resultados';
     ver.disabled = !n;
-    busEl.querySelector('.tm3d-bus-limpiar').style.visibility = activos() ? 'visible' : 'hidden';
-    /* En vivo en el mapa: las torres de los resultados se encienden en verde */
+    var cb = busEl.querySelector('.tm3d-bus-comparar');
+    cb.hidden = S.cmp.length < 2; cb.textContent = 'Comparar ' + S.cmp.length;
+    busEl.querySelector('.tm3d-bus-limpiar').style.display = activos() && S.cmp.length < 2 ? '' : 'none';
     matchIds = activos() ? res.map(function (p) { return p.id; }) : null;
     try { towerPaint(); } catch (e) {}
   }
-  function busReset() { S = { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null }; if (busEl) { busEl.querySelector('input').value = ''; } }
+  /* Comparador: hasta 3 proyectos lado a lado, con los datos que más pesan al decidir */
+  function cmpToggle(id) {
+    var i = S.cmp.indexOf(id);
+    if (i >= 0) { S.cmp.splice(i, 1); } else { if (S.cmp.length >= 3) { S.cmp.shift(); } S.cmp.push(id); medir('tero_comparar_agregar', { proyecto: id, total: S.cmp.length }); }
+    busPaint();
+  }
+  function cmpShow(on) {
+    cmpOn = on && S.cmp.length >= 2;
+    var box = busEl.querySelector('.tm3d-bus-cmp'); box.hidden = !cmpOn;
+    busEl.classList.toggle('cmp', cmpOn);
+    if (!cmpOn) { busPaint(); return; }
+    medir('tero_comparar_ver', { proyectos: S.cmp.join(',') });
+    var ps = S.cmp.map(function (id) { return (window.PROJECTS || []).filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+    function row(t, f) { return '<tr><th>' + t + '</th>' + ps.map(function (p) { return '<td>' + f(p) + '</td>'; }).join('') + '</tr>'; }
+    function m2(p) { return p.m2Min ? (p.m2Max && p.m2Max !== p.m2Min ? p.m2Min + '–' + p.m2Max : p.m2Min) + ' m²' : '—'; }
+    var precios = ps.map(function (p) { return p.price || Infinity; }), minP = Math.min.apply(null, precios);
+    var txt = 'Hola TERO, quiero comparar ' + ps.map(function (p) { return p.name; }).join(', ').replace(/, ([^,]*)$/, ' y $1') + '. ¿Me ayudan a decidir?';
+    box.innerHTML = '<div class="tm3d-cmp-cab"><button type="button" data-volver aria-label="Volver a los resultados">' + ICO.atras + '</button><h3>Comparar</h3></div>' +
+      '<div class="tm3d-cmp-tabla"><table><thead><tr><th></th>' + ps.map(function (p) { return '<td><span class="tm3d-bus-f" style="background-image:url(\'' + esc(p.foto || '') + '\')"></span><b>' + esc(p.name) + '</b><button type="button" class="tm3d-cmp-q" data-quitar="' + esc(p.id) + '">Quitar</button></td>'; }).join('') + '</tr></thead><tbody>' +
+      row('Precio desde', function (p) { return p.price ? '<strong' + (p.price === minP ? ' class="mejor"' : '') + '>' + money(p.price) + '</strong>' : 'Consultar'; }) +
+      row('Zona', function (p) { return esc(zn(p.zone)); }) +
+      row('Tamaño', function (p) { return m2(p); }) +
+      row('Precio por m²', function (p) { return p.price && p.m2Min ? money(Math.round(p.price / p.m2Min)) : '—'; }) +
+      row('Recámaras', function (p) { return esc(p.habitaciones || '—'); }) +
+      row('Baños', function (p) { return esc(p.banos || '—'); }) +
+      row('Entrega', function (p) { return p.entrega === 'Entrega inmediata' ? 'Lista para entrar' : 'En construcción'; }) +
+      row('Tipo', function (p) { return p.category === 'Inversión' ? 'Para invertir' : 'Para vivir'; }) +
+      row('Promotora', function (p) { return esc(p.promotora || '—'); }) +
+      row('', function (p) { return '<button type="button" class="tm3d-cmp-ficha" data-ficha="' + esc(p.id) + '">Ver ficha</button>'; }) +
+      '</tbody></table></div><p class="tm3d-bus-nota">Precio por m²: precio desde ÷ tamaño menor (ESTIMADO). Precios referenciales y sujetos a cambio de la promotora.</p>' +
+      '<a class="tm3d-cmp-wa" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(txt) + '">Preguntar a un asesor por WhatsApp</a>';
+  }
+  function busReset() { S = S0(); NL = {}; LIBRE = ''; cmpOn = false; if (busEl) { busEl.querySelector('input').value = ''; busEl.classList.remove('cmp'); busEl.querySelector('.tm3d-bus-cmp').hidden = true; } }
   function busOpen() {
     if (!busEl) { busBuild(); }
     busOn = true; busPaint(); medir('tero_busqueda_abrir');
@@ -788,24 +1003,23 @@
     busEl.classList.add('on');
     if (!phone()) { setTimeout(function () { busEl.querySelector('input').focus(); }, 80); }
   }
-  /* Aplicar: la lista del widget pasa a mostrar los resultados y el mapa los encuadra */
   function busClose(apply) {
     if (!busEl) { return; }
     busOn = false; busEl.classList.remove('on');
-    if (apply) { medir('tero_busqueda_aplicar', { texto: S.q.slice(0, 40), filtros: activos(), resultados: results(null).length }); }
+    if (apply) { medir('tero_busqueda_aplicar', { texto: S.q.slice(0, 60), filtros: activos(), resultados: results(null).length }); }
     document.documentElement.classList.remove('tm3d-bus-abierto');
-    if (!apply) { busPaint(); }
+    if (cmpOn) { cmpShow(false); }
     busApply();
   }
   function busApply() {
-    var act = activos() > 0;
+    var act = activos() > 0, z = val('zona');
     try {
       if (act && window.zwState) { window.zwState.reco = 'todos'; }
-      if (S.zona && window.zwState && window.zwState.zone !== S.zona) { window.zwSelectZone(S.zona); }
+      if (z && z !== 'mar' && window.zwState && window.zwState.zone !== z) { window.zwSelectZone(z); }
       else if (window.zwRenderAll) { window.zwRenderAll(); }
     } catch (e) {}
     busBadge();
-    if (act && !S.zona) { fitResults(); }
+    if (act && (!z || z === 'mar')) { fitResults(); }
   }
   function fitResults() {
     if (!map || !ready || !matchIds || !matchIds.length) { return; }
@@ -819,6 +1033,7 @@
     if (RM) { map.jumpTo(o); } else { o.duration = 1800; map.flyTo(o); }
     setTimeout(declutter, RM ? 50 : 1900);
   }
+
   /* Medición: si el sitio tiene Google Analytics (gtag) o dataLayer, se envían eventos sin datos personales */
   function medir(ev, d) {
     try { d = d || {}; d.tm3d_version = VERSION; if (typeof window.gtag === 'function') { window.gtag('event', ev, d); } else if (window.dataLayer && window.dataLayer.push) { d.event = ev; window.dataLayer.push(d); } } catch (e) {}
@@ -845,9 +1060,11 @@
     var head = document.querySelector('.zonas-widget .zw-panel-head-top'), r = document.querySelector('.tm3d-activos');
     if (n && head) {
       if (!r) { r = document.createElement('div'); r.className = 'tm3d-activos'; head.parentNode.insertBefore(r, head.nextSibling); r.addEventListener('click', function (e) { if (e.target.closest('button')) { busLimpiar(); } }); }
-      var etiquetas = [];
-      if (S.q) { etiquetas.push('«' + S.q + '»'); }
-      GRUPOS.forEach(function (g) { if (S[g.k] !== null) { var o = g.ops().filter(function (x) { return x.v === S[g.k]; })[0]; if (o) { etiquetas.push(g.k === 'rec' ? o.l + ' rec.' : o.l); } } });
+      var etiquetas = entendi().filter(function (x) { return x.charAt(0) !== '«'; });
+      if (LIBRE) { etiquetas.unshift('«' + LIBRE + '»'); }
+      GRUPOS.forEach(function (g) { if (S[g.k] !== null && NL[g.k] === undefined) { var o = g.ops().filter(function (x) { return x.v === S[g.k]; })[0]; if (o) { etiquetas.push(g.k === 'rec' ? o.l + ' rec.' : o.l); } } });
+      if (S.tipo && NL.tipo === undefined) { etiquetas.push(S.tipo === 'Inversión' ? 'Para invertir' : 'Para vivir'); }
+      if (S.qiv && NL.qiv === undefined) { etiquetas.push('Residencia'); }
       var k = results(null).length;
       r.innerHTML = '<span>' + (k === 1 ? '1 proyecto' : k + ' proyectos') + ' · ' + esc(etiquetas.join(', ')) + '</span><button type="button">Quitar</button>';
     } else if (r) { r.parentNode.removeChild(r); }
