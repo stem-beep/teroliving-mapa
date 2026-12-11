@@ -131,7 +131,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       const my = ++ver;
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela');
       map.flyTo(Object.assign(cam, { duration: RM ? 0 : (i === 0 ? 1600 : 3000), curve: 1.5, easing: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, essential: true }));
-      map.once('moveend', () => { if (my !== ver) return; raiz.classList.remove('vuela'); if (!tocado && !RM) gira(); });
+      map.once('moveend', () => { if (my !== ver) return; setTimeout(() => { if (my === ver) raiz.classList.remove('vuela'); }, 450); if (!tocado && !RM) gira(); });
     }
     /* Encuadre de la zona: todas sus torres a la vista, entre el título de arriba y el selector de abajo */
     function enc(id) {
