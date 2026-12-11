@@ -72,10 +72,10 @@
   function pad() {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 20, right: 20 }; }
+    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 10, right: 130 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
-    return { top: 110, bottom: 40, left: Math.max(40, left), right: 40 };
+    return { top: 110, bottom: 40, left: Math.max(40, left), right: 110 };
   }
 
   var css = [
@@ -178,6 +178,13 @@
     projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
     if (z) { goZone(z); } else { goHome(false); }
   }
+  /* En teléfono, con el mapa a pantalla completa (zona elegida o modo explorar) se mueve con un dedo;
+     en la página normal hacen falta dos dedos para que el dedo siga desplazando la página. */
+  function gestures() {
+    if (!map || !map.cooperativeGestures) { return; }
+    var full = phone() && /\b(zw-zoomed|zw-explora)\b/.test(document.body.className);
+    try { if (full) { map.cooperativeGestures.disable(); } else { map.cooperativeGestures.enable(); } } catch (e) {}
+  }
   function nearClass() { if (wrap && map) { wrap.classList.toggle('cerca', map.getZoom() >= 14 && !!currentZone()); } }
 
   /* El sitio redibuja el mapa en zwRenderMap: después de eso movemos la cámara */
@@ -258,6 +265,8 @@
         addProjectMarkers();
         hookRender();
         ready = true;
+        gestures();
+        new MutationObserver(gestures).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         map.on('zoom', nearClass);
         map.once('idle', function () {
           wrap.classList.add('listo');
