@@ -149,7 +149,7 @@
     Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
     if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
-    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 11.9 : 12.5, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 11.6 : 12.1, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
   }
   function goHome(instant) {
     var o = homeCam(); o.essential = true;
@@ -226,7 +226,7 @@
         container: wrap,
         style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': C.sea } }] },
         center: [-79.505, 8.985], zoom: 11.3, pitch: 0, bearing: 0, maxPitch: 75, minZoom: 10.5, maxZoom: 18,
-        maxBounds: [[-79.75, 8.80], [-79.25, 9.17]],
+        maxBounds: [[-79.9, 8.8], [-79.2, 9.25]],
         attributionControl: false, cooperativeGestures: true, dragRotate: true, pitchWithRotate: true,
         locale: {
           'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + rueda del mouse para acercar el mapa',
