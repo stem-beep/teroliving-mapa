@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '2.0.0-beta.1';
+  var VERSION = '1.10.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -40,9 +40,7 @@
     sea: '#1E1A1B', land: '#3A3536', veg: '#363634', road: '#4A4445', main: '#54B772',
     b0: '#4A4546', b1: '#8B8587', light: 0.36
   };
-  /* Teléfono: estilo «maqueta blanca» (minimalista de lujo): ciudad blanca, mar gris perla, verde solo como acento */
-  var LUX = window.innerWidth <= 760;
-  if (LUX) { C = { sea: '#E4E8EB', land: '#F6F5F2', veg: '#EEF0EB', road: '#E3E0DB', main: '#D9D5CF', b0: '#FFFFFF', b1: '#F1EFEB', light: 0.42 }; }
+  var LUX = false;
   var HOME = { center: [-79.497, 9.0], zoom: 12.8, pitch: 48, bearing: -22 };
 
   var map = null, wrap = null, data = null, zoneMarkers = {}, projMarkers = [], lastZone = undefined, ready = false;
@@ -152,26 +150,12 @@
     '.tm3d-zm.oculto{opacity:0;pointer-events:none;}',
     '.tm3d-zm.izq span.t{flex-direction:row-reverse;padding:8px 10px 8px 12px;}',
     /* Teléfono, con el mapa en pantalla: Instagram se esconde y WhatsApp sube sobre la hoja para no tapar las tarjetas */
-    /* Estilo de lujo en teléfono: nombres sin cápsula, tipografía fina, título y hoja en claro */
-    'html.tm3d-lux .tm3d-zm span.t{background:none;border:0;box-shadow:none;padding:6px 8px;gap:7px;color:#231F20;font-weight:600;font-size:12.5px;letter-spacing:.01em;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff;}',
-    'html.tm3d-lux .tm3d-zm i{width:7px;height:7px;box-shadow:0 0 0 4px rgba(84,183,114,.18);}',
-    'html.tm3d-lux .tm3d-zm em{display:none;}',
-    'html.tm3d-lux .tm3d-zm.on span.t,html.tm3d-lux .tm3d-zm:active span.t{background:none;border:0;color:#2E6B45;}',
-    'html.tm3d-lux .tm3d-zm.soon{display:none;}',
-    'html.tm3d-lux .tm3d-pm span{box-shadow:0 2px 10px rgba(35,31,32,.12);font-weight:700;font-size:11.5px;border:1px solid rgba(35,31,32,.08);}',
-    'html.tm3d-lux .tm3d-pm i{background:#231F20;opacity:.35;}',
-    'html.tm3d-lux .zonas-widget .hero-overlay{background:none !important;}',
-    'html.tm3d-lux .zonas-widget .hero-eyebrow{color:#6F7175 !important;letter-spacing:.18em;}',
-    'html.tm3d-lux .zonas-widget .hero-title{color:#231F20 !important;font-weight:400;}',
-    'html.tm3d-lux .zonas-widget .zw-side-panel{background:rgba(255,255,255,.94) !important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -8px 30px rgba(35,31,32,.08) !important;border:0 !important;color:#231F20;}',
-    'html.tm3d-lux .zonas-widget .zw-panel-scroll,html.tm3d-lux .zonas-widget .zw-panel-head{background:transparent !important;color:#231F20;}',
-    'html.tm3d-lux .zonas-widget .zw-filter-btn{background:transparent !important;color:#231F20 !important;border:1px solid rgba(35,31,32,.18) !important;}',
-    'html.tm3d-lux .zonas-widget .zw-sheet-all{background:#F1EFEB !important;color:#231F20 !important;}',
-    'html.tm3d-lux .zonas-widget .zw-sheet-handle{background:rgba(35,31,32,.18) !important;}',
-    'html.tm3d-lux .zonas-widget #zwPanelTitle,html.tm3d-lux .zonas-widget .zw-eyebrow{color:#231F20 !important;}',
-    'html.tm3d-lux #teroMapa3d .maplibregl-ctrl-attrib{background:rgba(255,255,255,.7);color:#6F7175;}',
-    'html.tm3d-lux #teroMapa3d .maplibregl-ctrl-attrib a{color:#6F7175;}',
-    'html.tm3d-lux #teroMapa3d .maplibregl-ctrl-attrib-button{filter:none;}',
+    /* Teléfono, vista general: la hoja muestra una sola llamada a la acción; las tarjetas aparecen al tocarla o al elegir zona */
+    '.tm3d-cta{display:none;}',
+    '@media (max-width:760px){.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .zw-side-panel:not(.zw-sheet-open) .zw-panel-list{display:none !important;}.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .zw-side-panel:not(.zw-sheet-open) .tm3d-cta{display:flex;}.zonas-widget.tm3d-compacto:not(.zw-zona-sel) .tm3d-zm.soon{display:none;}}',
+    '.tm3d-cta{all:unset;box-sizing:border-box;width:100%;min-height:52px;margin:12px 0 4px;align-items:center;justify-content:center;gap:10px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 24px rgba(84,183,114,.28);-webkit-tap-highlight-color:transparent;}',
+    '.tm3d-cta:active{background:#2E6B45;}',
+    '.tm3d-cta svg{width:16px;height:16px;}',
     '@media (max-width:760px){body.tm3d-mapa-vista .zw-ig{display:none !important;}body.tm3d-mapa-vista a.tm3d-wa{bottom:var(--tm3d-wa,96px) !important;transition:bottom .25s ease;}}',
     '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
     '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
@@ -442,6 +426,16 @@
     o.pitch = 58; o.bearing = br; o.essential = true;
     if (RM) { map.jumpTo(o); } else { o.duration = 2400; map.flyTo(o); }
   }
+  function cta() {
+    var widget = document.querySelector('.zonas-widget'), head = document.querySelector('.zonas-widget .zw-panel-head-top');
+    if (!widget || !head || document.querySelector('.tm3d-cta')) { return; }
+    var n = (window.PROJECTS || []).length, btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'tm3d-cta';
+    btn.innerHTML = 'Ver los ' + n + ' proyectos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+    btn.addEventListener('click', function () { var t = document.querySelector('.zonas-widget .zw-sheet-all'); if (t) { t.click(); } });
+    head.parentNode.insertBefore(btn, head.nextSibling);
+    widget.classList.add('tm3d-compacto');
+  }
   function floaters() {
     var widget = document.querySelector('.zonas-widget');
     var wa = [].slice.call(document.querySelectorAll('a[href*="wa.me"]')).filter(function (a) { return getComputedStyle(a).position === 'fixed'; })[0];
@@ -463,6 +457,7 @@
     if (z === lastZone) { return; }
     lastZone = z;
     Object.keys(zoneMarkers).forEach(function (k) { zoneMarkers[k].el.classList.toggle('on', k === z); });
+    var wd = document.querySelector('.zonas-widget'); if (wd) { wd.classList.toggle('zw-zona-sel', !!z); }
     projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
     try { towerPaint(); } catch (e) {}
     if (z) { goZone(z); } else { goHome(false); }
@@ -623,8 +618,7 @@
         map.on('mouseleave', 'proj', function () { map.getCanvas().style.cursor = ''; });
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
-        if (LUX) { document.documentElement.classList.add('tm3d-lux'); }
-        try { floaters(); } catch (e) { log(e.message); }
+        try { cta(); floaters(); } catch (e) { log(e.message); }
         addProjectMarkers();
         cardSync();
         hookRender();
