@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.3.1';
+  var VERSION = '1.4.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -166,11 +166,72 @@
   }
 
   /* Solo proyectos con ubicación confirmada (data/proyectos.json → ubicaciones) */
-  function addProjectMarkers() {
-    var u = (data.proyectos && data.proyectos.ubicaciones) || {};
+  function ubic(id) {
+    var u = (data.proyectos && data.proyectos.ubicaciones) || {}, v = u[id];
+    if (!v) { return null; }
+    if (v.length === 2) { return { ll: v }; }
+    return (v.ll && v.ll.length === 2) ? v : null;
+  }
+  function inRing(pt, ring) {
+    var x = pt[0], y = pt[1], inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) { inside = !inside; }
+    }
+    return inside;
+  }
+  /* Torres de los proyectos con pisos conocidos (data/proyectos.json). Altura = pisos x 3,25 m (ESTIMADO).
+     Si el punto cae en un edificio de los datos públicos se usa su huella (y se quita de la capa general);
+     si no, una huella cuadrada de 32 m (ESTIMADO). */
+  /* Edificios emblemáticos con su forma (data/iconos.json): se dibujan por tajadas apiladas.
+     Cada tajada es un polígono con su base y su techo. Quitan de la capa general el edificio que tapan. */
+  function iconSlices(bld) {
+    var out = [], kx = 111320 * Math.cos(9 * Math.PI / 180), ky = 110570;
+    function ll(c, x, y) { return [c[0] + x / kx, c[1] + y / ky]; }
+    function rot(x, y, a) { var r = a * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; }
+    function slice(id, ring, b, t) { ring.push(ring[0]); out.push({ type: 'Feature', properties: { b: Math.round(b * 10) / 10, h: Math.round(t * 10) / 10, id: id }, geometry: { type: 'Polygon', coordinates: [ring] } }); }
+    (data.iconos || []).forEach(function (ic) {
+      for (var i = bld.features.length - 1; i >= 0; i--) { if (inRing(ic.centro, bld.features[i].geometry.coordinates[0]) && bld.features[i].properties.h > 60) { if (ic.tipo === 'vela') { bld.features[i].properties.h = ic.podio; } else { bld.features.splice(i, 1); } } }
+      if (ic.tipo === 'giro') {
+        var n = ic.pisos, hh = ic.alto / n, half = ic.lado / 2;
+        for (var k = 0; k < n; k++) {
+          var a = ic.angulo0 + ic.giro * k / n, ring = [];
+          [[-half, -half], [half, -half], [half, half], [-half, half]].forEach(function (q) { var r2 = rot(q[0], q[1], a); ring.push(ll(ic.centro, r2[0], r2[1])); });
+          slice(ic.id, ring, k * hh, (k + 1) * hh);
+        }
+      } else if (ic.tipo === 'vela') {
+        var v = ic.vela, steps = 24, span = ic.alto - ic.podio;
+        for (var k2 = 0; k2 < steps; k2++) {
+          var f = k2 / steps, L = v.largo0 + (v.largo1 - v.largo0) * f, D = v.fondo0 + (v.fondo1 - v.fondo0) * f, ring2 = [];
+          /* media elipse: lado recto al este, curva hacia el oeste */
+          for (var j = 0; j <= 12; j++) { var th = Math.PI / 2 + Math.PI * j / 12; var r3 = rot(D * Math.cos(th) + v.dx, (L / 2) * Math.sin(th) + v.dy, v.angulo); ring2.push(ll(ic.centro, r3[0], r3[1])); }
+          slice(ic.id, ring2, ic.podio + span * f, ic.podio + span * (k2 + 1) / steps);
+        }
+      }
+    });
+    return { type: 'FeatureCollection', features: out };
+  }
+  function projTowers(bld) {
+    var out = [], kx = 1 / (111320 * Math.cos(9 * Math.PI / 180)), ky = 1 / 110570, half = 16;
     (window.PROJECTS || []).forEach(function (p) {
-      var ll = u[p.id];
-      if (!ll || ll.length !== 2) { return; }
+      var v = ubic(p.id); if (!v || !v.pisos) { return; }
+      var ring = null;
+      for (var i = 0; i < bld.features.length; i++) {
+        var r = bld.features[i].geometry.coordinates[0];
+        if (inRing(v.ll, r)) { ring = r; bld.features.splice(i, 1); break; }
+      }
+      if (!ring) {
+        var x = v.ll[0], y = v.ll[1], dx = half * kx, dy = half * ky;
+        ring = [[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]];
+      }
+      out.push({ type: 'Feature', properties: { h: Math.round(v.pisos * 3.25), z: p.zone, id: p.id }, geometry: { type: 'Polygon', coordinates: [ring] } });
+    });
+    return { type: 'FeatureCollection', features: out };
+  }
+  function addProjectMarkers() {
+    (window.PROJECTS || []).forEach(function (p) {
+      var v = ubic(p.id), ll = v && v.ll;
+      if (!ll) { return; }
       var el = document.createElement('button');
       el.type = 'button'; el.className = 'tm3d-pm'; el.dataset.z = p.zone;
       el.innerHTML = '<span>' + esc(p.name) + '</span><i></i>';
@@ -215,6 +276,7 @@
     lastZone = z;
     Object.keys(zoneMarkers).forEach(function (k) { zoneMarkers[k].el.classList.toggle('on', k === z); });
     projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
+    try { if (map.getLayer('proj')) { map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'z'], z || '__ninguna__'], '#5E9E70', '#9C9698']); } } catch (e) {}
     if (z) { goZone(z); } else { goHome(false); }
   }
   /* En teléfono, con el mapa a pantalla completa (zona elegida o modo explorar) se mueve con un dedo;
@@ -315,9 +377,10 @@
     Promise.all([
       loadJs(ML + '.js').then(tick),
       getJson('data/zonas.json').then(tick), getJson('data/proyectos.json').then(tick),
-      getJson('data/land.geojson').then(tick), getJson('data/water.geojson').then(tick), getJson('data/roads.geojson').then(tick), getJson('data/bld.json').then(tick)
+      getJson('data/land.geojson').then(tick), getJson('data/water.geojson').then(tick), getJson('data/roads.geojson').then(tick), getJson('data/bld.json').then(tick),
+      getJson('data/iconos.json').catch(function () { return { iconos: [] }; })
     ]).then(function (r) {
-      data = { zonas: r[1], proyectos: r[2] };
+      data = { zonas: r[1], proyectos: r[2], iconos: (r[7] && r[7].iconos) || [] };
       var land = r[3], water = r[4], roads = r[5], bld = decode(r[6]);
       map = new maplibregl.Map({
         container: wrap,
@@ -338,7 +401,10 @@
         map.addSource('land', { type: 'geojson', data: land });
         map.addSource('water', { type: 'geojson', data: water });
         map.addSource('roads', { type: 'geojson', data: roads });
+        var towers = projTowers(bld), icons = iconSlices(bld);
         map.addSource('bld', { type: 'geojson', data: bld });
+        map.addSource('proj', { type: 'geojson', data: towers });
+        map.addSource('icon', { type: 'geojson', data: icons });
         map.addLayer({ id: 'land', type: 'fill', source: 'land', filter: ['!', ['in', ['get', 's'], ['literal', ['reef', 'physical']]]], paint: { 'fill-color': ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], C.veg, C.land] } });
         map.addLayer({ id: 'water', type: 'fill', source: 'water', filter: ['!=', ['get', 's'], 'physical'], paint: { 'fill-color': C.sea } });
         map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
@@ -351,6 +417,21 @@
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
           'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true
         } });
+        map.addLayer({ id: 'icon', type: 'fill-extrusion', source: 'icon', minzoom: 11.5, paint: {
+          'fill-extrusion-color': C.b1,
+          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'b']],
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
+          'fill-extrusion-opacity': 0.97, 'fill-extrusion-vertical-gradient': false
+        } });
+        /* Torres de proyectos TERO: mismo material que la ciudad, un poco más claras; la zona elegida se tiñe de verde */
+        map.addLayer({ id: 'proj', type: 'fill-extrusion', source: 'proj', minzoom: 11.5, paint: {
+          'fill-extrusion-color': ['case', ['==', ['get', 'z'], '__ninguna__'], '#5E9E70', '#9C9698'],
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
+          'fill-extrusion-opacity': 0.97, 'fill-extrusion-vertical-gradient': true
+        } });
+        map.on('click', 'proj', function (e) { var f = e.features && e.features[0]; if (f) { try { window.zwOpenProjectFicha(f.properties.id); } catch (err) { log(err.message); } } });
+        map.on('mouseenter', 'proj', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'proj', function () { map.getCanvas().style.cursor = ''; });
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
         addProjectMarkers();
