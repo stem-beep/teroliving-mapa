@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.5.2';
+  var VERSION = '1.6.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -100,10 +100,12 @@
   }
 
   /* Margen para que lo importante no quede detrás del panel lateral (computador) o de las tarjetas (teléfono) */
-  function pad() {
+  /* Márgenes de encuadre. Vista general: las etiquetas de zona salen a la derecha del punto (margen derecho ancho).
+     Zona: las etiquetas de proyecto van centradas sobre la torre (margen parejo a los lados). */
+  function pad(kind) {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (phone()) { return { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 16, right: 165 }; }
+    if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 16, right: 165 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
     return { top: 110, bottom: 40, left: Math.max(40, left), right: 110 };
@@ -285,6 +287,24 @@
     }
     document.addEventListener('mouseover', function (e) { var id = idOf(e); if (id) { highlight(id); } }, { passive: true });
     document.addEventListener('mouseout', function (e) { if (idOf(e) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.zw-pcard'))) { highlight(null); } }, { passive: true });
+    /* Teléfono (patrón de Airbnb y Zillow): al deslizar las tarjetas, se ilumina en el mapa la que queda al centro;
+       al tocar una tarjeta, también. */
+    var t = null;
+    function centered(box) {
+      var r = box.getBoundingClientRect(), mid = r.left + r.width / 2, best = null, d = 1e9;
+      box.querySelectorAll('.zw-pcard').forEach(function (c) {
+        var q = c.getBoundingClientRect(); if (!q.width) { return; }
+        var k = Math.abs(q.left + q.width / 2 - mid); if (k < d) { d = k; best = c; }
+      });
+      return best ? idOf({ target: best }) : null;
+    }
+    document.addEventListener('scroll', function (e) {
+      if (!phone()) { return; }
+      var box = e.target && e.target.querySelector ? e.target : null;
+      if (!box || !box.querySelector('.zw-pcard')) { return; }
+      clearTimeout(t); t = setTimeout(function () { var id = centered(box); if (id) { highlight(id); } }, 90);
+    }, { passive: true, capture: true });
+    document.addEventListener('touchstart', function (e) { var id = idOf(e); if (id) { highlight(id); } }, { passive: true });
   }
   function currentZone() { try { return (window.zwState && window.zwState.zone) || null; } catch (e) { return null; } }
 
@@ -328,15 +348,15 @@
       var core = pts.filter(function (p) { return Math.hypot((p.ll[0] - mx) * kx, (p.ll[1] - my) * ky) < 1200; });
       if (core.length >= 2) { pts = core; }
     }
-    var o;
-    if (pts.length > 1) {
-      var b = new maplibregl.LngLatBounds(); pts.forEach(function (p) { b.extend(p.ll); });
-      var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 15.4, bearing: map.getBearing() - 20 }) || {};
-      o = { center: cam.center || zm.ll, zoom: Math.max(phone() ? 13.6 : 14.2, Math.min(cam.zoom || 15, 15.4)) };
-    } else {
-      o = { center: zm.ll, zoom: phone() ? 13.9 : 14.4 };
-    }
-    o.pitch = 58; o.bearing = map.getBearing() - 20; o.padding = pad(); o.essential = true;
+    /* cameraForBounds devuelve el centro real con el margen ya aplicado: se vuela con margen 0 para no desplazarlo
+       dos veces (antes las torres quedaban corridas a un lado). Con un solo proyecto se encuadra un cuadro pequeño. */
+    var b = new maplibregl.LngLatBounds(), one = pts.length < 2, br = map.getBearing() - 20;
+    if (one) { var c0 = pts.length ? pts[0].ll : zm.ll; b.extend([c0[0] - 0.002, c0[1] - 0.002]); b.extend([c0[0] + 0.002, c0[1] + 0.002]); }
+    else { pts.forEach(function (p) { b.extend(p.ll); }); }
+    var cam = map.cameraForBounds(b, { padding: pad('zona'), maxZoom: one ? (phone() ? 13.9 : 14.4) : 15.4, bearing: br }) || {};
+    var o = { center: cam.center || b.getCenter(), padding: 0 };
+    o.zoom = Math.max(phone() ? 13.2 : 14.2, Math.min(cam.zoom || 15, 15.4));
+    o.pitch = 58; o.bearing = br; o.essential = true;
     if (RM) { map.jumpTo(o); } else { o.duration = 2400; map.flyTo(o); }
   }
   function syncZone() {
