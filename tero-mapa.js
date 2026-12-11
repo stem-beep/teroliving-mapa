@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.8.1';
+  var VERSION = '1.8.2';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -105,7 +105,7 @@
   function pad(kind) {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 20, right: 120 }; }
+    if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 24, right: 70 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
     /* Arriba queda el título del mapa; a la derecha, las etiquetas de zona y los botones flotantes de Instagram y WhatsApp */
@@ -292,19 +292,21 @@
      zonas «Próximamente» que chocan se ocultan. Luego los nombres de proyecto. Se recalcula al terminar cada movimiento. */
   function overlaps(r, boxes, g) { return boxes.some(function (b) { return r.left < b.right + g && r.right > b.left - g && r.top < b.bottom + g && r.bottom > b.top - g; }); }
   function declutter() {
-    var boxes = [], sel = currentZone();
+    var boxes = [], sel = currentZone(), W = wrap.getBoundingClientRect();
+    /* Un nombre que se sale del mapa cuenta como choque */
+    function bad(r) { return r.left < W.left + 6 || r.right > W.right - 6 || overlaps(r, boxes, 4); }
     Object.keys(zoneMarkers).map(function (id) { return { id: id, z: zoneMarkers[id] }; })
       .sort(function (a, b) { return (b.id === sel) - (a.id === sel) || (a.z.soon - b.z.soon) || (zoneCount(b.id) - zoneCount(a.id)); })
       .forEach(function (o) {
         var el = o.z.el, t = el.querySelector('span.t'); el.classList.remove('mini', 'oculto', 'izq'); t.style.transform = '';
         var r = t.getBoundingClientRect();
         if (!r.width) { return; }
-        if (!overlaps(r, boxes, 4)) { boxes.push(r); return; }
+        if (!bad(r)) { boxes.push(r); return; }
         if (o.z.soon) { el.classList.add('oculto'); return; }
         /* Segundo intento: el nombre a la izquierda del punto (el punto no se mueve) */
         el.classList.add('izq'); t.style.transform = 'translateX(' + (30 - t.offsetWidth) + 'px)';
         r = t.getBoundingClientRect();
-        if (!overlaps(r, boxes, 4)) { boxes.push(r); return; }
+        if (!bad(r)) { boxes.push(r); return; }
         el.classList.remove('izq'); t.style.transform = '';
         el.classList.add('mini'); boxes.push(t.getBoundingClientRect());
       });
