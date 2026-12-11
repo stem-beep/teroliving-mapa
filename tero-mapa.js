@@ -14,6 +14,8 @@
  * 6. Proyectos: solo se marcan los que tengan ubicación CONFIRMADA en data/proyectos.json.
  *    No hay pisos, disponibilidad ni planos de ejemplo.
  * 7. Escape cierra, en orden: galería, ficha de proyecto, ficha de zona, zona elegida.
+ * 8. Enlace propio de cada ficha: teroliving.com/?proyecto=slug abre esa ficha al cargar, y al abrir
+ *    una ficha la dirección cambia a ese enlace (para copiar y compartir). Funciona aunque el 3D falle.
  *
  * Para quitarlo: retirar el script "TeroMapa3D" de la página de Inicio en Webflow. El mapa
  * viejo vuelve solo, porque este módulo nunca lo borra.
@@ -24,7 +26,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -209,6 +211,31 @@
     } catch (err) {}
   }
 
+
+  /* Enlace propio de cada ficha (?proyecto=slug). No depende del mapa 3D. */
+  function deepLinks() {
+    if (window.__tm3dLinks) { return; }
+    if (typeof window.zwOpenProjectFicha !== 'function' || typeof window.zwCloseProjectFicha !== 'function') { return; }
+    window.__tm3dLinks = true;
+    function setParam(id) {
+      try {
+        var u = new URL(location.href);
+        if (id) { u.searchParams.set('proyecto', id); } else { u.searchParams.delete('proyecto'); }
+        if (u.href !== location.href) { history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+      } catch (e) {}
+    }
+    var oOpen = window.zwOpenProjectFicha;
+    window.zwOpenProjectFicha = function (id) { var r = oOpen.apply(this, arguments); setParam(id); return r; };
+    var oClose = window.zwCloseProjectFicha;
+    window.zwCloseProjectFicha = function () { var r = oClose.apply(this, arguments); setParam(null); return r; };
+    try {
+      var want = new URL(location.href).searchParams.get('proyecto');
+      var ok = want && (window.PROJECTS || []).some(function (p) { return p.id === want; });
+      if (ok) { setTimeout(function () { try { window.zwOpenProjectFicha(want); } catch (e) {} }, 300); }
+      else if (want) { setParam(null); }
+    } catch (e) {}
+  }
+
   function build() {
     var widget = document.querySelector('.zonas-widget');
     var stage = widget && widget.querySelector('.zw-map-stage');
@@ -290,7 +317,11 @@
   function start() {
     var n = 0;
     (function wait() {
-      if (window.ZONES && window.ZONES.length && typeof window.zwZoneDotClick === 'function' && document.querySelector('.zonas-widget .zw-map-stage')) { build(); return; }
+      if (window.ZONES && window.ZONES.length && typeof window.zwZoneDotClick === 'function' && document.querySelector('.zonas-widget .zw-map-stage')) {
+        /* Los parches del sitio sobre zwOpenProjectFicha se instalan hasta ~1,8 s después; los enlaces van encima de ellos */
+        setTimeout(deepLinks, 2000);
+        build(); return;
+      }
       if (++n > 60) { log('el widget no apareció'); return; }
       setTimeout(wait, 250);
     })();
