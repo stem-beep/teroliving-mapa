@@ -34,7 +34,7 @@
     sea: '#1E1A1B', land: '#3A3536', veg: '#363634', road: '#4A4445', main: '#54B772',
     b0: '#4A4546', b1: '#8B8587', light: 0.36
   };
-  var HOME = { center: [-79.497, 8.996], zoom: 12.55, pitch: 55, bearing: -22 };
+  var HOME = { center: [-79.497, 9.0], zoom: 12.8, pitch: 48, bearing: -22 };
 
   var map = null, wrap = null, data = null, zoneMarkers = {}, projMarkers = [], lastZone = undefined, ready = false;
 
@@ -93,6 +93,8 @@
     '.tm3d-zm.soon{font-weight:600;color:rgba(255,255,255,.72);}',
     '.tm3d-zm.soon i{background:#6F7175;box-shadow:none;}',
     '.tm3d-zm.soon em{color:#A3A6AA;font-weight:600;}',
+    '.tm3d-zm.soon:not(:hover):not(:focus-visible):not(.on) span.t{padding:7px;background:rgba(35,31,32,.6);}',
+    '.tm3d-zm.soon:not(:hover):not(:focus-visible):not(.on) b{display:none;}',
     '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
     '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
     '.tm3d-pm.on{visibility:visible;}',
@@ -114,13 +116,13 @@
       var el = document.createElement('button');
       el.type = 'button';
       el.className = 'tm3d-zm' + (soon ? ' soon' : '');
-      el.innerHTML = '<span class="t"><i></i>' + esc(zoneName(z)) + (soon ? ' <em>Próximamente</em>' : ' <em>' + n + '</em>') + '</span>';
+      el.innerHTML = '<span class="t"><i></i><b style="font-weight:inherit">' + esc(zoneName(z)) + (soon ? ' <em>Próximamente</em>' : '') + '</b>' + (soon ? '' : ' <em>' + n + '</em>') + '</span>';
       el.setAttribute('aria-label', zoneName(z) + (soon ? ', próximamente' : ', ' + n + (n === 1 ? ' proyecto' : ' proyectos')));
       el.addEventListener('click', function (e) {
         e.stopPropagation();
         try { if (typeof window.zwZoneDotClick === 'function') { window.zwZoneDotClick(z.id); } else { window.zwSelectZone(z.id); } } catch (err) { log(err.message); }
       });
-      zoneMarkers[z.id] = { el: el, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'left' }).setLngLat(ll).addTo(map) };
+      zoneMarkers[z.id] = { el: el, ll: ll, soon: soon, m: new maplibregl.Marker({ element: el, anchor: 'left' }).setLngLat(ll).addTo(map) };
     });
   }
 
@@ -141,8 +143,16 @@
 
   function currentZone() { try { return (window.zwState && window.zwState.zone) || null; } catch (e) { return null; } }
 
+  /* Vista general: encuadra todas las zonas con proyectos, inclinada pero sin mostrar el borde de los datos */
+  function homeCam() {
+    var b = new maplibregl.LngLatBounds(), k = 0;
+    Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
+    if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
+    var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
+    return { center: cam.center || HOME.center, zoom: Math.max(11.6, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+  }
   function goHome(instant) {
-    var o = { center: HOME.center, zoom: HOME.zoom + (phone() ? -0.9 : 0), pitch: HOME.pitch, bearing: HOME.bearing, padding: pad(), essential: true };
+    var o = homeCam(); o.essential = true;
     if (instant || RM) { map.jumpTo(o); } else { o.duration = 2200; map.flyTo(o); }
   }
   function goZone(id) {
@@ -254,7 +264,7 @@
           widget.classList.add('tm3d-on');
           lastZone = currentZone();
           if (lastZone) { lastZone = undefined; syncZone(); } else {
-            if (RM) { goHome(true); } else { map.flyTo({ center: HOME.center, zoom: HOME.zoom + (phone() ? -0.9 : 0), pitch: HOME.pitch, bearing: HOME.bearing, padding: pad(), duration: 4200, essential: true }); }
+            var hc = homeCam(); hc.essential = true; if (RM) { map.jumpTo(hc); } else { hc.duration = 4200; map.flyTo(hc); }
           }
           log('listo');
         });
