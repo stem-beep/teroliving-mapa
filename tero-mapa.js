@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.22.1';
+  var VERSION = '1.23.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -162,6 +162,7 @@
     '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) b{display:none;}',
     '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) span.t{padding:6px 9px 6px 8px;gap:6px;}',
     '.tm3d-zm.oculto{opacity:0;pointer-events:none;}',
+    '.tm3d-zm s{display:none;}',
     '.tm3d-zm.izq span.t{flex-direction:row-reverse;padding:8px 10px 8px 12px;}',
     /* Teléfono, con el mapa en pantalla: Instagram se esconde y WhatsApp sube sobre la hoja para no tapar las tarjetas */
     /* Teléfono, vista general: la hoja muestra una sola llamada a la acción; las tarjetas aparecen al tocarla o al elegir zona */
@@ -395,6 +396,31 @@
   function zoneSoon(id) { try { return !!window.zwZoneIsSoon(id); } catch (e) { return false; } }
   function zoneName(z) { return z.name || z.id; }
 
+  /* Precio «desde» de la zona (sin usar: TJ no quiere precios en el mapa, 11 dic 2026) */
+  function desdeZona(id, n) {
+    var min = Infinity;
+    try { window.zwProjectsInZone(id).forEach(function (p) { if (p && p.price > 0 && !agotado(p) && p.price < min) { min = p.price; } }); } catch (e) {}
+    if (min === Infinity) { return n + (n === 1 ? ' proyecto' : ' proyectos'); }
+    var t = min >= 1e6 ? '$' + (Math.round(min / 1e5) / 10).toString().replace('.', ',') + ' M' : '$' + Math.round(min / 1000) + ' mil';
+    return 'Desde ' + t;
+  }
+  /* Lugares conocidos para orientar a quien no conoce Panamá (TJ, 11 dic 2026). Solo con ?etiquetas=d|e por ahora.
+     Texto discreto, no se toca. Coordenadas ESTIMADO (aprox. de mapas públicos); revisar antes de publicar. */
+  var HITOS = [
+    { t: 'Casco Antiguo', ll: [-79.5352, 8.9523] },
+    { t: 'Calzada de Amador', ll: [-79.5338, 8.9160] },
+    { t: 'Puente de las Américas', ll: [-79.5600, 8.9390] },
+    { t: 'Canal de Panamá', ll: [-79.5900, 8.9980] },
+    { t: 'Panamá Viejo', ll: [-79.4850, 9.0067] },
+    { t: 'Aeropuerto de Tocumen', ll: [-79.3835, 9.0714] }
+  ];
+  function hitos() {
+    if (!document.documentElement.classList.contains('tm3d-air')) { return; }
+    HITOS.forEach(function (h) {
+      var el = document.createElement('div'); el.className = 'tm3d-hito'; el.textContent = h.t; el.setAttribute('aria-hidden', 'true');
+      new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(h.ll).addTo(map);
+    });
+  }
   function addZoneMarkers() {
     (window.ZONES || []).forEach(function (z) {
       var ll = data.zonas[z.id];
@@ -403,7 +429,8 @@
       var el = document.createElement('button');
       el.type = 'button';
       el.className = 'tm3d-zm' + (soon ? ' soon' : '');
-      el.innerHTML = '<span class="t"><i></i><b style="font-weight:inherit">' + esc(zoneName(z)) + (soon ? ' <em>Próximamente</em>' : '') + '</b>' + (soon ? '' : ' <em>' + n + '</em>') + '</span>';
+      el.innerHTML = '<span class="t"><i></i><b style="font-weight:inherit">' + esc(zoneName(z)) + (soon ? ' <em>Próximamente</em>' : '') + '</b>' + (soon ? '' : ' <em>' + n + '</em>') +
+        (soon ? '' : '<s class="tm3d-pz">' + desdeZona(z.id, n) + '</s><s class="tm3d-pc">' + n + (n === 1 ? ' proyecto' : ' proyectos') + '</s>') + '</span>';
       el.setAttribute('aria-label', zoneName(z) + (soon ? ', próximamente' : ', ' + n + (n === 1 ? ' proyecto' : ' proyectos')));
       el.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -1306,8 +1333,8 @@
      b: mayúsculas espaciadas con línea fina hacia el punto (estilo Pininfarina); número pequeño en verde.
      c: nombre en Fraunces sobre cristal suave; número discreto. Sin parámetro, las píldoras de hoy. */
   function etiquetas() {
-    var k = (location.search.match(/[?&]etiquetas=([abc])/) || [])[1]; if (!k) { return; }
-    document.documentElement.classList.add('tm3d-et', 'tm3d-et-' + k);
+    var k = (location.search.match(/[?&]etiquetas=([abcde])/) || [])[1]; if (!k) { return; }
+    document.documentElement.classList.add(k === 'd' || k === 'e' ? 'tm3d-air' : 'tm3d-et', 'tm3d-et-' + k);
     var H = 'html.tm3d-et ', D = 'html.tm3d-et.tm3d-dia ';
     var css = [
       H + '.tm3d-zm span.t{background:none !important;border:0 !important;box-shadow:none !important;padding:6px 4px !important;}',
@@ -1342,7 +1369,24 @@
       'html.tm3d-et-c .tm3d-zm > span > em{font:600 11px/1 "Nunito Sans",system-ui,sans-serif;color:#6F7175;padding-left:8px;border-left:1px solid rgba(35,31,32,.15);}',
       'html.tm3d-et-c.tm3d-noche .tm3d-zm > span > em{color:rgba(255,255,255,.7);border-left-color:rgba(255,255,255,.2);}',
       'html.tm3d-et-c .tm3d-zm.on span.t{border-color:#54B772 !important;}',
-      '@media (max-width:760px){html.tm3d-et-a .tm3d-zm{font-size:12.5px;}html.tm3d-et-c .tm3d-zm{font-size:14px;}}'
+      '@media (max-width:760px){html.tm3d-et-a .tm3d-zm{font-size:12.5px;}html.tm3d-et-c .tm3d-zm{font-size:14px;}}',
+      /* D y E, idea de TJ (mapa de Airbnb, 11 dic 2026): solo los nombres, como texto del mapa: mayúsculas espaciadas,
+         sin fondo ni píldora, sin precios ni números. Un punto verde pequeño marca dónde tocar.
+         D: gris (como el texto del mapa). E: carbón de la marca, un poco más presente. */
+      'html.tm3d-air .tm3d-zm span.t{gap:7px !important;padding:6px 4px !important;background:none !important;border:0 !important;box-shadow:none !important;}',
+      'html.tm3d-air .tm3d-zm > span > em,html.tm3d-air .tm3d-zm b em,html.tm3d-air .tm3d-zm s{display:none !important;}',
+      'html.tm3d-air .tm3d-zm i{width:7px;height:7px;background:#54B772;box-shadow:0 0 0 2px #fff;}',
+      'html.tm3d-air .tm3d-zm b{font:700 11px/1 "Nunito Sans",system-ui,sans-serif;letter-spacing:.17em;text-transform:uppercase;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 8px rgba(255,255,255,.95);transition:color .15s ease;}',
+      'html.tm3d-et-d .tm3d-zm b{color:#7A7C80;}html.tm3d-et-e .tm3d-zm b{color:#231F20;letter-spacing:.2em;}',
+      'html.tm3d-air.tm3d-noche .tm3d-zm b{color:#C9CBCE;text-shadow:0 0 2px #1E1A1B,0 0 6px rgba(30,26,27,.9);}',
+      'html.tm3d-air .tm3d-zm:hover b,html.tm3d-air .tm3d-zm.on b,html.tm3d-air .tm3d-zm:focus-visible b{color:#2E6B45;}',
+      'html.tm3d-air.tm3d-noche .tm3d-zm:hover b,html.tm3d-air.tm3d-noche .tm3d-zm.on b{color:#54B772;}',
+      'html.tm3d-air .tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) b{display:inline !important;}',
+      'html.tm3d-air .tm3d-zm.soon b{opacity:.6;}',
+      '.tm3d-hito{pointer-events:none;font:italic 600 11px/1.15 "Nunito Sans",system-ui,sans-serif;color:#8E9094;letter-spacing:.01em;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 8px rgba(255,255,255,.95);transition:opacity .3s ease;}',
+      'html.tm3d-noche .tm3d-hito{color:#A3A6AA;text-shadow:0 0 2px #1E1A1B,0 0 6px rgba(30,26,27,.9);}',
+      '#teroMapa3d.cerca .tm3d-hito,.zonas-widget.zw-zona-sel .tm3d-hito{opacity:0;}',
+      '@media (max-width:760px){html.tm3d-air .tm3d-zm b{font-size:10.5px;}.tm3d-hito{font-size:10px;}}'
     ].join('\n');
     var st = document.createElement('style'); st.id = 'tm3dEtiquetas'; st.textContent = css; document.head.appendChild(st);
   }
@@ -1833,6 +1877,7 @@
         map.on('mouseleave', 'proj', function () { map.getCanvas().style.cursor = ''; });
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
+        try { hitos(); } catch (e) { log('hitos: ' + e.message); }
         try { cta(); floaters(); selectorTema(); } catch (e) { log(e.message); }
         addProjectMarkers();
         cardSync();
