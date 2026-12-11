@@ -1,4 +1,4 @@
-/* TERO Mapa 3D · cabecera de Inicio. Versión 1.2.1 (11 dic 2026).
+/* TERO Mapa 3D · cabecera de Inicio. Versión 1.2.2 (11 dic 2026).
    1) El mapa dibujado viejo (SVG y puntos) no se muestra ni se descarga.
    2) De día, mientras carga el 3D, se ve al instante una imagen liviana de la ciudad (data/poster-dia.jpg, 34 KB).
    3) Empieza a bajar MapLibre y los datos del mapa desde aquí, para que el módulo del pie los encuentre listos.
@@ -12,7 +12,7 @@
   try { var q = (location.search.match(/[?&]mapa=(dia|noche)/) || [])[1]; dia = (q || localStorage.getItem('tm3dTema') || 'dia') === 'dia'; } catch (e) {}
   var s = document.createElement('style');
   s.textContent = '.zonas-widget .zw-map-stage{visibility:hidden !important;}.zonas-widget .zw-map-zoom{background-image:none !important;}' +
-    (dia && base ? '.zonas-widget{background:#F3F1EC url(' + base + 'data/poster-dia.jpg) center 60%/cover no-repeat;}' : '.zonas-widget{background-color:#1E1A1B;}');
+    (dia && base ? '.zonas-widget{background-color:#F3F1EC !important;background-image:url(' + base + 'data/poster-dia.jpg) !important;background-size:cover !important;background-position:center 60% !important;background-repeat:no-repeat !important;}' : '.zonas-widget{background-color:#1E1A1B;}');
   (document.head || document.documentElement).appendChild(s);
   function pre(href, as) {
     var l = document.createElement('link'); l.rel = 'preload'; l.href = href; l.as = as;
