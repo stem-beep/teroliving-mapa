@@ -17,6 +17,9 @@
  * 8. Enlace propio de cada ficha: teroliving.com/?proyecto=slug abre esa ficha al cargar, y al abrir
  *    una ficha la dirección cambia a ese enlace (para copiar y compartir). Funciona aunque el 3D falle.
  *
+ * 9. Sin parpadeo: el script corto «TeroMapa3DEspera» (cabecera de Inicio) oculta el mapa viejo desde
+ *    el primer instante con la clase html.tm3d-wait. Este módulo la quita al mostrar el 3D o si falla
+ *    (entonces vuelve el mapa viejo). Si este módulo no llega, el script corto la quita solo a los 8 s.
  * Para quitarlo: retirar el script "TeroMapa3D" de la página de Inicio en Webflow. El mapa
  * viejo vuelve solo, porque este módulo nunca lo borra.
  * Datos del mapa: © OpenStreetMap contributors · Overture Maps Foundation.
@@ -26,7 +29,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -40,6 +43,7 @@
 
   var map = null, wrap = null, data = null, zoneMarkers = {}, projMarkers = [], lastZone = undefined, ready = false;
 
+  function unwait() { document.documentElement.classList.remove('tm3d-wait'); }
   function log(m) { try { console.info('[TeroMapa3D ' + VERSION + '] ' + m); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function phone() { return window.innerWidth <= 760; }
@@ -239,8 +243,8 @@
   function build() {
     var widget = document.querySelector('.zonas-widget');
     var stage = widget && widget.querySelector('.zw-map-stage');
-    if (!widget || !stage) { log('no hay widget de zonas en esta página'); return; }
-    if (!webgl()) { log('sin WebGL: se queda el mapa dibujado'); return; }
+    if (!widget || !stage) { log('no hay widget de zonas en esta página'); unwait(); return; }
+    if (!webgl()) { log('sin WebGL: se queda el mapa dibujado'); unwait(); return; }
     var st = document.createElement('style'); st.id = 'teroMapa3dCss'; st.textContent = css; document.head.appendChild(st);
     loadCss(ML + '.css');
     wrap = document.createElement('div');
@@ -298,6 +302,7 @@
         map.once('idle', function () {
           wrap.classList.add('listo');
           widget.classList.add('tm3d-on');
+          unwait();
           lastZone = currentZone();
           if (lastZone) { lastZone = undefined; syncZone(); } else {
             var hc = homeCam(); hc.essential = true; if (RM) { map.jumpTo(hc); } else { hc.duration = 4200; map.flyTo(hc); }
@@ -310,6 +315,7 @@
       log('no se pudo cargar, se queda el mapa dibujado: ' + err.message);
       if (wrap && wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
       widget.classList.remove('tm3d-on');
+      unwait();
     });
     document.addEventListener('keydown', onKey);
   }
@@ -322,7 +328,7 @@
         setTimeout(deepLinks, 2000);
         build(); return;
       }
-      if (++n > 60) { log('el widget no apareció'); return; }
+      if (++n > 60) { log('el widget no apareció'); unwait(); return; }
       setTimeout(wait, 250);
     })();
   }
