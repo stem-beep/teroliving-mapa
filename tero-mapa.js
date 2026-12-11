@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.22.0';
+  var VERSION = '1.22.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1330,6 +1330,8 @@
       'html.tm3d-et-b .tm3d-zm.izq i:after{left:-22px;}html.tm3d-et-b .tm3d-zm.izq b{margin-left:0;margin-right:28px;}',
       'html.tm3d-et-b .tm3d-zm > span > em{font-size:9.5px;letter-spacing:.06em;margin-left:7px;color:#2E6B45;vertical-align:super;}',
       'html.tm3d-et-b.tm3d-noche .tm3d-zm > span > em{color:#54B772;}',
+      'html.tm3d-et-b .tm3d-zm.izq > span > em{margin-left:0;margin-right:7px;}',
+      'html.tm3d-et-b .tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) i:after{display:none;}html.tm3d-et-b .tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) > span > em{margin:0 0 0 6px;vertical-align:baseline;}',
       'html.tm3d-et-b .tm3d-zm.on b{color:#2E6B45;}html.tm3d-et-b.tm3d-noche .tm3d-zm.on b{color:#54B772;}',
       /* C */
       'html.tm3d-et-c .tm3d-zm{font:400 15px/1 Fraunces,Georgia,serif;letter-spacing:-.005em;}',
