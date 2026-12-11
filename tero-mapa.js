@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.17.1';
+  var VERSION = '1.18.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -92,7 +92,7 @@
   var veil = null, done = 0, total = 7, widgetEl = null, stageEl = null, timer = null;
   function veilState(kind) {
     if (!veil) { return; }
-    veil.className = 'tm3d-veil ' + kind;
+    veil.className = 'tm3d-veil ' + kind + (LUX ? ' poster' : '');
     var msg = veil.querySelector('.tm3d-msg');
     if (kind === 'err') { msg.innerHTML = 'No pudimos cargar el mapa.<button type="button" class="tm3d-retry">Reintentar</button>'; msg.querySelector('button').onclick = function () { retry(); }; }
     else if (kind === 'nogl') { msg.textContent = 'Este dispositivo no puede mostrar el mapa 3D. Usa la lista de proyectos.'; }
@@ -141,6 +141,10 @@
     '.tm3d-veil.err .tm3d-bar,.tm3d-veil.nogl .tm3d-bar{display:none;}',
     '.tm3d-retry{all:unset;cursor:pointer;display:block;margin:12px auto 0;padding:12px 22px;border-radius:999px;background:#54B772;color:#fff;font-weight:800;}',
     '@media (max-width:760px){.tm3d-veil{padding-bottom:45%;}}',
+    /* De día el velo de carga muestra la imagen liviana de la ciudad (la misma que pone la cabecera) */
+    '.tm3d-veil.poster{background:#F3F1EC url(' + BASE + 'data/poster-dia.jpg) center 60%/cover no-repeat;}',
+    '.tm3d-veil.poster .tm3d-box{padding:14px 22px;border-radius:999px;background:rgba(255,255,255,.92);color:#6F7175;box-shadow:0 6px 24px rgba(35,31,32,.12);}',
+    '.tm3d-veil.poster .tm3d-bar{background:rgba(35,31,32,.1);}',
     '.zonas-widget.tm3d-on .zw-map-stage{visibility:hidden !important;}',
     '#teroMapa3d .maplibregl-ctrl-attrib{font:11px/1.4 "Nunito Sans",Arial,sans-serif;background:rgba(35,31,32,.6);color:#A3A6AA;}',
     '#teroMapa3d .maplibregl-ctrl-attrib a{color:#C9CBCD;}',
@@ -1194,6 +1198,13 @@
     '.tm3d-guia-f .at{all:unset;cursor:pointer;min-height:44px;font:700 15px/44px "Nunito Sans",Arial,sans-serif;text-decoration:underline;}',
     '.tm3d-guia-f .sg{all:unset;cursor:pointer;margin-left:auto;min-height:50px;padding:0 22px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/50px "Nunito Sans",Arial,sans-serif;}',
     '@media (max-width:760px){.tm3d-chips{top:10px;left:10px;right:62px;transform:none;max-width:none;}.tm3d-guia{align-items:flex-end;}.tm3d-guia-c{border-radius:28px 28px 0 0;max-height:92svh;}}',
+    /* Parte de arriba en teléfono (TJ, 11 dic 2026: la fila de botones con la luna se veía saturada).
+       A = mapa limpio arriba; B = un solo botón «Ayúdame a elegir». En ambas, Día/Noche baja a la esquina izquierda. */
+    '@media (max-width:760px){html.tm3d-cab-a .tm3d-chips{display:none !important;}',
+    'html.tm3d-cab-b .tm3d-chips{right:auto !important;overflow:visible;}html.tm3d-cab-b .tm3d-chip:not(.guia){display:none;}',
+    'html.tm3d-cab-b .tm3d-chip.guia{background:rgba(255,255,255,.94) !important;color:#231F20 !important;box-shadow:0 6px 20px rgba(35,31,32,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
+    'html.tm3d-cab-b .tm3d-chip.guia:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#54B772;vertical-align:1px;}',
+    'html.tm3d-cab-a .tm3d-tema-ico,html.tm3d-cab-b .tm3d-tema-ico{top:auto;right:auto;left:14px;bottom:150px;width:40px;height:40px;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(35,31,32,.14);}}',
     '@media (prefers-reduced-motion:reduce){.tm3d-chips,.tm3d-guia,.tm3d-guia-c{transition:none;}}'
   ].join('\n');
   var FLECHA = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg>';
@@ -1242,6 +1253,8 @@
   }
   function chips() {
     if (!wrap || chipsEl) { return; }
+    var cab = (location.search.match(/[?&]cabecera=([abc])/) || [])[1] || 'a';
+    if (cab !== 'c') { document.documentElement.classList.add('tm3d-cab-' + cab); }
     var st = document.createElement('style'); st.textContent = CHIP_CSS; document.head.appendChild(st);
     chipsEl = document.createElement('div'); chipsEl.className = 'tm3d-chips'; chipsEl.setAttribute('role', 'toolbar'); chipsEl.setAttribute('aria-label', 'Filtrar proyectos');
     wrap.appendChild(chipsEl);
@@ -1411,10 +1424,10 @@
   function conFoto(p, tam) {
     var item = null;
     [].some.call(document.querySelectorAll('.zonas-widget .w-dyn-item [data-slug]'), function (d) { if (d.getAttribute('data-slug') === p.id) { item = d.closest('.w-dyn-item'); return true; } return false; });
-    var img = item && item.querySelector('img.zw-proj-foto');
+    var img = item && item.querySelector('.zw-proj-foto');
     var ss = img && img.getAttribute('srcset');
     if (!p.foto && !ss) { return '<i></i>'; }
-    return '<img loading="lazy" decoding="async" alt="' + esc(p.name) + '" src="' + esc(p.foto || (img && img.src) || '') + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="' + tam + '"' : '') + '>';
+    return '<img loading="lazy" decoding="async" alt="' + esc(p.name) + '" src="' + esc(p.foto || (img && img.getAttribute('src')) || '') + '"' + (ss ? ' srcset="' + esc(ss) + '" sizes="' + tam + '"' : '') + '>';
   }
   var HECHOS = [
     [/licencia hotelera/i, 'Licencia hotelera para rentas cortas'], [/amoblad/i, 'Se entrega amoblado'], [/lock.?off/i, 'Modelos con lock-off para rentar una parte'],
