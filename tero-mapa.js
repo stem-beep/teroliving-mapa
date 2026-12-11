@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.10.2';
+  var VERSION = '1.11.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -171,7 +171,64 @@
     '.tm3d-pm.chico:hover span,.tm3d-pm.chico:focus-visible span{display:block;}',
     '.tm3d-pm.chico:hover i,.tm3d-pm.chico:focus-visible i{width:2px;height:20px;border:0;border-radius:0;margin-top:0;}',
     '@media (max-width:760px){.tm3d-zm{font-size:12px;}.tm3d-zm span.t{padding:7px 10px 7px 9px;}}',
-    '@media (prefers-reduced-motion:reduce){#teroMapa3d{transition:none;}}'
+    '@media (prefers-reduced-motion:reduce){#teroMapa3d{transition:none;}}',
+    /* Título que se desvanece */
+    '.zonas-widget .hero-overlay.tm3d-titulo{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),filter .9s ease;}',
+    '.zonas-widget .hero-overlay.tm3d-titulo.fuera{opacity:0;transform:translateY(-12px);filter:blur(6px);pointer-events:none;}',
+    '@media (prefers-reduced-motion:reduce){.zonas-widget .hero-overlay.tm3d-titulo.fuera{transform:none;filter:none;}}',
+    /* Buscador */
+    'html.tm3d-bus-abierto,html.tm3d-bus-abierto body{overflow:hidden;}',
+    '.tm3d-bus-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:#54B772;color:#fff;font:800 11px/1 "Nunito Sans",Arial,sans-serif;box-sizing:border-box;}',
+    '.tm3d-bus{position:fixed;inset:0;z-index:2147483000;visibility:hidden;font-family:"Nunito Sans",Arial,sans-serif;color:#fff;}',
+    '.tm3d-bus.on{visibility:visible;}',
+    '.tm3d-bus-fondo{position:absolute;inset:0;background:rgba(18,16,17,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .35s ease;}',
+    '.tm3d-bus.on .tm3d-bus-fondo{opacity:1;}',
+    '.tm3d-bus-hoja{position:absolute;left:24px;top:24px;bottom:24px;width:440px;max-width:calc(100vw - 48px);display:flex;flex-direction:column;background:rgba(35,31,32,.97);border:1px solid rgba(255,255,255,.08);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;transform:translateX(-16px);opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease;}',
+    '.tm3d-bus.on .tm3d-bus-hoja{transform:none;opacity:1;}',
+    '.tm3d-bus-asa{display:none;}',
+    '.tm3d-bus-cab{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 6px 24px;}',
+    '.tm3d-bus-cab h2{margin:0;font:400 26px/1.1 Fraunces,Georgia,serif;color:#fff;letter-spacing:-.01em;}',
+    '.tm3d-bus button{font-family:inherit;-webkit-tap-highlight-color:transparent;}',
+    '.tm3d-bus-x{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.06);color:#fff;}',
+    '.tm3d-bus-x svg{width:18px;height:18px;}',
+    '.tm3d-bus-campo{display:flex;align-items:center;gap:10px;margin:12px 20px 4px;padding:0 6px 0 18px;height:54px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);transition:border-color .2s ease,background .2s ease;}',
+    '.tm3d-bus-campo:focus-within{border-color:#54B772;background:rgba(255,255,255,.1);}',
+    '.tm3d-bus-campo>svg{flex:none;width:20px;height:20px;color:#A3A6AA;}',
+    '.tm3d-bus-campo input{all:unset;flex:1;min-width:0;font:600 16px/1 "Nunito Sans",Arial,sans-serif;color:#fff;}',
+    '.tm3d-bus-campo input::placeholder{color:#8E9095;}',
+    '.tm3d-bus-campo input::-webkit-search-cancel-button{display:none;}',
+    '.tm3d-bus-borrar{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#A3A6AA;}',
+    '.tm3d-bus-borrar svg{width:16px;height:16px;}',
+    '.tm3d-bus-cuerpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 0 16px;}',
+    '.tm3d-bus-g{padding:12px 0 2px;}',
+    '.tm3d-bus-gt{padding:0 24px 8px;font:800 11px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8E9095;}',
+    '.tm3d-bus-chips{display:flex;gap:8px;overflow-x:auto;padding:0 20px 4px;scrollbar-width:none;}',
+    '.tm3d-bus-chips::-webkit-scrollbar{display:none;}',
+    '.tm3d-bus-chips button{all:unset;flex:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);font:700 14px/1 "Nunito Sans",Arial,sans-serif;color:#fff;transition:background .2s ease,border-color .2s ease,color .2s ease;white-space:nowrap;}',
+    '.tm3d-bus-chips button small{font:700 12px/1 "Nunito Sans",Arial,sans-serif;color:#8E9095;transition:color .2s ease;}',
+    '.tm3d-bus-chips button:hover{border-color:rgba(255,255,255,.35);}',
+    '.tm3d-bus-chips button.on{background:#fff;border-color:#fff;color:#231F20;}',
+    '.tm3d-bus-chips button.on small{color:#2E6B45;}',
+    '.tm3d-bus-chips button:disabled{opacity:.3;cursor:default;}',
+    '.tm3d-bus-chips button:focus-visible,.tm3d-bus-r:focus-visible,.tm3d-bus-x:focus-visible,.tm3d-bus-ver:focus-visible{outline:2px solid #54B772;outline-offset:2px;}',
+    '.tm3d-bus-n{padding:20px 24px 10px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);font:400 20px/1.1 Fraunces,Georgia,serif;color:#fff;}',
+    '.tm3d-bus-lista{display:flex;flex-direction:column;gap:2px;padding:0 12px;}',
+    '.tm3d-bus-r{all:unset;cursor:pointer;display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:16px;transition:background .15s ease;}',
+    '.tm3d-bus-r:hover{background:rgba(255,255,255,.06);}',
+    '.tm3d-bus-f{flex:none;width:72px;height:72px;border-radius:14px;background:#3A3536 center/cover no-repeat;}',
+    '.tm3d-bus-rt{display:flex;flex-direction:column;gap:4px;min-width:0;}',
+    '.tm3d-bus-rt b{font:800 15px/1.25 "Nunito Sans",Arial,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.tm3d-bus-rt span{font:600 13px/1.3 "Nunito Sans",Arial,sans-serif;color:#A3A6AA;}',
+    '.tm3d-bus-rt em{font:800 13px/1.2 "Nunito Sans",Arial,sans-serif;font-style:normal;color:#7BD093;}',
+    '.tm3d-bus-vacio{display:flex;flex-direction:column;gap:6px;padding:24px 12px;font:600 14px/1.4 "Nunito Sans",Arial,sans-serif;color:#A3A6AA;}',
+    '.tm3d-bus-vacio b{font:400 18px/1.2 Fraunces,Georgia,serif;color:#fff;}',
+    '.tm3d-bus-pie{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.07);background:rgba(35,31,32,.98);}',
+    '.tm3d-bus-limpiar{all:unset;cursor:pointer;padding:12px 4px;font:700 15px/1 "Nunito Sans",Arial,sans-serif;color:#fff;text-decoration:underline;text-underline-offset:4px;}',
+    '.tm3d-bus-ver{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/1 "Nunito Sans",Arial,sans-serif;box-shadow:0 8px 24px rgba(84,183,114,.28);transition:background .2s ease;}',
+    '.tm3d-bus-ver:active{background:#2E6B45;}',
+    '.tm3d-bus-ver:disabled{background:#4A4546;box-shadow:none;cursor:default;}',
+    '@media (max-width:760px){.tm3d-bus-hoja{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:calc(100% - 44px);height:calc(100svh - 44px);border-radius:24px 24px 0 0;border-width:1px 0 0;transform:translateY(100%);opacity:1;transition:transform .42s cubic-bezier(.2,.8,.2,1);}.tm3d-bus-asa{display:block;width:40px;height:4px;margin:10px auto 0;border-radius:4px;background:rgba(255,255,255,.2);}.tm3d-bus-cab{padding:10px 16px 2px 20px;}.tm3d-bus-campo{margin:10px 16px 4px;}.tm3d-bus-gt{padding-left:20px;}.tm3d-bus-chips{padding:0 16px 4px;}.tm3d-bus-n{padding-left:20px;}.tm3d-bus-lista{padding:0 8px;}.tm3d-bus-pie{padding-left:20px;padding-right:16px;}.tm3d-bus-ver{flex:1;}}',
+    '@media (prefers-reduced-motion:reduce){.tm3d-bus-hoja,.tm3d-bus-fondo{transition:none;}}'
   ].join('\n');
 
   function zoneCount(id) { try { return window.zwProjectsInZone(id).length; } catch (e) { return 0; } }
@@ -338,7 +395,7 @@
   function towerPaint() {
     if (!map || !map.getLayer('proj')) { return; }
     var z = currentZone() || '__ninguna__';
-    map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], hlId || '__ninguno__'], LUX ? '#2E6B45' : '#7BD093', ['==', ['get', 'z'], z], LUX ? '#54B772' : '#5E9E70', LUX ? '#DEDAD4' : '#9C9698']);
+    map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], hlId || '__ninguno__'], LUX ? '#2E6B45' : '#7BD093', ['in', ['get', 'id'], ['literal', matchIds || []]], '#54B772', ['==', ['get', 'z'], z], LUX ? '#54B772' : '#5E9E70', LUX ? '#DEDAD4' : '#9C9698']);
   }
   function highlight(id) {
     if (id === hlId) { return; }
@@ -520,6 +577,185 @@
     } catch (e) {}
   }
 
+  /* ───────── Buscador (1.11.0) ─────────
+     Reemplaza el panel de filtros por un buscador inmediato: texto (proyecto, zona o promotora) y filtros visuales
+     con el número de resultados en cada opción. El resultado se ve en vivo en la lista y en el mapa (torres en verde),
+     y al aplicar, la lista de tarjetas y el mapa muestran solo esos proyectos. Datos: PROJECTS y ZONES del widget (CMS). */
+  var S = { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null }, busEl = null, busOn = false, matchIds = null;
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function recRange(p) {
+    var t = norm(p.habitaciones); if (!t) { return null; }
+    var n = (t.match(/\d+/g) || []).map(Number); if (/estudio/.test(t)) { n.unshift(0); }
+    return n.length ? [Math.min.apply(null, n), Math.max.apply(null, n)] : null;
+  }
+  var GRUPOS = [
+    { k: 'zona', t: 'Zona', ops: function () { return (window.ZONES || []).filter(function (z) { return !zoneSoon(z.id); }).map(function (z) { return { v: z.id, l: z.name }; }); }, ok: function (p, v) { return p.zone === v; } },
+    { k: 'precio', t: 'Presupuesto', ops: function () { return (window.ZW_PRICE_RANGES || []).filter(function (r) { return r.id !== 'todos'; }).map(function (r) { return { v: r.id, l: r.label }; }); }, ok: function (p, v) { try { return window.zwPriceInRange(p.price, v); } catch (e) { return true; } } },
+    { k: 'rec', t: 'Recámaras', ops: function () { return [{ v: 0, l: 'Estudio' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 4, l: '4 o más' }]; }, ok: function (p, v) { var r = recRange(p); return !!r && (v === 4 ? r[1] >= 4 : r[0] <= v && r[1] >= v); } },
+    { k: 'entrega', t: 'Entrega', ops: function () { return [{ v: 'Entrega inmediata', l: 'Inmediata' }, { v: 'Entrega futura', l: 'En construcción' }]; }, ok: function (p, v) { return p.entrega === v; } },
+    { k: 'tipo', t: 'Tipo', ops: function () { return [{ v: 'Residencial', l: 'Para vivir' }, { v: 'Inversión', l: 'Para invertir' }]; }, ok: function (p, v) { return p.category === v; } }
+  ];
+  function textOk(p) {
+    if (!S.q) { return true; }
+    var hay = norm([p.name, p.promotora, p.category, p.entrega, (window.zwZoneName ? window.zwZoneName(p.zone) : p.zone)].join(' '));
+    return norm(S.q).split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function results(skip) {
+    return (window.PROJECTS || []).filter(function (p) {
+      return textOk(p) && GRUPOS.every(function (g) { return g.k === skip || S[g.k] === null || g.ok(p, S[g.k]); });
+    });
+  }
+  function activos() { return (S.q ? 1 : 0) + GRUPOS.filter(function (g) { return S[g.k] !== null; }).length; }
+  function money(n) { try { return window.zwUsd ? window.zwUsd(n) : '$' + Math.round(n).toLocaleString('en-US'); } catch (e) { return '$' + n; } }
+  var ICO = {
+    lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+  function busBuild() {
+    busEl = document.createElement('div');
+    busEl.className = 'tm3d-bus'; busEl.setAttribute('role', 'dialog'); busEl.setAttribute('aria-modal', 'true'); busEl.setAttribute('aria-label', 'Buscar proyectos');
+    busEl.innerHTML = '<div class="tm3d-bus-fondo"></div><div class="tm3d-bus-hoja"><div class="tm3d-bus-asa"></div>' +
+      '<div class="tm3d-bus-cab"><h2>Buscar</h2><button type="button" class="tm3d-bus-x" aria-label="Cerrar">' + ICO.x + '</button></div>' +
+      '<label class="tm3d-bus-campo">' + ICO.lupa + '<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Proyecto, zona o promotora" aria-label="Buscar por proyecto, zona o promotora"><button type="button" class="tm3d-bus-borrar" aria-label="Borrar texto">' + ICO.x + '</button></label>' +
+      '<div class="tm3d-bus-cuerpo"><div class="tm3d-bus-grupos"></div><div class="tm3d-bus-n" aria-live="polite"></div><div class="tm3d-bus-lista"></div></div>' +
+      '<div class="tm3d-bus-pie"><button type="button" class="tm3d-bus-limpiar">Limpiar</button><button type="button" class="tm3d-bus-ver"></button></div></div>';
+    document.body.appendChild(busEl);
+    var inp = busEl.querySelector('input');
+    inp.addEventListener('input', function () { S.q = inp.value.trim(); busPaint(); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+    busEl.querySelector('.tm3d-bus-borrar').addEventListener('click', function () { inp.value = ''; S.q = ''; busPaint(); inp.focus(); });
+    busEl.querySelector('.tm3d-bus-x').addEventListener('click', function () { busClose(false); });
+    busEl.querySelector('.tm3d-bus-fondo').addEventListener('click', function () { busClose(false); });
+    busEl.querySelector('.tm3d-bus-limpiar').addEventListener('click', function () { busReset(); busPaint(); });
+    busEl.querySelector('.tm3d-bus-ver').addEventListener('click', function () { busClose(true); });
+    busEl.querySelector('.tm3d-bus-grupos').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-k]'); if (!b || b.disabled) { return; }
+      var k = b.dataset.k, v = k === 'rec' ? Number(b.dataset.v) : b.dataset.v;
+      S[k] = S[k] === v ? null : v; busPaint();
+    });
+    var lista = busEl.querySelector('.tm3d-bus-lista');
+    lista.addEventListener('click', function (e) {
+      var r = e.target.closest('[data-id]'); if (!r) { return; }
+      var id = r.dataset.id; busClose(true);
+      setTimeout(function () { try { window.zwOpenProjectFicha(id); } catch (err) {} }, 60);
+    });
+    lista.addEventListener('mouseover', function (e) { var r = e.target.closest('[data-id]'); if (r) { try { highlight(r.dataset.id); } catch (err) {} } });
+    lista.addEventListener('mouseleave', function () { try { highlight(null); } catch (err) {} });
+    busEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); busClose(false); } });
+  }
+  function busPaint() {
+    if (!busEl) { return; }
+    var res = results(null), n = res.length;
+    busEl.querySelector('.tm3d-bus-borrar').style.visibility = S.q ? 'visible' : 'hidden';
+    busEl.querySelector('.tm3d-bus-grupos').innerHTML = GRUPOS.map(function (g) {
+      var base = results(g.k);
+      return '<div class="tm3d-bus-g"><div class="tm3d-bus-gt">' + g.t + '</div><div class="tm3d-bus-chips">' + g.ops().map(function (o) {
+        var c = base.filter(function (p) { return g.ok(p, o.v); }).length, on = S[g.k] === o.v;
+        return '<button type="button" data-k="' + g.k + '" data-v="' + esc(o.v) + '" aria-pressed="' + on + '"' + (c || on ? '' : ' disabled') + ' class="' + (on ? 'on' : '') + '">' + esc(o.l) + '<small>' + c + '</small></button>';
+      }).join('') + '</div></div>';
+    }).join('');
+    busEl.querySelector('.tm3d-bus-n').textContent = n === 1 ? '1 proyecto' : n + ' proyectos';
+    busEl.querySelector('.tm3d-bus-lista').innerHTML = n ? res.map(function (p) {
+      var sub = [window.zwZoneName ? window.zwZoneName(p.zone) : p.zone, p.habitaciones ? p.habitaciones + (/estudio|oficina/i.test(p.habitaciones) ? '' : ' rec.') : '', p.entrega ? p.entrega.replace('Entrega ', 'Entrega ') : ''].filter(Boolean).join(' · ');
+      return '<button type="button" class="tm3d-bus-r" data-id="' + esc(p.id) + '"><span class="tm3d-bus-f"' + (p.foto ? ' style="background-image:url(\'' + esc(p.foto) + '\')"' : '') + '></span><span class="tm3d-bus-rt"><b>' + esc(p.name) + '</b><span>' + esc(sub) + '</span><em>' + (p.price ? 'Desde ' + money(p.price) : 'Consultar') + '</em></span></button>';
+    }).join('') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro.</span></div>';
+    var ver = busEl.querySelector('.tm3d-bus-ver');
+    ver.textContent = n ? (n === 1 ? 'Ver 1 proyecto' : 'Ver ' + n + ' proyectos') : 'Sin resultados';
+    ver.disabled = !n;
+    busEl.querySelector('.tm3d-bus-limpiar').style.visibility = activos() ? 'visible' : 'hidden';
+    /* En vivo en el mapa: las torres de los resultados se encienden en verde */
+    matchIds = activos() ? res.map(function (p) { return p.id; }) : null;
+    try { towerPaint(); } catch (e) {}
+  }
+  function busReset() { S = { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null }; if (busEl) { busEl.querySelector('input').value = ''; } }
+  function busOpen() {
+    if (!busEl) { busBuild(); }
+    busOn = true; busPaint();
+    document.documentElement.classList.add('tm3d-bus-abierto');
+    busEl.classList.add('on');
+    if (!phone()) { setTimeout(function () { busEl.querySelector('input').focus(); }, 80); }
+  }
+  /* Aplicar: la lista del widget pasa a mostrar los resultados y el mapa los encuadra */
+  function busClose(apply) {
+    if (!busEl) { return; }
+    busOn = false; busEl.classList.remove('on');
+    document.documentElement.classList.remove('tm3d-bus-abierto');
+    if (!apply) { busPaint(); }
+    busApply();
+  }
+  function busApply() {
+    var act = activos() > 0;
+    try {
+      if (act && window.zwState) { window.zwState.reco = 'todos'; }
+      if (S.zona && window.zwState && window.zwState.zone !== S.zona) { window.zwSelectZone(S.zona); }
+      else if (window.zwRenderAll) { window.zwRenderAll(); }
+    } catch (e) {}
+    busBadge();
+    if (act && !S.zona) { fitResults(); }
+  }
+  function fitResults() {
+    if (!map || !ready || !matchIds || !matchIds.length) { return; }
+    var b = null;
+    matchIds.forEach(function (id) { var u = ubic(id); if (u && u.ll) { if (!b) { b = new maplibregl.LngLatBounds(u.ll, u.ll); } else { b.extend(u.ll); } } });
+    if (!b) { return; }
+    projMarkers.forEach(function (p) { p.el.classList.toggle('on', matchIds.indexOf(p.id) >= 0 || p.z === currentZone()); });
+    var cam = map.cameraForBounds(b, { padding: pad('zona'), bearing: HOME.bearing, maxZoom: 15 });
+    if (!cam) { return; }
+    var o = { center: cam.center, zoom: Math.max(phone() ? 11.5 : 12.3, Math.min(cam.zoom - 0.3, 15)), pitch: 52, bearing: HOME.bearing, essential: true, padding: 0 };
+    if (RM) { map.jumpTo(o); } else { o.duration = 1800; map.flyTo(o); }
+    setTimeout(declutter, RM ? 50 : 1900);
+  }
+  function busBadge() {
+    var n = activos();
+    document.querySelectorAll('.tm3d-bus-badge').forEach(function (b) { b.textContent = n; b.style.display = n ? '' : 'none'; });
+    var c = document.querySelector('.tm3d-cta');
+    if (c) {
+      var k = n ? results(null).length : (window.PROJECTS || []).length;
+      c.firstChild.nodeValue = n ? (k === 1 ? 'Ver 1 proyecto ' : 'Ver ' + k + ' proyectos ') : 'Ver los ' + k + ' proyectos ';
+    }
+    var w = document.querySelector('.zonas-widget'); if (w) { w.classList.toggle('tm3d-filtrado', n > 0); }
+  }
+  function buscador() {
+    if (typeof window.zwBaseList !== 'function' || window.zwBaseList.__tm3d) { return; }
+    /* La lista del widget respeta la búsqueda cuando hay algo activo */
+    var orig = window.zwBaseList;
+    var w = function () {
+      if (!activos()) { return orig.apply(this, arguments); }
+      var z = window.zwState && window.zwState.zone, r = results(null);
+      return z ? r.filter(function (p) { return p.zone === z; }) : r;
+    };
+    w.__tm3d = true; window.zwBaseList = w;
+    /* Si alguien limpia los filtros del widget (o vuelve a la vista general), la búsqueda también se limpia */
+    if (typeof window.zwClearAllFilters === 'function') { var oc = window.zwClearAllFilters; window.zwClearAllFilters = function () { busReset(); matchIds = null; try { towerPaint(); } catch (e) {} busBadge(); return oc.apply(this, arguments); }; }
+    function bind() {
+      document.querySelectorAll('[onclick*="zwToggleFilters"]').forEach(function (b) {
+        if (b.__tm3dBus) { return; }
+        b.__tm3dBus = true; b.removeAttribute('onclick');
+        b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); busOpen(); });
+        if (!b.querySelector('.tm3d-bus-badge')) { var s = document.createElement('span'); s.className = 'tm3d-bus-badge'; s.style.display = 'none'; b.appendChild(s); }
+      });
+    }
+    bind(); new MutationObserver(bind).observe(document.querySelector('.zonas-widget') || document.body, { childList: true, subtree: true });
+    /* El botón verde del teléfono abre todos los proyectos (antes abría solo los recomendados) */
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('.tm3d-cta')) { return; }
+      try { if (!activos() && window.zwState && window.zwState.reco !== 'todos') { window.zwState.reco = 'todos'; window.zwRenderAll(); } } catch (err) {}
+    }, true);
+    busBadge();
+  }
+
+  /* Título del mapa: se ve al entrar y se desvanece al empezar a usar el mapa o a los pocos segundos */
+  function titulo() {
+    var ov = document.querySelector('.zonas-widget .hero-overlay'); if (!ov || ov.__tm3d) { return; }
+    ov.__tm3d = true; ov.classList.add('tm3d-titulo');
+    var t = null;
+    function ir() { if (ov.classList.contains('fuera')) { return; } ov.classList.add('fuera'); clearTimeout(t); }
+    t = setTimeout(ir, 7000);
+    var w = document.querySelector('.zonas-widget');
+    ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { w.addEventListener(ev, function (e) { if (!e.target.closest || !e.target.closest('.zw-panel-head, .tm3d-cta')) { ir(); } }, { passive: true }); });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.tm3d-cta, [class*="zw-filter-btn"], .zw-sheet-all')) { ir(); } }, true);
+  }
+
   function build() {
     var widget = document.querySelector('.zonas-widget');
     var stage = widget && widget.querySelector('.zw-map-stage');
@@ -652,7 +888,9 @@
       if (window.ZONES && window.ZONES.length && typeof window.zwZoneDotClick === 'function' && document.querySelector('.zonas-widget .zw-map-stage')) {
         /* Los parches del sitio sobre zwOpenProjectFicha se instalan hasta ~1,8 s después; los enlaces van encima de ellos */
         setTimeout(deepLinks, 2000);
-        build(); return;
+        build();
+        try { titulo(); buscador(); } catch (e) { log('buscador: ' + e.message); }
+        return;
       }
       if (++n > 60) { log('el widget no apareció'); unwait(); return; }
       setTimeout(wait, 250);
