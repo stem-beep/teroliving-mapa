@@ -66,7 +66,8 @@
     '.tpj-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;margin-bottom:10px;}',
     '.tpj-back:hover{color:var(--g2);}',
     /* Portada */
-    '.tpj-hero{position:relative;border-radius:28px;overflow:hidden;height:min(74vh,720px);min-height:460px;background:#1c1819;box-shadow:0 30px 80px rgba(35,31,32,.22);}',
+    '.tpj-top{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:22px;align-items:stretch;height:calc(100vh - 150px);min-height:560px;max-height:820px;}',
+    '.tpj-hero{position:relative;border-radius:28px;overflow:hidden;height:100%;background:#1c1819;box-shadow:0 30px 80px rgba(35,31,32,.22);}',
     '.tpj-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02);}',
     '.tpj-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,18,19,0) 38%,rgba(20,18,19,.78) 100%);pointer-events:none;}',
     '.tpj-hero-in{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 44px 40px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;color:#fff;}',
@@ -83,8 +84,9 @@
     '.tpj-glass:hover{background:rgba(255,255,255,.28);}',
     '.tpj-glass:focus-visible,.tpj-chip:focus-visible,.tpj-tab:focus-visible,.tpj-cell:focus-visible,.tpj-arrow:focus-visible,.tpj-x:focus-visible{outline:2px solid var(--g);outline-offset:3px;}',
     /* Cuerpo */
-    '.tpj-body{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:36px;align-items:start;margin-top:36px;}',
+    '.tpj-body{max-width:1100px;margin:44px auto 0;}',
     '.tpj-main{display:grid;gap:28px;}',
+    '.tpj-calc{scroll-margin-top:80px;}',
     '.tpj-k{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--g2);margin-bottom:14px;}',
     '.tpj-k:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--g);}',
     '.tpj-quote{background:var(--cream);border-radius:24px;padding:34px 40px 36px;}',
@@ -107,7 +109,7 @@
     /* Cotizador y plan de pagos (como la ficha del mapa) */
     '.tpj-dark{background:#231F20;color:#fff;border-radius:24px;padding:30px 32px;}',
     '.tpj-dark .tpj-k{color:rgba(255,255,255,.7);}',
-    '.tpj-dark h3{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:26px;margin:0 0 20px;}',
+    '.tpj-dark h3{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:26px;margin:0 0 16px;}',
     '.tpj-duo{display:grid;grid-template-columns:1fr 1fr;gap:28px;}',
     '.tpj-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;}',
     '.tpj-chip{all:unset;cursor:pointer;padding:10px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.2);font-size:12.5px;font-weight:700;}',
@@ -131,14 +133,20 @@
     '.tpj-wa2{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;border-radius:999px;background:#fff;color:#231F20;font-size:14px;font-weight:800;text-decoration:none;}',
     '.tpj-wa2:hover{background:#E9F6EE;color:#231F20;}',
     /* Tarjeta lateral */
-    '.tpj-card{position:sticky;top:84px;background:#fff;border-radius:24px;box-shadow:0 24px 70px rgba(35,31,32,.14);padding:28px 28px 24px;}',
+    '.tpj-card{background:#fff;border-radius:28px;box-shadow:0 24px 70px rgba(35,31,32,.14);padding:24px 26px 20px;display:flex;flex-direction:column;overflow:auto;}',
+    '.tpj-cuota{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;border-radius:16px;background:#231F20;color:#fff;}',
+    '.tpj-cuota span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.65);}',
+    '.tpj-cuota b{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:22px;white-space:nowrap;}',
+    '.tpj-cuota b small{font-family:"Nunito Sans",Arial,sans-serif;font-size:12px;color:rgba(255,255,255,.6);margin-left:3px;}',
+    '.tpj-cuota:focus-visible{outline:2px solid #54B772;outline-offset:3px;}',
+    '.tpj-card .tpj-acts{margin-top:auto;}',
     '.tpj-card .tpj-eb{color:var(--mut);margin-bottom:8px;}',
-    '.tpj-cname{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.12;margin:0 0 8px;}',
-    '.tpj-price{font-family:Fraunces,Georgia,serif;font-size:28px;margin:0 0 18px;}',
+    '.tpj-cname{display:none;}',
+    '.tpj-price{font-family:Fraunces,Georgia,serif;font-size:30px;margin:0 0 12px;}',
     '.tpj-price small{font-family:"Nunito Sans",Arial,sans-serif;font-size:14px;color:var(--mut);margin-left:6px;}',
     '.tpj-price.ago{font-family:"Nunito Sans",Arial,sans-serif;font-size:16px;font-weight:700;color:var(--mut);}',
     '.tpj-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin:0 0 20px;}',
-    '.tpj-stat{padding:13px 10px 13px 0;border-bottom:1px solid var(--line);}',
+    '.tpj-stat{padding:10px 10px 10px 0;border-bottom:1px solid var(--line);}',
     '.tpj-stat + .tpj-stat{padding-left:10px;border-left:1px solid var(--line);}',
     '.tpj-stat:nth-child(3n+1){padding-left:0;border-left:0;}',
     '.tpj-stat.w{grid-column:1 / -1;padding-left:0;border-left:0;}',
@@ -165,15 +173,17 @@
     '.tpj-lb-cap{display:flex;justify-content:space-between;gap:12px;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));font-size:13px;color:rgba(255,255,255,.8);}',
     '@media (max-width:1050px){',
     ' #tpj{padding:10px 12px 56px;}',
-    ' .tpj-hero{height:72svh;min-height:420px;border-radius:22px;}',
-    ' .tpj-hero-in{flex-direction:column;align-items:flex-start;padding:0 20px 22px;gap:16px;}',
-    ' .tpj-hbtns{justify-content:flex-start;}',
+    ' .tpj-top{grid-template-columns:1fr;height:auto;max-height:none;min-height:0;gap:12px;}',
+    ' .tpj-hero{height:46svh;min-height:300px;border-radius:22px;}',
+    ' #tpj h1.ficha-heading{font-size:34px;}',
+    ' .tpj-hero-in .tpj-hprice{display:none;}',
+    ' .tpj-hero-in{flex-direction:column;align-items:flex-start;padding:0 18px 16px;gap:12px;}',
+    ' .tpj-hbtns{justify-content:flex-start;flex-wrap:nowrap;}',
     ' .tpj-glass{min-height:44px;padding:0 16px;font-size:13px;}',
-    ' .tpj-body{grid-template-columns:1fr;gap:18px;margin-top:18px;}',
-    ' .tpj-card{position:static;order:-1;border-radius:20px;padding:22px 18px 20px;}',
-    ' .tpj-stats{grid-template-columns:repeat(2,minmax(0,1fr));}',
-    ' .tpj-stat:nth-child(3n+1){padding-left:10px;border-left:1px solid var(--line);}',
-    ' .tpj-stat:nth-child(2n+1){padding-left:0;border-left:0;}',
+    ' .tpj-body{margin-top:22px;}',
+    ' .tpj-card{border-radius:20px;padding:18px 16px 16px;overflow:visible;}',
+    ' .tpj-card .tpj-eb{display:none;}',
+    ' .tpj-stat b{font-size:13.5px;}',
     ' .tpj-quote{padding:26px 22px 28px;border-radius:20px;}',
     ' #tpj p.ficha-desc{font-size:18px;}',
     ' .tpj-gal-h{flex-direction:column;align-items:flex-start;}',
@@ -328,11 +338,24 @@
     var mapa = '/?proyecto=' + encodeURIComponent(id);
     var priceHtml = ago ? '' : (precio ? usd(precio) + (um2 ? '<small>· ' + usd(um2) + '/m²</small>' : '') : '');
 
+    var cuota = 0;
+    if (!ago && precio) { var r0 = FIN.extranjero.rate / 100 / 12, n0 = FIN.years * 12, f0 = precio * (1 - FIN.extranjero.downMin / 100); cuota = f0 * r0 / (1 - Math.pow(1 + r0, -n0)); }
+    var CARD =
+      '<aside class="tpj-card">' +
+      '  <div class="tpj-eb">' + [cat, zona].filter(Boolean).map(esc).join('<i></i>') + '</div>' +
+      (ago ? '  <div class="tpj-price ago">Agotado</div>' : (priceHtml ? '  <div class="tpj-price">' + priceHtml + '</div>' : '')) +
+      (cuota ? '  <button type="button" class="tpj-cuota" data-go="calc"><span>Cuota estimada</span><b>' + usd(cuota) + '<small>/mes</small></b></button>' : '') +
+      '  <div class="tpj-stats">' + stats.map(function (s) { return '<div class="tpj-stat"><span>' + ico(s[0]) + esc(s[1]) + '</span><b>' + esc(s[2]) + '</b></div>'; }).join('') +
+      (qiv === null ? '' : '<div class="tpj-stat w' + (qiv ? ' ok' : '') + '"><span>' + ico('check') + 'Residencia (QIV)</span><b>' + (qiv ? 'Alcanza el mínimo' : 'Por debajo del mínimo') + '</b></div>') + '</div>' +
+      '  <div class="tpj-acts"><a class="tpj-cta" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener">' + (ago ? 'Ver proyectos similares' : 'Hablar con un asesor') + '</a>' +
+      '  <a class="tpj-sec" href="' + mapa + '">' + ico('pin') + 'Ver en el mapa</a>' +
+      (ago ? '' : '  <p class="tpj-note">Precio desde, referencial y sujeto a cambio de la promotora. Cuota: extranjero, 30% de abono, 30 años, 8,5%.</p>') + '</div>' +
+      '</aside>';
     var st = document.createElement('style'); st.id = 'tpjCss'; st.textContent = css; document.head.appendChild(st);
     var w = document.createElement('div'); w.id = 'tpj';
     w.innerHTML =
       '<a class="tpj-back" href="' + mapa + '"><span aria-hidden="true">←</span> Ver en el mapa</a>' +
-      '<section class="tpj-hero">' + (cover && cover.src ? '<img src="' + esc(cover.src) + '" alt="' + esc(cover.alt || name) + '" fetchpriority="high">' : '') +
+      '<div class="tpj-top"><section class="tpj-hero">' + (cover && cover.src ? '<img src="' + esc(cover.src) + '" alt="' + esc(cover.alt || name) + '" fetchpriority="high">' : '') +
       ' <div class="tpj-hero-in"><div>' +
       '  <div class="tpj-eb">' + (estado ? '<span class="tpj-tag' + (ago ? '' : ' ult') + '">' + esc(estado) + '</span>' : '') + [cat, zona].filter(Boolean).map(esc).join('<i></i>') + '</div>' +
       '  <div class="tpj-h1slot"></div>' +
@@ -341,7 +364,7 @@
       (items.length ? '  <button type="button" class="tpj-glass" data-lb="0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Ver ' + items.length + (items.length === 1 ? ' foto' : ' fotos') + '</button>' : '') +
       '  <a class="tpj-glass" href="' + mapa + '">' + ico('pin') + 'Ver en el mapa</a>' +
       ' </div></div>' +
-      '</section>' +
+      '</section>' + CARD + '</div>' +
       '<div class="tpj-body"><div class="tpj-main">' +
       (desc && txt(desc) ? '<section class="tpj-quote"><div class="tpj-q" aria-hidden="true">“</div><div class="tpj-k">Sobre el proyecto</div><div class="tpj-descslot"></div></section>' : '') +
       (items.length > 1 ? '<section class="tpj-gal"><div class="tpj-gal-h"><h2>Fotos</h2><div class="tpj-tabs" role="group" aria-label="Categorías de fotos"></div></div><div class="tpj-mosaic"></div></section>' : '') +
@@ -355,23 +378,14 @@
         PLAN.map(function (x) { return '<div class="tpj-pp"><div><b>' + esc(x.label) + '</b><span>' + esc(x.when) + '</span></div><div><b>' + usd(precio * x.pct / 100) + '</b><span>' + x.pct + '%</span></div></div>'; }).join('') +
         '<p class="tpj-dnote">Plan de pago ilustrativo. Cada promotora define sus términos exactos en el contrato de reserva.</p></section>' +
         '</div>' : '') +
-      '</div>' +
-      '<aside class="tpj-card">' +
-      '  <div class="tpj-eb">' + [cat, zona].filter(Boolean).map(esc).join('<i></i>') + '</div>' +
-      '  <div class="tpj-cname">' + esc(name) + '</div>' +
-      (ago ? '  <div class="tpj-price ago">Agotado</div>' : (priceHtml ? '  <div class="tpj-price">' + priceHtml + '</div>' : '')) +
-      '  <div class="tpj-stats">' + stats.map(function (s) { return '<div class="tpj-stat"><span>' + ico(s[0]) + esc(s[1]) + '</span><b>' + esc(s[2]) + '</b></div>'; }).join('') +
-      (qiv === null ? '' : '<div class="tpj-stat w' + (qiv ? ' ok' : '') + '"><span>' + ico('check') + 'Residencia (QIV)</span><b>' + (qiv ? 'Alcanza el mínimo' : 'Por debajo del mínimo') + '</b></div>') + '</div>' +
-      '  <a class="tpj-cta" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" rel="noopener">' + (ago ? 'Ver proyectos similares' : 'Hablar con un asesor') + '</a>' +
-      '  <a class="tpj-sec" href="' + mapa + '">' + ico('pin') + 'Ver en el mapa</a>' +
-      (ago ? '' : '  <p class="tpj-note">Precio desde, referencial y sujeto a cambio de la promotora.</p>') +
-      '</aside></div>';
+      '</div></div>';
     ficha.parentNode.insertBefore(w, ficha);
     $('.tpj-h1slot', w).replaceWith(h1);
     if (desc && $('.tpj-descslot', w)) { $('.tpj-descslot', w).replaceWith(desc); }
     var lb = lightbox(items, name);
     $$('[data-lb]', w).forEach(function (b) { b.addEventListener('click', function () { lb.open(0); }); });
     if ($('.tpj-gal', w)) { mosaic($('.tpj-gal', w), items, lb); }
+    $$('[data-go="calc"]', w).forEach(function (b) { b.addEventListener('click', function () { var c = $('.tpj-calc', w); if (c) { c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } }); });
     if ($('.tpj-calc', w)) { cotizador($('.tpj-calc', w), precio, 'Hola TERO, vi ' + name + ' en la web.'); }
     document.documentElement.classList.add('tpj-on');
     /* Logo del encabezado igual al de Inicio (en la plantilla salía el texto «TERO°») */
