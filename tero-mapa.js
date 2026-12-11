@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.2';
+  var VERSION = '1.18.3';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1199,12 +1199,12 @@
     '.tm3d-guia-f .sg{all:unset;cursor:pointer;margin-left:auto;min-height:50px;padding:0 22px;border-radius:999px;background:#54B772;color:#fff;font:800 15px/50px "Nunito Sans",Arial,sans-serif;}',
     '@media (max-width:760px){.tm3d-chips{top:10px;left:10px;right:62px;transform:none;max-width:none;}.tm3d-guia{align-items:flex-end;}.tm3d-guia-c{border-radius:28px 28px 0 0;max-height:92svh;}}',
     /* Parte de arriba en teléfono (TJ, 11 dic 2026: la fila de botones con la luna se veía saturada).
-       A = mapa limpio arriba; B = un solo botón «Ayúdame a elegir». En ambas, Día/Noche baja a la esquina izquierda. */
+       A = mapa limpio arriba; B = un solo botón «Ayúdame a elegir». Día/Noche queda arriba a la derecha (TJ lo prefiere ahí). */
     '@media (max-width:760px){html.tm3d-cab-a .tm3d-chips{display:none !important;}',
     'html.tm3d-cab-b .tm3d-chips{right:auto !important;overflow:visible;}html.tm3d-cab-b .tm3d-chip:not(.guia){display:none;}',
     'html.tm3d-cab-b .tm3d-chip.guia{background:rgba(255,255,255,.94) !important;color:#231F20 !important;box-shadow:0 6px 20px rgba(35,31,32,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
     'html.tm3d-cab-b .tm3d-chip.guia:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#54B772;vertical-align:1px;}',
-    'html.tm3d-cab-a .tm3d-tema-ico,html.tm3d-cab-b .tm3d-tema-ico{top:auto;right:auto;left:14px;bottom:150px;width:40px;height:40px;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(35,31,32,.14);}}',
+    '}',
     /* De día, cuando el título ya se desvaneció, también se va la sombra oscura que tenía detrás */
     'html.tm3d-dia.tm3d-sin-titulo .zonas-widget .hero-overlay-bg{opacity:0;transition:opacity .5s ease;pointer-events:none;}',
     '@media (prefers-reduced-motion:reduce){.tm3d-chips,.tm3d-guia,.tm3d-guia-c{transition:none;}}'
