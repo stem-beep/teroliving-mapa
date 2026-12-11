@@ -133,7 +133,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       Z.slice(1).forEach(q => q.el.classList.toggle('oculto', i !== 0));
       hitos.forEach(h => h.classList.toggle('oculto', i !== 0));
       cerrar(); girando = false;
-      const cam = i === 0 ? { center: [-79.488, 9.008], zoom: innerWidth < 700 ? 11.92 : 11.98, pitch: 60, bearing: -12 }
+      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : { center: [-79.49, 8.998], zoom: 11.98, pitch: 54, bearing: -12 })
         : enc(z[0]);
       const my = ++ver;
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela');
