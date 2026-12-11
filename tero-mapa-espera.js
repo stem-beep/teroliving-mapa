@@ -1,12 +1,13 @@
-/* TERO Mapa 3D · cabecera de Inicio. Versión 1.3.0 (11 dic 2026).
+/* TERO Mapa 3D · cabecera de Inicio. Versión 1.4.0 (11 dic 2026).
    1) El mapa dibujado viejo (SVG y puntos) no se muestra ni se descarga.
    2) De día, mientras carga el 3D, el fondo es claro y liso (sin imagen fija: TJ la vio como mala carga).
    3) Empieza a bajar MapLibre y los datos del mapa desde aquí, para que el módulo del pie los encuentre listos.
       Debe estar fijado al MISMO commit que tero-mapa.js para que las direcciones coincidan.
    4) Las fotos ocultas de Proyectos (img.zw-proj-foto, solo datos) se bajaban todas al abrir la página (unos 53 MB).
       Se cambian por un <span> con los mismos atributos: los scripts siguen leyendo su src y no se descarga nada.
-   5) Intro de entrada (TJ, 11 dic 2026: «quiero un efecto cuando se ingresa a la página web»). En prueba con ?intro=a o ?intro=b;
-      sin el parámetro queda la intro vieja del sitio (#tero-intro). A: el logo aparece y la pantalla se abre en un círculo
+   5) Intro de entrada (TJ, 11 dic 2026: «quiero un efecto cuando se ingresa a la página web»). TJ eligió la A: es la
+      predeterminada, una vez por sesión (misma marca teroIntroSeen que la intro vieja #tero-intro, que queda oculta).
+      ?intro=a o ?intro=b la muestran siempre; ?intro=x deja la vieja. Conserva el aviso de versión (.zw-ver, lo pone TeroVersionIntro). A: el logo aparece y la pantalla se abre en un círculo
       mientras el logo vuela a su lugar en el menú. B: el título aparece palabra por palabra y la pantalla sube como un telón.
       En los dos, la ciudad entra volando justo cuando se abre (tero-mapa.js espera el evento tero:intro-sale).
    Respaldo y cómo volver atrás: pestaña Respaldos del documento vivo. */
@@ -43,7 +44,12 @@
     document.addEventListener('DOMContentLoaded', function () { barrer(document); mo.disconnect(); });
   }
   /* 5) Intro de entrada */
-  var ik = (location.search.match(/[?&]intro=([ab])/) || [])[1] || null;
+  var ik = (location.search.match(/[?&]intro=([abx])/) || [])[1] || null;
+  if (ik === 'x') { ik = null; } else if (!ik) {
+    ik = 'a';
+    try { if (sessionStorage.getItem('teroIntroSeen')) { ik = null; (document.head || document.documentElement).appendChild(Object.assign(document.createElement('style'), { textContent: '#tero-intro{display:none !important;}' })); } } catch (e) {}
+  }
+  if (ik) { try { sessionStorage.setItem('teroIntroSeen', '1'); } catch (e) {} }
   var rm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (ik && !rm && base) { try { introStart(ik); } catch (e) {} }
   function introStart(k) {
@@ -67,7 +73,8 @@
       '.tero-in.a.ve .ti-line{opacity:1;}.tero-in.a.ve .ti-line i{transform:scaleX(.8);}.tero-in.a.listo .ti-line i{transform:scaleX(1);transition-duration:.35s;}' +
       '.tero-in.a .ti-ey{opacity:0;transform:translateY(6px);transition:opacity .8s ease .55s,transform .9s cubic-bezier(.2,.7,.2,1) .55s;}' +
       '.tero-in.a.ve .ti-ey{opacity:1;transform:none;}' +
-      '.tero-in.a.sale .ti-line,.tero-in.a.sale .ti-ey{opacity:0;transition:opacity .3s ease;}' +
+      '.tero-in.a .ti-ver{margin-top:10px;font-size:10px;letter-spacing:.08em;color:' + sub + ';opacity:0;transition:opacity .8s ease .8s;}.tero-in.a.ve .ti-ver{opacity:.7;}' +
+      '.tero-in.a.sale .ti-line,.tero-in.a.sale .ti-ey,.tero-in.a.sale .ti-ver{opacity:0;transition:opacity .3s ease;}' +
       /* B: título palabra por palabra y telón que sube */
       '.tero-in.b .ti-panel{position:absolute;inset:0;background:' + bg + ';transition:transform 1.2s ' + ez + ';will-change:transform;}' +
       '.tero-in.b.sale .ti-panel{transform:translateY(-100%);}' +
@@ -83,7 +90,7 @@
     var el = document.createElement('div'); el.className = 'tero-in ' + k; el.setAttribute('aria-hidden', 'true');
     var t0 = Date.now(), MIN = k === 'a' ? 1900 : 2500, MAX = 7000, salido = false, listo = !!window.__tm3dListo;
     if (k === 'a') {
-      el.innerHTML = '<div class="ti-hole"></div><div class="ti-c"><img class="ti-logo" alt=""><div class="ti-line"><i></i></div><div class="ti-ey">TERO Living · Panamá</div></div>';
+      el.innerHTML = '<div class="ti-hole"></div><div class="ti-c"><img class="ti-logo" alt=""><div class="ti-line"><i></i></div><div class="ti-ey">TERO Living · Panamá</div><div class="zw-ver ti-ver">Versión 1.1</div></div>';
     } else {
       el.innerHTML = '<div class="ti-panel"><div class="ti-c"><div class="ti-ey">Panamá, zona por zona</div><div class="ti-h">Encuentra dónde <em>invertir</em>, no solo dónde vivir</div></div></div>';
     }
@@ -124,6 +131,9 @@
       }
       setTimeout(prep, 25);
     })();
+    /* El aviso de versión sigue al de la intro vieja si cambia */
+    var vt = setInterval(function () { var o = document.querySelector('#tero-intro .zw-ver'), v = el.querySelector('.ti-ver'); if (o && v && o.textContent.trim()) { v.textContent = o.textContent.trim(); } }, 200);
+    setTimeout(function () { clearInterval(vt); }, 4000);
     function salir() {
       if (salido) { return; } salido = true; I.salio = true; I.t = Math.round(performance.now());
       el.classList.add('listo');

@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.20.0';
+  var VERSION = '1.21.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -668,6 +668,42 @@
     new MutationObserver(upd).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     setInterval(upd, 1500); upd();
   }
+  /* Ciudad viva (TJ, 11 dic 2026: «que el mapa se mueva»): después de la entrada la cámara gira muy despacio
+     alrededor de las zonas. Se detiene al tocar, arrastrar o hacer rueda, al elegir una zona y con la pestaña oculta;
+     vuelve sola tras 25 s sin tocar si no hay zona elegida. Tramos largos con easeTo (un solo moveend por tramo). */
+  var orbita = (function () {
+    var on = false, tramo = null, espera = null, oyentes = false, GRADOS = 18, MS = 15000;
+    function sigue() {
+      if (!on || !map || currentZone() || document.hidden) { return; }
+      var b = map.getBearing() + GRADOS; tramo = b;
+      map.easeTo({ bearing: b, duration: MS, easing: function (t) { return t; }, essential: false });
+    }
+    function fin() {
+      if (tramo === null) { return; }
+      var d = Math.abs(((map.getBearing() - tramo) % 360 + 540) % 360 - 180); tramo = null;
+      if (on && d < 0.6) { sigue(); } else { pausa(); }
+    }
+    function pausa() {
+      on = false; clearTimeout(espera);
+      if (tramo !== null) { tramo = null; try { map.stop(); } catch (e) {} }
+      espera = setTimeout(function () { if (!currentZone() && !document.hidden) { empezar(); } else { pausa(); } }, 25000);
+    }
+    function toque() { if (on || tramo !== null) { pausa(); } else { clearTimeout(espera); espera = setTimeout(function () { if (!currentZone()) { empezar(); } }, 25000); } }
+    function empezar() {
+      if (RM || !map || on || currentZone()) { return; }
+      if (!oyentes) {
+        oyentes = true;
+        var c = map.getContainer();
+        ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { c.addEventListener(ev, toque, { passive: true }); });
+        if (widgetEl) { widgetEl.addEventListener('pointerdown', function (e) { if (!c.contains(e.target)) { toque(); } }, { passive: true }); }
+        map.on('moveend', fin);
+        document.addEventListener('visibilitychange', function () { if (document.hidden) { pausa(); } });
+      }
+      on = true; sigue();
+    }
+    return { empezar: empezar, pausa: pausa };
+  })();
+
   function syncZone() {
     if (!ready) { return; }
     var z = currentZone();
@@ -1772,7 +1808,7 @@
             var hc = home(); hc.essential = true;
             if (RM) { map.jumpTo(hc); } else {
               hc.duration = 5200; hc.curve = 1.5; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-              var vuela = function () { if (!currentZone()) { map.flyTo(hc); } };
+              var vuela = function () { if (!currentZone()) { map.flyTo(hc); map.once('moveend', function () { setTimeout(orbita.empezar, 400); }); } };
               /* Si hay intro de entrada (cabecera, ?intro=), el vuelo arranca justo cuando la intro se abre */
               var I = window.__teroIntro;
               if (I && !I.salio) { document.addEventListener('tero:intro-sale', function () { setTimeout(vuela, 60); }, { once: true }); } else { setTimeout(vuela, 350); }
