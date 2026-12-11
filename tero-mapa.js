@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.3';
+  var VERSION = '1.18.4';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -141,8 +141,8 @@
     '.tm3d-veil.err .tm3d-bar,.tm3d-veil.nogl .tm3d-bar{display:none;}',
     '.tm3d-retry{all:unset;cursor:pointer;display:block;margin:12px auto 0;padding:12px 22px;border-radius:999px;background:#54B772;color:#fff;font-weight:800;}',
     '@media (max-width:760px){.tm3d-veil{padding-bottom:45%;}}',
-    /* De día el velo de carga muestra la imagen liviana de la ciudad (la misma que pone la cabecera) */
-    '.tm3d-veil.poster{background:#F3F1EC url(' + BASE + 'data/poster-dia.jpg) center 60%/cover no-repeat;}',
+    /* De día el velo de carga es claro y liso (TJ: la imagen fija antes del mapa se veía como una mala carga) */
+    '.tm3d-veil.poster{background:#F3F1EC;}',
     '.tm3d-veil.poster .tm3d-box{padding:14px 22px;border-radius:999px;background:rgba(255,255,255,.92);color:#6F7175;box-shadow:0 6px 24px rgba(35,31,32,.12);}',
     '.tm3d-veil.poster .tm3d-bar{background:rgba(35,31,32,.1);}',
     '.zonas-widget.tm3d-on .zw-map-stage{visibility:hidden !important;}',
