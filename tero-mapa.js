@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.7.0';
+  var VERSION = '1.8.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -105,7 +105,7 @@
   function pad(kind) {
     if (!wrap) { return 40; }
     var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 16, right: 165 }; }
+    if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 20, right: 120 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
     /* Arriba queda el título del mapa; a la derecha, las etiquetas de zona y los botones flotantes de Instagram y WhatsApp */
@@ -137,6 +137,9 @@
     '.tm3d-zm.soon em{color:#A3A6AA;font-weight:600;}',
     '.tm3d-zm.soon:not(:hover):not(:focus-visible):not(.on) span.t{padding:7px;background:rgba(35,31,32,.6);}',
     '.tm3d-zm.soon:not(:hover):not(:focus-visible):not(.on) b{display:none;}',
+    '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) b{display:none;}',
+    '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) span.t{padding:6px 9px 6px 8px;gap:6px;}',
+    '.tm3d-zm.oculto{opacity:0;pointer-events:none;}',
     '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
     '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
     '.tm3d-pm.on{visibility:visible;}',
@@ -283,13 +286,26 @@
     });
   }
 
+  /* Nombres sin encimarse (como Airbnb y Google Maps): primero las zonas con más proyectos muestran su nombre;
+     las que chocan quedan como punto con el número (el nombre aparece al pasar el cursor o al tocar), y las
+     zonas «Próximamente» que chocan se ocultan. Luego los nombres de proyecto. Se recalcula al terminar cada movimiento. */
+  function overlaps(r, boxes, g) { return boxes.some(function (b) { return r.left < b.right + g && r.right > b.left - g && r.top < b.bottom + g && r.bottom > b.top - g; }); }
   function declutter() {
-    var boxes = [];
+    var boxes = [], sel = currentZone();
+    Object.keys(zoneMarkers).map(function (id) { return { id: id, z: zoneMarkers[id] }; })
+      .sort(function (a, b) { return (b.id === sel) - (a.id === sel) || (a.z.soon - b.z.soon) || (zoneCount(b.id) - zoneCount(a.id)); })
+      .forEach(function (o) {
+        var el = o.z.el; el.classList.remove('mini', 'oculto');
+        var r = el.querySelector('span.t').getBoundingClientRect();
+        if (!r.width || !overlaps(r, boxes, 4)) { if (r.width) { boxes.push(r); } return; }
+        if (o.z.soon) { el.classList.add('oculto'); return; }
+        el.classList.add('mini'); boxes.push(el.querySelector('span.t').getBoundingClientRect());
+      });
     projMarkers.forEach(function (p) {
       p.el.classList.remove('chico');
       if (!p.el.classList.contains('on')) { return; }
       var r = p.el.querySelector('span').getBoundingClientRect();
-      var hit = boxes.some(function (b) { return r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4; });
+      var hit = overlaps(r, boxes, 4);
       if (hit) { p.el.classList.add('chico'); } else { boxes.push(r); }
     });
   }
