@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.14.1';
+  var VERSION = '1.15.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -791,6 +791,24 @@
   /* Intención: tres opciones de una palabra. Nombres A (por defecto) o B (?nombres=b) para que TJ elija */
   var LUJO_MIN = 1000000;
   var NOMB_B = /[?&]nombres=b/.test(location.search);
+  /* Etiquetas combinables del CMS (colección «Categorías», campo multirreferencia en Proyectos).
+     Cada proyecto lleva <span class="zw-cat" data-cat="slug"> dentro de su ítem. Si un proyecto no
+     tiene etiquetas, se usa la regla vieja (categoría / precio) como respaldo. */
+  var TAGS = null;
+  function tagsDe(p) {
+    if (!TAGS) {
+      TAGS = {};
+      [].forEach.call(document.querySelectorAll('.zw-cat[data-cat]'), function (el) {
+        var item = el.closest('.w-dyn-item'); item = item && item.parentElement && item.parentElement.closest('.w-dyn-item');
+        var d = item && item.querySelector('[data-slug]'); var sl = d && d.getAttribute('data-slug');
+        var c = norm(el.getAttribute('data-cat') || '').trim();
+        if (sl && c) { (TAGS[sl] = TAGS[sl] || []).push(c); }
+      });
+    }
+    return TAGS[p.id] || null;
+  }
+  function esTipo(p, v) { var t = tagsDe(p); return t ? t.indexOf(norm(v).trim()) >= 0 : p.category === v; }
+  function esLujo(p) { var t = tagsDe(p); return t ? t.indexOf('lujo') >= 0 : p.price >= LUJO_MIN; }
   var INTENCION = [
     { k: 'tipo', v: 'Residencial', t: NOMB_B ? 'Para vivir' : 'Residencial', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>' },
     { k: 'tipo', v: 'Inversión', t: NOMB_B ? 'Para invertir' : 'Inversión', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg>' },
@@ -832,9 +850,9 @@
     var list = (window.PROJECTS || []).filter(function (p) {
       if (!textOk(p)) { return false; }
       if (!GRUPOS.every(function (g) { var v = val(g.k); return g.k === skip || v === null || g.ok(p, v); })) { return false; }
-      if (skip !== 'tipo' && val('tipo') !== null && p.category !== val('tipo')) { return false; }
+      if (skip !== 'tipo' && val('tipo') !== null && !esTipo(p, val('tipo'))) { return false; }
       if (skip !== 'qiv' && val('qiv') && (agotado(p) || !(p.price >= QIV_MIN))) { return false; }
-      if (skip !== 'lujo' && val('lujo') && !(p.price >= LUJO_MIN)) { return false; }
+      if (skip !== 'lujo' && val('lujo') && !esLujo(p)) { return false; }
       if (NL.max !== undefined && skip !== 'precio' && !(p.price <= NL.max)) { return false; }
       if (NL.min !== undefined && skip !== 'precio' && !(p.price >= NL.min)) { return false; }
       return true;
@@ -960,7 +978,7 @@
     /* Intención: tres tarjetas de una palabra */
     var intBase = { tipo: results('tipo'), lujo: results('lujo') };
     busEl.querySelector('.tm3d-bus-int').innerHTML = '<div class="tm3d-bus-cards">' + INTENCION.map(function (i) {
-      var on = val(i.k) === i.v, c = intBase[i.k].filter(function (p) { return i.k === 'lujo' ? p.price >= LUJO_MIN : p.category === i.v; }).length;
+      var on = val(i.k) === i.v, c = intBase[i.k].filter(function (p) { return i.k === 'lujo' ? esLujo(p) : esTipo(p, i.v); }).length;
       return '<button type="button" data-k="' + i.k + '" data-v="' + esc(i.v) + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (c || on ? '' : ' disabled') + '>' + i.ico + '<b>' + i.t + '</b><small>' + c + '</small></button>';
     }).join('') + '</div>' + (val('qiv') ? '<p class="tm3d-bus-aviso">Desde $300 mil, monto de referencia para la residencia por inversión. Se confirma con un asesor.</p>' : '');
     /* Filtros: zona y presupuesto a la vista; recámaras y entrega en «Más filtros» */
