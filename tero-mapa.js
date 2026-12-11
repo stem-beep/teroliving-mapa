@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.13.1';
+  var VERSION = '1.14.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -351,7 +351,7 @@
     '.tm3d-cmp-cab h3{margin:0;font:400 24px/1.1 Fraunces,Georgia,serif;color:#231F20;}',
     '.tm3d-cmp-tabla{overflow-x:auto;padding:0 8px;}',
     '.tm3d-cmp-tabla table{border-collapse:collapse;width:100%;min-width:100%;font:600 13px/1.35 "Nunito Sans",Arial,sans-serif;color:#231F20;table-layout:fixed;}',
-    '.tm3d-cmp-tabla th{position:sticky;left:0;background:#fff;text-align:left;vertical-align:top;padding:12px 6px 12px 8px;width:64px;font:700 10px/1.3 "Nunito Sans",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8E9095;}',
+    '.tm3d-cmp-tabla th{position:sticky;left:0;background:#fff;text-align:left;vertical-align:top;padding:12px 6px 12px 8px;width:64px;font:700 10px/1.3 "Nunito Sans",Arial,sans-serif;letter-spacing:.02em;word-break:break-word;text-transform:uppercase;color:#8E9095;}',
     '.tm3d-cmp-tabla td{vertical-align:top;padding:12px 6px;min-width:88px;border-top:1px solid rgba(35,31,32,.07);}',
     '.tm3d-cmp-tabla thead td{border-top:0;}',
     '.tm3d-cmp-tabla thead .tm3d-bus-f{display:block;width:100%;height:84px;border-radius:12px;margin-bottom:8px;}',
@@ -362,6 +362,17 @@
     '.tm3d-cmp-ficha{color:#231F20;}',
     '.tm3d-cmp-wa{display:flex;align-items:center;justify-content:center;margin:16px 20px 0;min-height:52px;border-radius:999px;background:#54B772;color:#fff !important;text-decoration:none;font:800 15px/1 "Nunito Sans",Arial,sans-serif;box-shadow:0 8px 24px rgba(84,183,114,.28);}',
     '@media (max-width:760px){.tm3d-bus-cards{padding:0 16px;gap:6px;}.tm3d-bus-cards button{min-height:118px;padding:12px 10px 10px;}.tm3d-bus-cards button.on{padding:11px 9px 9px;}.tm3d-bus-entendi{padding-left:20px;padding-right:16px;}.tm3d-bus-resh{padding-left:20px;padding-right:16px;}.tm3d-bus-orden span{display:none;}.tm3d-bus-aviso,.tm3d-bus-nota{margin-left:20px;margin-right:16px;}.tm3d-bus-pie{gap:8px;}.tm3d-bus-comparar{padding:0 16px;}}',
+    /* 1.14: más simple */
+    '.tm3d-bus-int{padding:14px 0 6px;}',
+    '.tm3d-bus-cards button{min-height:0 !important;align-items:center;text-align:center;gap:6px;padding:16px 8px 12px !important;}',
+    '.tm3d-bus-cards button.on{padding:15px 7px 11px !important;}',
+    '.tm3d-bus-cards button svg{margin:0 0 2px !important;width:26px;height:26px;}',
+    '.tm3d-bus-cards button b{font:800 14.5px/1.15 "Nunito Sans",Arial,sans-serif;}',
+    '.tm3d-bus-cards button small{margin:0 !important;padding:0 !important;font:700 12px/1 "Nunito Sans",Arial,sans-serif;color:#8E9095;}',
+    '.tm3d-bus-mas{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;margin:6px 24px 0;font:800 14px/1 "Nunito Sans",Arial,sans-serif;color:#231F20;text-decoration:underline;text-underline-offset:4px;}',
+    '.tm3d-bus-c{width:44px !important;min-height:44px !important;}',
+    '.tm3d-bus-orden select{border-color:transparent !important;background-color:#F5F4F1 !important;}',
+    '@media (max-width:760px){.tm3d-bus-mas{margin-left:20px;}}',
     '@media (prefers-reduced-motion:reduce){.tm3d-bus-hoja,.tm3d-bus-fondo{transition:none;}}'
   ].join('\n');
 
@@ -758,8 +769,8 @@
   var WA_NUM = '50765584478';
   var QIV_MIN = 300000; /* PENDIENTE DE CONFIRMAR con abogado: fuentes de sep 2026 hablan de cambios en el monto */
   var MAR = ['cinta-costera', 'costa-del-este', 'punta-pacifica', 'coco-del-mar', 'ocean-reef-islands', 'causeway-de-amador', 'bella-vista-marbella'];
-  function S0() { return { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null, qiv: null, orden: 'reco', cmp: [] }; }
-  var S = S0(), NL = {}, LIBRE = '', busEl = null, busOn = false, matchIds = null, cmpOn = false;
+  function S0() { return { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null, qiv: null, lujo: null, orden: 'reco', cmp: [] }; }
+  var S = S0(), NL = {}, LIBRE = '', busEl = null, busOn = false, matchIds = null, cmpOn = false, masOn = false;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function agotado(p) { try { return /agotado/i.test((window.__zwEstado || {})[p.id] || ''); } catch (e) { return false; } }
   function zn(id) { try { return window.zwZoneName ? window.zwZoneName(id) : id; } catch (e) { return id; } }
@@ -775,10 +786,13 @@
     { k: 'rec', t: 'Recámaras', ops: function () { return [{ v: 0, l: 'Estudio' }, { v: 1, l: '1' }, { v: 2, l: '2' }, { v: 3, l: '3' }, { v: 4, l: '4 o más' }]; }, ok: function (p, v) { var r = recRange(p); return !!r && (v === 4 ? r[1] >= 4 : r[0] <= v && r[1] >= v); } },
     { k: 'entrega', t: 'Entrega', ops: function () { return [{ v: 'Entrega inmediata', l: 'Lista para entrar' }, { v: 'Entrega futura', l: 'En construcción' }]; }, ok: function (p, v) { return p.entrega === v; } }
   ];
+  /* Intención: tres opciones de una palabra. Nombres A (por defecto) o B (?nombres=b) para que TJ elija */
+  var LUJO_MIN = 1000000;
+  var NOMB_B = /[?&]nombres=b/.test(location.search);
   var INTENCION = [
-    { k: 'tipo', v: 'Residencial', t: 'Para vivir', s: 'Tu próximo hogar', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>' },
-    { k: 'tipo', v: 'Inversión', t: 'Para invertir', s: 'Renta y licencia hotelera', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg>' },
-    { k: 'qiv', v: true, t: 'Residencia', s: 'Por inversión (QIV)', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 2.5-3 4-3s3 1 4 3"/></svg>' }
+    { k: 'tipo', v: 'Residencial', t: NOMB_B ? 'Para vivir' : 'Residencial', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>' },
+    { k: 'tipo', v: 'Inversión', t: NOMB_B ? 'Para invertir' : 'Inversión', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg>' },
+    { k: 'lujo', v: true, t: NOMB_B ? 'Alto lujo' : 'Lujo', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16M15 4l-3 16"/></svg>' }
   ];
   var IDEAS = ['Lista para entrar', 'Hasta 300 mil', '2 recámaras frente al mar', 'Para invertir en Cinta Costera', '3 recámaras en Santa María'];
   var ORDENES = [{ v: 'reco', l: 'Recomendados' }, { v: 'barato', l: 'Menor precio' }, { v: 'caro', l: 'Mayor precio' }, { v: 'm2', l: 'Menor precio por m²' }];
@@ -799,6 +813,7 @@
     if (/ (construccion|preventa|planos|futura|en obra) /.test(t)) { o.entrega = 'Entrega futura'; cut(/ (en )?(construccion|preventa|planos|futura|obra) /); }
     if (/ (invertir|inversion|inversionista|renta|rentar|alquiler|airbnb|hotelera) /.test(t)) { o.tipo = 'Inversión'; cut(/ (para )?(invertir|inversion|inversionista|renta|rentar|alquiler|airbnb|licencia hotelera|hotelera) /); }
     if (/ (vivir|familia|hogar|casa|residencial|mudarme) /.test(t)) { o.tipo = 'Residencial'; cut(/ (para )?(vivir|familia|hogar|casa|residencial|mudarme) /); }
+    if (/ (lujo|lujoso|lujosa|exclusivo|premium|penthouse) /.test(t)) { o.lujo = true; cut(/ (de )?(lujo|lujoso|lujosa|exclusivo|premium|penthouse) /); }
     if (/ (qiv|residencia|visa|inversionista calificado) /.test(t)) { o.qiv = true; cut(/ (qiv|residencia|visa|inversionista calificado) /); }
     if (/ (mar|playa|oceano|frente al mar|vista al mar|costa) /.test(t) && !/costa del este/.test(t)) { o.zona = 'mar'; cut(/ (frente al |vista al |cerca del |junto al )?(mar|playa|oceano|costa) /); }
     (window.ZONES || []).forEach(function (z) { var n = norm(z.name).replace(/[·]/g, ' ').replace(/\s+/g, ' ').trim(); var short = n.split(' ')[0]; if (t.indexOf(' ' + n + ' ') >= 0) { o.zona = z.id; t = t.replace(' ' + n + ' ', ' '); } else if (short.length > 4 && ['santa', 'costa', 'punta', 'cinta', 'bella', 'ocean', 'coco'].indexOf(short) < 0 && t.indexOf(' ' + short + ' ') >= 0) { o.zona = z.id; t = t.replace(' ' + short + ' ', ' '); } });
@@ -817,6 +832,7 @@
       if (!GRUPOS.every(function (g) { var v = val(g.k); return g.k === skip || v === null || g.ok(p, v); })) { return false; }
       if (skip !== 'tipo' && val('tipo') !== null && p.category !== val('tipo')) { return false; }
       if (skip !== 'qiv' && val('qiv') && (agotado(p) || !(p.price >= QIV_MIN))) { return false; }
+      if (skip !== 'lujo' && val('lujo') && !(p.price >= LUJO_MIN)) { return false; }
       if (NL.max !== undefined && skip !== 'precio' && !(p.price <= NL.max)) { return false; }
       if (NL.min !== undefined && skip !== 'precio' && !(p.price >= NL.min)) { return false; }
       return true;
@@ -837,7 +853,7 @@
   }
   function activos() {
     var n = (LIBRE ? 1 : 0) + Object.keys(NL).length;
-    ['zona', 'precio', 'rec', 'entrega', 'tipo', 'qiv'].forEach(function (k) { if (S[k] !== null && NL[k] === undefined) { n++; } });
+    ['zona', 'precio', 'rec', 'entrega', 'tipo', 'qiv', 'lujo'].forEach(function (k) { if (S[k] !== null && NL[k] === undefined) { n++; } });
     return n;
   }
   function money(n) { try { return window.zwUsd ? window.zwUsd(n) : '$' + Math.round(n).toLocaleString('en-US'); } catch (e) { return '$' + n; } }
@@ -845,6 +861,7 @@
     var a = [];
     if (NL.tipo) { a.push(NL.tipo === 'Inversión' ? 'para invertir' : 'para vivir'); }
     if (NL.qiv) { a.push('residencia por inversión'); }
+    if (NL.lujo) { a.push('lujo'); }
     if (NL.rec !== undefined) { a.push(NL.rec === 0 ? 'estudio' : NL.rec === 4 ? '4 o más recámaras' : NL.rec + (NL.rec === 1 ? ' recámara' : ' recámaras')); }
     if (NL.zona) { a.push(NL.zona === 'mar' ? 'frente al mar' : 'en ' + zn(NL.zona)); }
     if (NL.entrega) { a.push(NL.entrega === 'Entrega inmediata' ? 'lista para entrar' : 'en construcción'); }
@@ -865,11 +882,11 @@
     busEl.className = 'tm3d-bus'; busEl.setAttribute('role', 'dialog'); busEl.setAttribute('aria-modal', 'true'); busEl.setAttribute('aria-label', 'Buscar proyectos');
     busEl.innerHTML = '<div class="tm3d-bus-fondo"></div><div class="tm3d-bus-hoja"><div class="tm3d-bus-asa"></div>' +
       '<div class="tm3d-bus-cab"><h2>Buscar</h2><button type="button" class="tm3d-bus-x" aria-label="Cerrar">' + ICO.x + '</button></div>' +
-      '<label class="tm3d-bus-campo">' + ICO.lupa + '<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Ej.: 2 recámaras hasta 400 mil" aria-label="Escribe lo que buscas"><button type="button" class="tm3d-bus-borrar" aria-label="Borrar texto">' + ICO.x + '</button></label>' +
+      '<label class="tm3d-bus-campo">' + ICO.lupa + '<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Zona, proyecto o «2 recámaras»" aria-label="Escribe lo que buscas"><button type="button" class="tm3d-bus-borrar" aria-label="Borrar texto">' + ICO.x + '</button></label>' +
       '<div class="tm3d-bus-entendi" aria-live="polite"></div>' +
       '<div class="tm3d-bus-cuerpo"><div class="tm3d-bus-sug"></div><div class="tm3d-bus-int"></div><div class="tm3d-bus-grupos"></div>' +
       '<div class="tm3d-bus-resh"><div class="tm3d-bus-n" aria-live="polite"></div><label class="tm3d-bus-orden"><span>Ordenar</span><select aria-label="Ordenar resultados">' + ORDENES.map(function (o) { return '<option value="' + o.v + '">' + o.l + '</option>'; }).join('') + '</select></label></div>' +
-      '<div class="tm3d-bus-lista"></div><p class="tm3d-bus-nota">Precios «desde», referenciales y sujetos a cambio de la promotora.</p></div>' +
+      '<div class="tm3d-bus-lista"></div></div>' +
       '<div class="tm3d-bus-cmp" hidden></div>' +
       '<div class="tm3d-bus-pie"><button type="button" class="tm3d-bus-limpiar">Limpiar</button><button type="button" class="tm3d-bus-comparar" hidden></button><button type="button" class="tm3d-bus-ver"></button></div></div>';
     document.body.appendChild(busEl);
@@ -885,12 +902,13 @@
     busEl.querySelector('select').addEventListener('change', function (e) { S.orden = e.target.value; busPaint(); medir('tero_busqueda_orden', { orden: S.orden }); });
     busEl.querySelector('.tm3d-bus-cuerpo').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) { return; }
+      if (b.dataset.mas !== undefined) { masOn = !masOn; busPaint(); return; }
       if (b.dataset.idea) { setQ(b.dataset.idea); medir('tero_busqueda_idea', { idea: b.dataset.idea }); return; }
       if (b.dataset.sz) { setQ(''); S.zona = b.dataset.sz; busPaint(); return; }
       if (b.dataset.sp) { abrir(b.dataset.sp); return; }
       if (b.dataset.cmp) { cmpToggle(b.dataset.cmp); return; }
       var k = b.dataset.k; if (!k || b.disabled) { return; }
-      var v = k === 'rec' ? Number(b.dataset.v) : k === 'qiv' ? true : b.dataset.v;
+      var v = k === 'rec' ? Number(b.dataset.v) : (k === 'qiv' || k === 'lujo') ? true : b.dataset.v;
       var cur = val(k);
       if (NL[k] !== undefined) { delete NL[k]; S[k] = cur === v ? null : v; } else { S[k] = S[k] === v ? null : v; }
       if (k === 'precio') { delete NL.max; delete NL.min; }
@@ -929,32 +947,33 @@
     ent.hidden = !en.length;
     /* Sugerencias mientras escribe, o ideas para empezar */
     var sug = busEl.querySelector('.tm3d-bus-sug'), h = '';
-    if (!S.q && !activos()) {
-      h = '<div class="tm3d-bus-gt">Ideas para empezar</div><div class="tm3d-bus-chips ideas">' + IDEAS.map(function (i) { return '<button type="button" data-idea="' + esc(i) + '">' + esc(i) + '</button>'; }).join('') + '</div>';
-    } else if (S.q.length >= 2) {
+    if (S.q.length >= 2) {
       var qn = norm(S.q), items = [];
       (window.ZONES || []).filter(function (z) { return !zoneSoon(z.id) && norm(z.name).indexOf(qn) >= 0; }).slice(0, 2).forEach(function (z) { items.push('<button type="button" data-sz="' + esc(z.id) + '"><i>Zona</i>' + esc(z.name) + '</button>'); });
       (window.PROJECTS || []).filter(function (p) { return norm(p.name).indexOf(qn) >= 0 || norm(p.promotora).indexOf(qn) >= 0; }).slice(0, 4).forEach(function (p) { items.push('<button type="button" data-sp="' + esc(p.id) + '"><i>' + (norm(p.name).indexOf(qn) >= 0 ? 'Proyecto' : esc(p.promotora)) + '</i>' + esc(p.name) + '</button>'); });
       if (items.length) { h = '<div class="tm3d-bus-sugl">' + items.join('') + '</div>'; }
     }
     sug.innerHTML = h;
-    /* Intención */
-    var intBase = { tipo: results('tipo'), qiv: results('qiv') };
-    busEl.querySelector('.tm3d-bus-int').innerHTML = '<div class="tm3d-bus-gt">¿Qué buscas?</div><div class="tm3d-bus-cards">' + INTENCION.map(function (i) {
-      var on = val(i.k) === i.v, c = intBase[i.k].filter(function (p) { return i.k === 'qiv' ? !agotado(p) && p.price >= QIV_MIN : p.category === i.v; }).length;
-      return '<button type="button" data-k="' + i.k + '" data-v="' + esc(i.v) + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (c || on ? '' : ' disabled') + '>' + i.ico + '<b>' + i.t + '</b><span>' + i.s + '</span><small>' + c + (c === 1 ? ' proyecto' : ' proyectos') + '</small></button>';
-    }).join('') + '</div>' + (val('qiv') ? '<p class="tm3d-bus-aviso">Proyectos desde $300 mil, monto de referencia para la residencia por inversión. El monto y los requisitos se confirman con un asesor y un abogado.</p>' : '');
-    busEl.querySelector('.tm3d-bus-grupos').innerHTML = GRUPOS.map(function (g) {
+    /* Intención: tres tarjetas de una palabra */
+    var intBase = { tipo: results('tipo'), lujo: results('lujo') };
+    busEl.querySelector('.tm3d-bus-int').innerHTML = '<div class="tm3d-bus-cards">' + INTENCION.map(function (i) {
+      var on = val(i.k) === i.v, c = intBase[i.k].filter(function (p) { return i.k === 'lujo' ? p.price >= LUJO_MIN : p.category === i.v; }).length;
+      return '<button type="button" data-k="' + i.k + '" data-v="' + esc(i.v) + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (c || on ? '' : ' disabled') + '>' + i.ico + '<b>' + i.t + '</b><small>' + c + '</small></button>';
+    }).join('') + '</div>' + (val('qiv') ? '<p class="tm3d-bus-aviso">Desde $300 mil, monto de referencia para la residencia por inversión. Se confirma con un asesor.</p>' : '');
+    /* Filtros: zona y presupuesto a la vista; recámaras y entrega en «Más filtros» */
+    var extra = GRUPOS.slice(2).some(function (g) { return val(g.k) !== null; });
+    busEl.querySelector('.tm3d-bus-grupos').innerHTML = GRUPOS.map(function (g, gi) {
+      if (gi >= 2 && !masOn && !extra) { return ''; }
       var base = results(g.k);
       return '<div class="tm3d-bus-g"><div class="tm3d-bus-gt">' + g.t + '</div><div class="tm3d-bus-chips">' + g.ops().map(function (o) { return chip(g.k, o, base); }).join('') + '</div></div>';
-    }).join('');
+    }).join('') + (extra ? '' : '<button type="button" class="tm3d-bus-mas" data-mas aria-expanded="' + masOn + '">' + (masOn ? 'Menos filtros' : 'Más filtros') + '</button>');
     busEl.querySelector('.tm3d-bus-n').textContent = n === 1 ? '1 proyecto' : n + ' proyectos';
     busEl.querySelector('select').value = S.orden;
     busEl.querySelector('.tm3d-bus-lista').innerHTML = n ? res.map(function (p) {
       var ag = agotado(p), en = S.cmp.indexOf(p.id) >= 0;
       var sub = [zn(p.zone), p.habitaciones ? p.habitaciones + (/estudio|oficina/i.test(p.habitaciones) ? '' : ' rec.') : '', p.entrega === 'Entrega inmediata' ? 'Lista para entrar' : (p.entrega ? 'En construcción' : '')].filter(Boolean).join(' · ');
       return '<div class="tm3d-bus-r' + (ag ? ' ago' : '') + '" data-id="' + esc(p.id) + '" role="button" tabindex="0"><span class="tm3d-bus-f"' + (p.foto ? ' style="background-image:url(\'' + esc(p.foto) + '\')"' : '') + '></span><span class="tm3d-bus-rt"><b>' + esc(p.name) + '</b><span>' + esc(sub) + '</span><em>' + (ag ? 'Agotado' : p.price ? 'Desde ' + money(p.price) : 'Consultar') + '</em></span>' +
-        (ag ? '' : '<button type="button" class="tm3d-bus-c' + (en ? ' on' : '') + '" data-cmp="' + esc(p.id) + '" aria-pressed="' + en + '" aria-label="Comparar ' + esc(p.name) + '">' + (en ? ICO.ok : ICO.mas) + '<span>Comparar</span></button>') + '</div>';
+        (ag ? '' : '<button type="button" class="tm3d-bus-c' + (en ? ' on' : '') + '" data-cmp="' + esc(p.id) + '" aria-pressed="' + en + '" aria-label="Comparar ' + esc(p.name) + '">' + (en ? ICO.ok : ICO.mas) + '</button>') + '</div>';
     }).join('') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro o escribiendo menos palabras.</span></div>';
     var ver = busEl.querySelector('.tm3d-bus-ver');
     ver.textContent = n ? (n === 1 ? 'Ver 1 en el mapa' : 'Ver ' + n + ' en el mapa') : 'Sin resultados';
@@ -1067,6 +1086,7 @@
       GRUPOS.forEach(function (g) { if (S[g.k] !== null && NL[g.k] === undefined) { var o = g.ops().filter(function (x) { return x.v === S[g.k]; })[0]; if (o) { etiquetas.push(g.k === 'rec' ? o.l + ' rec.' : o.l); } } });
       if (S.tipo && NL.tipo === undefined) { etiquetas.push(S.tipo === 'Inversión' ? 'Para invertir' : 'Para vivir'); }
       if (S.qiv && NL.qiv === undefined) { etiquetas.push('Residencia'); }
+      if (S.lujo && NL.lujo === undefined) { etiquetas.push('Lujo'); }
       var k = results(null).length;
       r.innerHTML = '<span>' + (k === 1 ? '1 proyecto' : k + ' proyectos') + ' · ' + esc(etiquetas.join(', ')) + '</span><button type="button">Quitar</button>';
     } else if (r) { r.parentNode.removeChild(r); }
