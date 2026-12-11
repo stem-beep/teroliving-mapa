@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.6';
+  var VERSION = '1.19.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1699,7 +1699,7 @@
       map = new maplibregl.Map({
         container: wrap,
         style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': C.sea } }] },
-        center: [-79.505, 8.985], zoom: 11.3, pitch: 0, bearing: 0, maxPitch: 65, minZoom: 10.5, maxZoom: 17.5,
+        center: [-79.505, 8.985], zoom: 10.6, pitch: 0, bearing: 28, maxPitch: 65, minZoom: 10.5, maxZoom: 17.5,
         maxBounds: [[-79.9, 8.8], [-79.2, 9.25]],
         attributionControl: false, cooperativeGestures: true, dragRotate: true, pitchWithRotate: true,
         locale: {
@@ -1766,7 +1766,10 @@
           lastZone = currentZone();
           homeView = homeCam();
           if (lastZone) { lastZone = undefined; syncZone(); } else {
-            var hc = home(); hc.essential = true; if (RM) { map.jumpTo(hc); } else { hc.duration = 4200; map.flyTo(hc); }
+            /* Entrada de cine (TJ, 11 dic 2026: «muy plano»): la ciudad se ve desde lo alto, girada, y la cámara baja
+               inclinándose hacia las zonas mientras los edificios se levantan. Empieza cuando el velo ya se está yendo. */
+            var hc = home(); hc.essential = true;
+            if (RM) { map.jumpTo(hc); } else { hc.duration = 5200; hc.curve = 1.5; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }; setTimeout(function () { if (!currentZone()) { map.flyTo(hc); } }, 350); }
           }
           map.once('moveend', limits);
           log('listo');
