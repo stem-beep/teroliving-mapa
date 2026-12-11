@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.14.0';
+  var VERSION = '1.14.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -373,6 +373,7 @@
     '.tm3d-bus-c{width:44px !important;min-height:44px !important;}',
     '.tm3d-bus-orden select{border-color:transparent !important;background-color:#F5F4F1 !important;}',
     '@media (max-width:760px){.tm3d-bus-mas{margin-left:20px;}}',
+    '.tm3d-bus-masres{all:unset;cursor:pointer;display:block;margin:8px auto;padding:12px 20px;border-radius:999px;background:#F5F4F1;font:800 14px/1 "Nunito Sans",Arial,sans-serif;color:#231F20;}',
     '@media (prefers-reduced-motion:reduce){.tm3d-bus-hoja,.tm3d-bus-fondo{transition:none;}}'
   ].join('\n');
 
@@ -770,6 +771,7 @@
   var QIV_MIN = 300000; /* PENDIENTE DE CONFIRMAR con abogado: fuentes de sep 2026 hablan de cambios en el monto */
   var MAR = ['cinta-costera', 'costa-del-este', 'punta-pacifica', 'coco-del-mar', 'ocean-reef-islands', 'causeway-de-amador', 'bella-vista-marbella'];
   function S0() { return { q: '', zona: null, precio: null, rec: null, entrega: null, tipo: null, qiv: null, lujo: null, orden: 'reco', cmp: [] }; }
+  var LIM = 24, busFirma = '';
   var S = S0(), NL = {}, LIBRE = '', busEl = null, busOn = false, matchIds = null, cmpOn = false, masOn = false;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function agotado(p) { try { return /agotado/i.test((window.__zwEstado || {})[p.id] || ''); } catch (e) { return false; } }
@@ -903,6 +905,7 @@
     busEl.querySelector('.tm3d-bus-cuerpo').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) { return; }
       if (b.dataset.mas !== undefined) { masOn = !masOn; busPaint(); return; }
+      if (b.dataset.masres !== undefined) { LIM += 24; busPaint(); return; }
       if (b.dataset.idea) { setQ(b.dataset.idea); medir('tero_busqueda_idea', { idea: b.dataset.idea }); return; }
       if (b.dataset.sz) { setQ(''); S.zona = b.dataset.sz; busPaint(); return; }
       if (b.dataset.sp) { abrir(b.dataset.sp); return; }
@@ -969,12 +972,18 @@
     }).join('') + (extra ? '' : '<button type="button" class="tm3d-bus-mas" data-mas aria-expanded="' + masOn + '">' + (masOn ? 'Menos filtros' : 'Más filtros') + '</button>');
     busEl.querySelector('.tm3d-bus-n').textContent = n === 1 ? '1 proyecto' : n + ' proyectos';
     busEl.querySelector('select').value = S.orden;
-    busEl.querySelector('.tm3d-bus-lista').innerHTML = n ? res.map(function (p) {
+    /* Carga progresiva: 24 a la vez (pensado para catálogos de cientos o miles de proyectos) */
+    var firma = JSON.stringify([S.zona, S.precio, S.rec, S.entrega, S.tipo, S.qiv, S.lujo, S.orden, NL, LIBRE]);
+    if (firma !== busFirma) { busFirma = firma; LIM = 24; }
+    var vis = res.slice(0, LIM);
+    busEl.querySelector('.tm3d-bus-lista').innerHTML = n ? vis.map(function (p) {
       var ag = agotado(p), en = S.cmp.indexOf(p.id) >= 0;
       var sub = [zn(p.zone), p.habitaciones ? p.habitaciones + (/estudio|oficina/i.test(p.habitaciones) ? '' : ' rec.') : '', p.entrega === 'Entrega inmediata' ? 'Lista para entrar' : (p.entrega ? 'En construcción' : '')].filter(Boolean).join(' · ');
       return '<div class="tm3d-bus-r' + (ag ? ' ago' : '') + '" data-id="' + esc(p.id) + '" role="button" tabindex="0"><span class="tm3d-bus-f"' + (p.foto ? ' style="background-image:url(\'' + esc(p.foto) + '\')"' : '') + '></span><span class="tm3d-bus-rt"><b>' + esc(p.name) + '</b><span>' + esc(sub) + '</span><em>' + (ag ? 'Agotado' : p.price ? 'Desde ' + money(p.price) : 'Consultar') + '</em></span>' +
         (ag ? '' : '<button type="button" class="tm3d-bus-c' + (en ? ' on' : '') + '" data-cmp="' + esc(p.id) + '" aria-pressed="' + en + '" aria-label="Comparar ' + esc(p.name) + '">' + (en ? ICO.ok : ICO.mas) + '</button>') + '</div>';
-    }).join('') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro o escribiendo menos palabras.</span></div>';
+    }).join('') + (n > LIM ? '<button type="button" class="tm3d-bus-masres" data-masres>Ver más (' + (n - LIM) + ')</button>' : '') : '<div class="tm3d-bus-vacio"><b>Sin proyectos con esta búsqueda</b><span>Prueba quitando un filtro o escribiendo menos palabras.</span></div>';
+    var mr = busEl.querySelector('.tm3d-bus-masres');
+    if (mr && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); LIM += 24; busPaint(); } }, { root: busEl.querySelector('.tm3d-bus-cuerpo'), rootMargin: '200px' }); io.observe(mr); }
     var ver = busEl.querySelector('.tm3d-bus-ver');
     ver.textContent = n ? (n === 1 ? 'Ver 1 en el mapa' : 'Ver ' + n + ' en el mapa') : 'Sin resultados';
     ver.disabled = !n;
