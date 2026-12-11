@@ -125,7 +125,7 @@
       setTimeout(prep, 25);
     })();
     function salir() {
-      if (salido) { return; } salido = true; I.salio = true;
+      if (salido) { return; } salido = true; I.salio = true; I.t = Math.round(performance.now());
       el.classList.add('listo');
       setTimeout(function () {
         if (k === 'a') {
@@ -133,6 +133,8 @@
           var to = nl && nl.getBoundingClientRect();
           if (to && to.width && to.height && lg.style.display !== 'none') {
             var fr = lg.getBoundingClientRect();
+            /* Se saca del contenedor centrado (tiene transform y desviaría el position:fixed) */
+            el.appendChild(lg);
             lg.style.left = fr.left + 'px'; lg.style.top = fr.top + 'px'; lg.style.width = fr.width + 'px'; lg.style.height = fr.height + 'px';
             lg.classList.add('vuela'); void lg.offsetWidth;
             lg.style.left = to.left + 'px'; lg.style.top = to.top + 'px'; lg.style.width = to.width + 'px'; lg.style.height = to.height + 'px';
@@ -144,7 +146,7 @@
         setTimeout(function () { el.style.transition = 'opacity .25s ease'; el.style.opacity = '0'; setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 260); }, 1300);
       }, 320);
     }
-    function intentar() { var w = MIN - (Date.now() - t0); if (w > 0) { setTimeout(salir, w); } else { salir(); } }
+    function intentar() { I.tl = Math.round(performance.now()); var w = MIN - (Date.now() - t0); if (w > 0) { setTimeout(salir, w); } else { salir(); } }
     if (listo) { intentar(); } else { document.addEventListener('tm3d:listo', intentar, { once: true }); }
     setTimeout(salir, MAX);
     el.addEventListener('pointerdown', salir);
