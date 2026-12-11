@@ -1,4 +1,4 @@
-/* TERO Mapa 3D · cabecera de Inicio. Versión 1.4.0 (11 dic 2026).
+/* TERO Mapa 3D · cabecera de Inicio. Versión 1.4.1 (11 dic 2026).
    1) El mapa dibujado viejo (SVG y puntos) no se muestra ni se descarga.
    2) De día, mientras carga el 3D, el fondo es claro y liso (sin imagen fija: TJ la vio como mala carga).
    3) Empieza a bajar MapLibre y los datos del mapa desde aquí, para que el módulo del pie los encuentre listos.
@@ -63,17 +63,17 @@
       '.tero-in .ti-ey{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:' + sub + ';}' +
       /* A: círculo que se abre */
       '.tero-in.a{background:transparent;}' +
-      '.tero-in.a .ti-hole{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 160vmax ' + bg + ';transition:width 1.25s ' + ez + ',height 1.25s ' + ez + ';}' +
+      '.tero-in.a .ti-hole{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 160vmax ' + bg + ';transition:width .95s ' + ez + ',height .95s ' + ez + ';}' +
       '.tero-in.a.sale .ti-hole{width:300vmax;height:300vmax;}' +
-      '.tero-in.a .ti-logo{width:64px;height:74px;object-fit:contain;opacity:0;transform:scale(.94);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.7,.2,1);}' +
+      '.tero-in.a .ti-logo{width:64px;height:74px;object-fit:contain;opacity:0;transform:scale(.94);transition:opacity .5s ease,transform .7s cubic-bezier(.2,.7,.2,1);}' +
       '.tero-in.a.ve .ti-logo{opacity:1;transform:none;}' +
-      '.tero-in.a .ti-logo.vuela{position:fixed;margin:0;transform:none;transition:left .95s ' + ez + ',top .95s ' + ez + ',width .95s ' + ez + ',height .95s ' + ez + ';}' +
-      '.tero-in.a .ti-line{width:72px;height:1px;margin:26px 0 16px;background:' + (dia ? 'rgba(35,31,32,.12)' : 'rgba(255,255,255,.18)') + ';overflow:hidden;opacity:0;transition:opacity .6s ease .35s;}' +
-      '.tero-in.a .ti-line i{display:block;height:100%;width:100%;background:' + acc + ';transform-origin:left;transform:scaleX(0);transition:transform 2.6s cubic-bezier(.1,.6,.2,1);}' +
+      '.tero-in.a .ti-logo.vuela{position:fixed;margin:0;transform:none;transition:left .8s ' + ez + ',top .8s ' + ez + ',width .8s ' + ez + ',height .8s ' + ez + ';}' +
+      '.tero-in.a .ti-line{width:72px;height:1px;margin:26px 0 16px;background:' + (dia ? 'rgba(35,31,32,.12)' : 'rgba(255,255,255,.18)') + ';overflow:hidden;opacity:0;transition:opacity .4s ease .15s;}' +
+      '.tero-in.a .ti-line i{display:block;height:100%;width:100%;background:' + acc + ';transform-origin:left;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.1,.6,.2,1);}' +
       '.tero-in.a.ve .ti-line{opacity:1;}.tero-in.a.ve .ti-line i{transform:scaleX(.8);}.tero-in.a.listo .ti-line i{transform:scaleX(1);transition-duration:.35s;}' +
-      '.tero-in.a .ti-ey{opacity:0;transform:translateY(6px);transition:opacity .8s ease .55s,transform .9s cubic-bezier(.2,.7,.2,1) .55s;}' +
+      '.tero-in.a .ti-ey{opacity:0;transform:translateY(6px);transition:opacity .5s ease .25s,transform .6s cubic-bezier(.2,.7,.2,1) .25s;}' +
       '.tero-in.a.ve .ti-ey{opacity:1;transform:none;}' +
-      '.tero-in.a .ti-ver{margin-top:10px;font-size:10px;letter-spacing:.08em;color:' + sub + ';opacity:0;transition:opacity .8s ease .8s;}.tero-in.a.ve .ti-ver{opacity:.7;}' +
+      '.tero-in.a .ti-ver{margin-top:10px;font-size:10px;letter-spacing:.08em;color:' + sub + ';opacity:0;transition:opacity .5s ease .35s;}.tero-in.a.ve .ti-ver{opacity:.7;}' +
       '.tero-in.a.sale .ti-line,.tero-in.a.sale .ti-ey,.tero-in.a.sale .ti-ver{opacity:0;transition:opacity .3s ease;}' +
       /* B: título palabra por palabra y telón que sube */
       '.tero-in.b .ti-panel{position:absolute;inset:0;background:' + bg + ';transition:transform 1.2s ' + ez + ';will-change:transform;}' +
@@ -88,7 +88,7 @@
       '.tero-in.b.sale .ti-c{opacity:0;transform:translateY(calc(-50% - 40px));transition:opacity .6s ease,transform 1s ' + ez + ';}';
     (document.head || document.documentElement).appendChild(st);
     var el = document.createElement('div'); el.className = 'tero-in ' + k; el.setAttribute('aria-hidden', 'true');
-    var t0 = Date.now(), MIN = k === 'a' ? 1900 : 2500, MAX = 7000, salido = false, listo = !!window.__tm3dListo;
+    var t0 = Date.now(), MIN = k === 'a' ? 1100 : 2000, MAX = 3200, salido = false, listo = !!window.__tm3dListo;
     if (k === 'a') {
       el.innerHTML = '<div class="ti-hole"></div><div class="ti-c"><img class="ti-logo" alt=""><div class="ti-line"><i></i></div><div class="ti-ey">TERO Living · Panamá</div><div class="zw-ver ti-ver">Versión 1.1</div></div>';
     } else {
@@ -153,8 +153,8 @@
         el.classList.add('sale');
         try { document.dispatchEvent(new CustomEvent('tero:intro-sale')); } catch (e) {}
         el.style.pointerEvents = 'none';
-        setTimeout(function () { el.style.transition = 'opacity .25s ease'; el.style.opacity = '0'; setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 260); }, 1300);
-      }, 320);
+        setTimeout(function () { el.style.transition = 'opacity .25s ease'; el.style.opacity = '0'; setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 260); }, 1000);
+      }, 120);
     }
     function intentar() { I.tl = Math.round(performance.now()); var w = MIN - (Date.now() - t0); if (w > 0) { setTimeout(salir, w); } else { salir(); } }
     if (listo) { intentar(); } else { document.addEventListener('tm3d:listo', intentar, { once: true }); }

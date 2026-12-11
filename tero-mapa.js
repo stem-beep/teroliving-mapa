@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.21.0';
+  var VERSION = '1.22.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1246,7 +1246,9 @@
     '@media (max-width:760px){.tm3d-chips{top:10px;left:10px;right:62px;transform:none;max-width:none;}.tm3d-guia{align-items:flex-end;}.tm3d-guia-c{border-radius:28px 28px 0 0;max-height:92svh;}}',
     /* Parte de arriba en teléfono (TJ, 11 dic 2026: la fila de botones con la luna se veía saturada).
        A = mapa limpio arriba; B = un solo botón «Ayúdame a elegir». Día/Noche queda arriba a la derecha (TJ lo prefiere ahí). */
-    '@media (max-width:760px){html.tm3d-cab-a .tm3d-chips{display:none !important;}',
+    /* TJ (11 dic 2026): la fila «Ayúdame a elegir · Residencial · Inversión · Lujo» tampoco va en computador; las opciones siguen en «Buscar» */
+    'html.tm3d-cab-a .tm3d-chips{display:none !important;}',
+    '@media (max-width:760px){',
     'html.tm3d-cab-b .tm3d-chips{right:auto !important;overflow:visible;}html.tm3d-cab-b .tm3d-chip:not(.guia){display:none;}',
     'html.tm3d-cab-b .tm3d-chip.guia{background:rgba(255,255,255,.94) !important;color:#231F20 !important;box-shadow:0 6px 20px rgba(35,31,32,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}',
     'html.tm3d-cab-b .tm3d-chip.guia:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#54B772;vertical-align:1px;}',
@@ -1299,6 +1301,50 @@
     var b = e.target.closest('button'); if (!b || b.disabled) { return; }
     S[chipMenu] = b.dataset.v || null; chipMenu = null; chipsAplicar('boton'); chipsPaint();
   }
+  /* Estilos de los nombres de zona para que TJ elija (11 dic 2026: no le convencen las píldoras). ?etiquetas=a|b|c.
+     a: fino estilo Apple Maps (sin píldora, punto y nombre con halo; el número aparece al pasar o elegir).
+     b: mayúsculas espaciadas con línea fina hacia el punto (estilo Pininfarina); número pequeño en verde.
+     c: nombre en Fraunces sobre cristal suave; número discreto. Sin parámetro, las píldoras de hoy. */
+  function etiquetas() {
+    var k = (location.search.match(/[?&]etiquetas=([abc])/) || [])[1]; if (!k) { return; }
+    document.documentElement.classList.add('tm3d-et', 'tm3d-et-' + k);
+    var H = 'html.tm3d-et ', D = 'html.tm3d-et.tm3d-dia ';
+    var css = [
+      H + '.tm3d-zm span.t{background:none !important;border:0 !important;box-shadow:none !important;padding:6px 4px !important;}',
+      H + '.tm3d-zm{color:#fff;}', D + '.tm3d-zm{color:#231F20;}',
+      H + '.tm3d-zm b{text-shadow:0 0 2px rgba(20,18,19,.9),0 0 8px rgba(20,18,19,.6);}',
+      D + '.tm3d-zm b{text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 10px rgba(255,255,255,.95);}',
+      H + '.tm3d-zm em{text-shadow:none;}',
+      /* A */
+      'html.tm3d-et-a .tm3d-zm{font:600 13px/1 "Nunito Sans",system-ui,sans-serif;letter-spacing:0;}',
+      'html.tm3d-et-a .tm3d-zm i{width:9px;height:9px;background:#54B772;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.35);}',
+      'html.tm3d-et-a .tm3d-zm > span > em{display:none;}',
+      'html.tm3d-et-a .tm3d-zm:hover > span > em,html.tm3d-et-a .tm3d-zm.on > span > em,html.tm3d-et-a .tm3d-zm:focus-visible > span > em{display:inline;font-weight:600;color:#6F7175;}',
+      'html.tm3d-et-a .tm3d-zm.on b{color:#2E6B45;}html.tm3d-et-a.tm3d-noche .tm3d-zm.on b{color:#54B772;}',
+      /* B */
+      'html.tm3d-et-b .tm3d-zm{font:700 10.5px/1 "Nunito Sans",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;}',
+      'html.tm3d-et-b .tm3d-zm span.t{gap:0 !important;}',
+      'html.tm3d-et-b .tm3d-zm i{width:7px;height:7px;background:#54B772;box-shadow:0 0 0 1.5px #fff;margin-right:0;}',
+      'html.tm3d-et-b .tm3d-zm i:after{content:"";display:block;position:relative;left:7px;top:3px;width:22px;height:1px;background:currentColor;opacity:.55;}',
+      'html.tm3d-et-b .tm3d-zm b{margin-left:28px;}',
+      'html.tm3d-et-b .tm3d-zm.izq i:after{left:-22px;}html.tm3d-et-b .tm3d-zm.izq b{margin-left:0;margin-right:28px;}',
+      'html.tm3d-et-b .tm3d-zm > span > em{font-size:9.5px;letter-spacing:.06em;margin-left:7px;color:#2E6B45;vertical-align:super;}',
+      'html.tm3d-et-b.tm3d-noche .tm3d-zm > span > em{color:#54B772;}',
+      'html.tm3d-et-b .tm3d-zm.on b{color:#2E6B45;}html.tm3d-et-b.tm3d-noche .tm3d-zm.on b{color:#54B772;}',
+      /* C */
+      'html.tm3d-et-c .tm3d-zm{font:400 15px/1 Fraunces,Georgia,serif;letter-spacing:-.005em;}',
+      'html.tm3d-et-c .tm3d-zm span.t{padding:7px 12px 7px 9px !important;border-radius:999px;background:rgba(255,255,255,.5) !important;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgba(255,255,255,.7) !important;}',
+      'html.tm3d-et-c.tm3d-noche .tm3d-zm span.t{background:rgba(35,31,32,.42) !important;border-color:rgba(255,255,255,.16) !important;}',
+      'html.tm3d-et-c .tm3d-zm b{text-shadow:none !important;}',
+      'html.tm3d-et-c .tm3d-zm i{width:7px;height:7px;box-shadow:none;}',
+      'html.tm3d-et-c .tm3d-zm > span > em{font:600 11px/1 "Nunito Sans",system-ui,sans-serif;color:#6F7175;padding-left:8px;border-left:1px solid rgba(35,31,32,.15);}',
+      'html.tm3d-et-c.tm3d-noche .tm3d-zm > span > em{color:rgba(255,255,255,.7);border-left-color:rgba(255,255,255,.2);}',
+      'html.tm3d-et-c .tm3d-zm.on span.t{border-color:#54B772 !important;}',
+      '@media (max-width:760px){html.tm3d-et-a .tm3d-zm{font-size:12.5px;}html.tm3d-et-c .tm3d-zm{font-size:14px;}}'
+    ].join('\n');
+    var st = document.createElement('style'); st.id = 'tm3dEtiquetas'; st.textContent = css; document.head.appendChild(st);
+  }
+
   function chips() {
     if (!wrap || chipsEl) { return; }
     var cab = (location.search.match(/[?&]cabecera=([abc])/) || [])[1] || 'a';
@@ -1807,11 +1853,11 @@
                inclinándose hacia las zonas mientras los edificios se levantan. Empieza cuando el velo ya se está yendo. */
             var hc = home(); hc.essential = true;
             if (RM) { map.jumpTo(hc); } else {
-              hc.duration = 5200; hc.curve = 1.5; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+              hc.duration = 3000; hc.curve = 1.4; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
               var vuela = function () { if (!currentZone()) { map.flyTo(hc); map.once('moveend', function () { setTimeout(orbita.empezar, 400); }); } };
               /* Si hay intro de entrada (cabecera, ?intro=), el vuelo arranca justo cuando la intro se abre */
               var I = window.__teroIntro;
-              if (I && !I.salio) { document.addEventListener('tero:intro-sale', function () { setTimeout(vuela, 60); }, { once: true }); } else { setTimeout(vuela, 350); }
+              if (I && !I.salio) { document.addEventListener('tero:intro-sale', function () { setTimeout(vuela, 0); }, { once: true }); } else { setTimeout(vuela, 150); }
             }
           }
           window.__tm3dListo = true;
@@ -1831,7 +1877,7 @@
         /* Los parches del sitio sobre zwOpenProjectFicha se instalan hasta ~1,8 s después; los enlaces van encima de ellos */
         setTimeout(deepLinks, 2000);
         build();
-        try { titulo(); buscador(); chips(); } catch (e) { log('buscador: ' + e.message); }
+        try { titulo(); buscador(); chips(); etiquetas(); } catch (e) { log('buscador: ' + e.message); }
         return;
       }
       if (++n > 60) { log('el widget no apareció'); unwait(); return; }
