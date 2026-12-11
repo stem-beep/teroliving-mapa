@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.23.0';
+  var VERSION = '1.23.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -411,7 +411,6 @@
     { t: 'Calzada de Amador', ll: [-79.5338, 8.9160] },
     { t: 'Puente de las Américas', ll: [-79.5600, 8.9390] },
     { t: 'Canal de Panamá', ll: [-79.5900, 8.9980] },
-    { t: 'Panamá Viejo', ll: [-79.4850, 9.0067] },
     { t: 'Aeropuerto de Tocumen', ll: [-79.3835, 9.0714] }
   ];
   function hitos() {
@@ -1381,12 +1380,11 @@
       'html.tm3d-air.tm3d-noche .tm3d-zm b{color:#C9CBCE;text-shadow:0 0 2px #1E1A1B,0 0 6px rgba(30,26,27,.9);}',
       'html.tm3d-air .tm3d-zm:hover b,html.tm3d-air .tm3d-zm.on b,html.tm3d-air .tm3d-zm:focus-visible b{color:#2E6B45;}',
       'html.tm3d-air.tm3d-noche .tm3d-zm:hover b,html.tm3d-air.tm3d-noche .tm3d-zm.on b{color:#54B772;}',
-      'html.tm3d-air .tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) b{display:inline !important;}',
       'html.tm3d-air .tm3d-zm.soon b{opacity:.6;}',
       '.tm3d-hito{pointer-events:none;font:italic 600 11px/1.15 "Nunito Sans",system-ui,sans-serif;color:#8E9094;letter-spacing:.01em;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 8px rgba(255,255,255,.95);transition:opacity .3s ease;}',
       'html.tm3d-noche .tm3d-hito{color:#A3A6AA;text-shadow:0 0 2px #1E1A1B,0 0 6px rgba(30,26,27,.9);}',
       '#teroMapa3d.cerca .tm3d-hito,.zonas-widget.zw-zona-sel .tm3d-hito{opacity:0;}',
-      '@media (max-width:760px){html.tm3d-air .tm3d-zm b{font-size:10.5px;}.tm3d-hito{font-size:10px;}}'
+      '@media (max-width:760px){html.tm3d-air .tm3d-zm b{font-size:10px;letter-spacing:.12em !important;}html.tm3d-air .tm3d-zm span.t{gap:5px !important;}.tm3d-hito{font-size:10px;}}'
     ].join('\n');
     var st = document.createElement('style'); st.id = 'tm3dEtiquetas'; st.textContent = css; document.head.appendChild(st);
   }
