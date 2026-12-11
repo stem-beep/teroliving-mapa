@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.5.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -140,6 +140,10 @@
     '.tm3d-pm span{padding:6px 11px;border-radius:999px;background:#FFFFFF;color:#231F20;font:800 12.5px/1 "Nunito Sans",Arial,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
     '.tm3d-pm i{width:2px;height:20px;background:#54B772;}',
     '.tm3d-pm.chico span{display:none;}',
+    '.tm3d-pm.hl{visibility:visible;z-index:5;}',
+    '.tm3d-pm.hl span{display:block;background:#54B772;color:#fff;transform:scale(1.08);}',
+    '.tm3d-pm.hl i{width:2px;height:20px;border:0;border-radius:0;margin-top:0;}',
+    '.tm3d-pm span{transition:background .15s ease,color .15s ease,transform .15s ease;}',
     '.tm3d-pm.chico i{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;margin-top:30px;}',
     '.tm3d-pm.chico:hover span,.tm3d-pm.chico:focus-visible span{display:block;}',
     '.tm3d-pm.chico:hover i,.tm3d-pm.chico:focus-visible i{width:2px;height:20px;border:0;border-radius:0;margin-top:0;}',
@@ -246,7 +250,8 @@
       el.innerHTML = '<span>' + esc(p.name) + '</span><i></i>';
       el.setAttribute('aria-label', 'Ver ' + p.name);
       el.addEventListener('click', function (e) { e.stopPropagation(); try { window.zwOpenProjectFicha(p.id); } catch (err) { log(err.message); } });
-      projMarkers.push({ el: el, z: p.zone, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(ll).addTo(map) });
+      el.dataset.id = p.id;
+      projMarkers.push({ id: p.id, el: el, z: p.zone, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(ll).addTo(map) });
     });
   }
 
@@ -259,6 +264,27 @@
       var hit = boxes.some(function (b) { return r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4; });
       if (hit) { p.el.classList.add('chico'); } else { boxes.push(r); }
     });
+  }
+  var hlId = null;
+  function towerPaint() {
+    if (!map || !map.getLayer('proj')) { return; }
+    var z = currentZone() || '__ninguna__';
+    map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], hlId || '__ninguno__'], '#7BD093', ['==', ['get', 'z'], z], '#5E9E70', '#9C9698']);
+  }
+  function highlight(id) {
+    if (id === hlId) { return; }
+    hlId = id;
+    projMarkers.forEach(function (p) { p.el.classList.toggle('hl', p.id === id); });
+    towerPaint();
+  }
+  function cardSync() {
+    function idOf(e) {
+      var c = e.target && e.target.closest ? e.target.closest('.zw-pcard') : null;
+      var m = c && (c.getAttribute('onclick') || '').match(/zwOpenProjectFicha\('([^']+)'\)/);
+      return m ? m[1] : null;
+    }
+    document.addEventListener('mouseover', function (e) { var id = idOf(e); if (id) { highlight(id); } }, { passive: true });
+    document.addEventListener('mouseout', function (e) { if (idOf(e) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.zw-pcard'))) { highlight(null); } }, { passive: true });
   }
   function currentZone() { try { return (window.zwState && window.zwState.zone) || null; } catch (e) { return null; } }
 
@@ -316,7 +342,7 @@
     lastZone = z;
     Object.keys(zoneMarkers).forEach(function (k) { zoneMarkers[k].el.classList.toggle('on', k === z); });
     projMarkers.forEach(function (p) { p.el.classList.toggle('on', p.z === z); });
-    try { if (map.getLayer('proj')) { map.setPaintProperty('proj', 'fill-extrusion-color', ['case', ['==', ['get', 'z'], z || '__ninguna__'], '#5E9E70', '#9C9698']); } } catch (e) {}
+    try { towerPaint(); } catch (e) {}
     if (z) { goZone(z); } else { goHome(false); }
   }
   /* En teléfono, con el mapa a pantalla completa (zona elegida o modo explorar) se mueve con un dedo;
@@ -385,6 +411,7 @@
     var st = document.createElement('style'); st.id = 'teroMapa3dCss'; st.textContent = css; document.head.appendChild(st);
     loadCss(ML + '.css');
     widget.classList.add('tm3d-on');
+    widget.addEventListener('scroll', function () { if (widget.scrollLeft) { widget.scrollLeft = 0; } }, { passive: true });
     veil = document.createElement('div');
     veil.innerHTML = '<div class="tm3d-box" role="status" aria-live="polite"><div class="tm3d-bar"><i></i></div><div class="tm3d-msg"></div></div>';
     stage.parentNode.insertBefore(veil, stage.nextSibling);
@@ -475,6 +502,7 @@
         map.setLight({ anchor: 'map', position: [1.4, 210, 35], color: '#ffffff', intensity: C.light });
         addZoneMarkers();
         addProjectMarkers();
+        cardSync();
         hookRender();
         ready = true;
         gestures();
