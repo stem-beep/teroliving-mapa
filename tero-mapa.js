@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.4';
+  var VERSION = '1.18.5';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -190,6 +190,16 @@
     '.zonas-widget .hero-overlay.tm3d-titulo{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),filter .9s ease;}',
     '.zonas-widget .hero-overlay.tm3d-titulo.fuera{opacity:0;transform:translateY(-12px);filter:blur(6px);pointer-events:none;}',
     '@media (prefers-reduced-motion:reduce){.zonas-widget .hero-overlay.tm3d-titulo.fuera{transform:none;filter:none;}}',
+    /* Título nítido (opciones a, b, c): sin desenfoque al salir, sin sombra de texto y sin la franja gris de fondo */
+    'html.tm3d-tit .zonas-widget .hero-overlay.tm3d-titulo.fuera{filter:none;transform:translateY(-6px);}',
+    'html.tm3d-tit .zonas-widget .hero-overlay-bg{display:none !important;}',
+    'html.tm3d-tit .zonas-widget .hero-overlay *{text-shadow:none !important;filter:none !important;}',
+    'html.tm3d-tit-a .zonas-widget .hero-overlay{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;clip-path:inset(50%) !important;}',
+    'html.tm3d-tit .zonas-widget .hero-eyebrow{font:700 11px/1.4 "Nunito Sans",Arial,sans-serif !important;letter-spacing:.22em !important;text-transform:uppercase;color:#6F7175 !important;margin-bottom:10px !important;}',
+    'html.tm3d-tit .zonas-widget .hero-title{font-family:Fraunces,Georgia,serif !important;font-weight:300 !important;letter-spacing:-.01em;color:#231F20 !important;-webkit-font-smoothing:antialiased;}',
+    'html.tm3d-tit .zonas-widget .hero-title em{font-style:italic;color:#2E6B45 !important;}',
+    'html.tm3d-noche.tm3d-tit .zonas-widget .hero-title{color:#fff !important;}html.tm3d-noche.tm3d-tit .zonas-widget .hero-title em{color:#54B772 !important;}',
+    '.tm3d-tit-sub{margin:10px 0 0;font:600 14px/1.4 "Nunito Sans",Arial,sans-serif;color:#6F7175;}',
     /* Buscador */
     'html.tm3d-bus-abierto,html.tm3d-bus-abierto body{overflow:hidden;}',
     '.tm3d-activos{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(84,183,114,.12);border:1px solid rgba(84,183,114,.35);font:700 13px/1.3 "Nunito Sans",Arial,sans-serif;color:#fff;}',
@@ -1619,6 +1629,19 @@
   function titulo() {
     var ov = document.querySelector('.zonas-widget .hero-overlay'); if (!ov || ov.__tm3d) { return; }
     ov.__tm3d = true; ov.classList.add('tm3d-titulo');
+    /* Opciones del título para que TJ elija (11 dic 2026: el actual se veía borroso). ?titulo=a sin título visible,
+       b el mismo texto nítido, c texto nuevo nítido. Sin parámetro queda el actual. El h1 se conserva siempre (Google). */
+    var tit = (location.search.match(/[?&]titulo=([abc])/) || [])[1];
+    if (tit) {
+      document.documentElement.classList.add('tm3d-tit', 'tm3d-tit-' + tit);
+      if (tit === 'c') {
+        var ey = ov.querySelector('.hero-eyebrow'), h1 = ov.querySelector('.hero-title');
+        var np = document.querySelectorAll('.zonas-widget .w-dyn-item [data-slug]').length;
+        if (ey) { ey.textContent = 'TERO Living · Panamá'; }
+        if (h1) { h1.innerHTML = 'La ciudad, <em>proyecto por proyecto</em>'; }
+        if (np && !ov.querySelector('.tm3d-tit-sub')) { var sb = document.createElement('p'); sb.className = 'tm3d-tit-sub'; sb.textContent = 'Toca una zona para ver lo que hay en ella'; ov.appendChild(sb); }
+      }
+    }
     var t = null;
     function ir() { if (ov.classList.contains('fuera')) { return; } ov.classList.add('fuera'); clearTimeout(t); document.documentElement.classList.add('tm3d-sin-titulo'); }
     t = setTimeout(ir, 7000);
