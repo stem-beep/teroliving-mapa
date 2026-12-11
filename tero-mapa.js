@@ -149,7 +149,7 @@
     Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
     if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
-    return { center: cam.center || HOME.center, zoom: Math.max(11.6, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 11.9 : 12.5, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
   }
   function goHome(instant) {
     var o = homeCam(); o.essential = true;
