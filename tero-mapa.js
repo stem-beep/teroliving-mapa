@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.19.0';
+  var VERSION = '1.20.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1644,7 +1644,8 @@
     }
     var t = null;
     function ir() { if (ov.classList.contains('fuera')) { return; } ov.classList.add('fuera'); clearTimeout(t); document.documentElement.classList.add('tm3d-sin-titulo'); }
-    t = setTimeout(ir, 7000);
+    var I = window.__teroIntro;
+    if (I && !I.salio) { document.addEventListener('tero:intro-sale', function () { t = setTimeout(ir, 7000); }, { once: true }); } else { t = setTimeout(ir, 7000); }
     var w = document.querySelector('.zonas-widget');
     ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { w.addEventListener(ev, function (e) { if (!e.target.closest || !e.target.closest('.zw-panel-head, .tm3d-cta')) { ir(); } }, { passive: true }); });
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.tm3d-cta, [class*="zw-filter-btn"], .zw-sheet-all')) { ir(); } }, true);
@@ -1769,8 +1770,16 @@
             /* Entrada de cine (TJ, 11 dic 2026: «muy plano»): la ciudad se ve desde lo alto, girada, y la cámara baja
                inclinándose hacia las zonas mientras los edificios se levantan. Empieza cuando el velo ya se está yendo. */
             var hc = home(); hc.essential = true;
-            if (RM) { map.jumpTo(hc); } else { hc.duration = 5200; hc.curve = 1.5; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }; setTimeout(function () { if (!currentZone()) { map.flyTo(hc); } }, 350); }
+            if (RM) { map.jumpTo(hc); } else {
+              hc.duration = 5200; hc.curve = 1.5; hc.easing = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+              var vuela = function () { if (!currentZone()) { map.flyTo(hc); } };
+              /* Si hay intro de entrada (cabecera, ?intro=), el vuelo arranca justo cuando la intro se abre */
+              var I = window.__teroIntro;
+              if (I && !I.salio) { document.addEventListener('tero:intro-sale', function () { setTimeout(vuela, 60); }, { once: true }); } else { setTimeout(vuela, 350); }
+            }
           }
+          window.__tm3dListo = true;
+          try { document.dispatchEvent(new CustomEvent('tm3d:listo')); } catch (e) {}
           map.once('moveend', limits);
           log('listo');
         });
