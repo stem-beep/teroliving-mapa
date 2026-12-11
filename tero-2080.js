@@ -136,7 +136,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
     function enc(id) {
       const b = caja(id), br = map.getBearing(), pad = { top: innerHeight * 0.26, bottom: innerHeight * 0.16, left: 44, right: 44 };
       const c = map.cameraForBounds(b, { padding: pad, bearing: br, maxZoom: 16.2 }) || { center: b.getCenter(), zoom: 15.5 };
-      return { center: c.center, zoom: Math.min(c.zoom + 0.15, 16.4), pitch: 60, bearing: br };
+      return { center: c.center, zoom: Math.min(c.zoom - 0.35, 16), pitch: 60, bearing: br };
     }
     function gira() { girando = true; (function paso() { if (!girando) return; map.easeTo({ bearing: map.getBearing() + 12, duration: 9000, easing: t => t }); map.once('moveend', () => { if (girando) paso(); }); })(); }
     const para = () => { tocado = true; if (girando) { girando = false; map.stop(); } };
