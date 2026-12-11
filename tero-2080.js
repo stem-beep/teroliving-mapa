@@ -93,7 +93,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       if (actual === 'ciudad' && choca) [...Z.slice(1)].sort((a, b) => b.n - a.n).forEach(z => {
         const r = z.el.getBoundingClientRect(), no = r.left < 6 || r.right > innerWidth - 6 || cajas.some(c => r.left < c.right + 8 && r.right > c.left - 8 && r.top < c.bottom + 6 && r.bottom > c.top - 6);
         z.el.classList.toggle('tapa', no); if (!no) cajas.push(r); });
-      labels.filter(L => L.z === actual).sort((a, b) => b.h - a.h).forEach(L => {
+      labels.filter(L => L.z === actual).sort((a, b) => (b.ps.some(p => p.id === sel) - a.ps.some(p => p.id === sel)) || b.h - a.h).forEach(L => {
         L.m.setOffset([0, -Math.min(L.h * ppm * sp, innerHeight * 0.45)]);
         if (!choca) return;
         const r = L.el.getBoundingClientRect(), tapa = cajas.some(c => r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom + 2 && r.bottom > c.top - 2);
@@ -334,7 +334,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
         const my = ver + 1; zona(k++, undefined, true); map.once('moveend', () => { if (my !== ver) return fin(); setTimeout(sig, 2600); }); };
       sig();
     }
-    if (!RM) setTimeout(() => { if (!tocado) recorrido(); }, 2600);
+    /* El recorrido automático queda apagado: compite con la pregunta de abajo (TJ: «no siento que sea fácil de usar») */ void recorrido;
   };
   if (map.loaded()) go(); else map.on('load', go);
 }).catch(e => { $('#carga').textContent = 'No se pudo cargar la ciudad. Recarga la página.'; console.error(e); });
