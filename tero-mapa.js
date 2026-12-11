@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.17.0';
+  var VERSION = '1.17.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1245,6 +1245,16 @@
     var st = document.createElement('style'); st.textContent = CHIP_CSS; document.head.appendChild(st);
     chipsEl = document.createElement('div'); chipsEl.className = 'tm3d-chips'; chipsEl.setAttribute('role', 'toolbar'); chipsEl.setAttribute('aria-label', 'Filtrar proyectos');
     wrap.appendChild(chipsEl);
+    /* En teléfono «Regresar» (.zw-map-back.show) aparece arriba a la derecha al entrar a una zona: la fila de botones termina antes para no quedar debajo */
+    var atras = document.querySelector('.zonas-widget .zw-map-back');
+    function chipsTope() {
+      if (!atras || !window.matchMedia('(max-width:760px)').matches || !atras.classList.contains('show')) { chipsEl.style.right = ''; return; }
+      var ra = atras.getBoundingClientRect(), rw = wrap.getBoundingClientRect();
+      chipsEl.style.right = ra.width ? Math.round(rw.right - ra.left + 8) + 'px' : '';
+    }
+    if (atras && window.MutationObserver) { new MutationObserver(chipsTope).observe(atras, { attributes: true, attributeFilter: ['class'] }); }
+    window.addEventListener('resize', chipsTope, { passive: true });
+    chipsTope();
     if (!document.querySelector('.zonas-widget .hero-overlay')) { document.documentElement.classList.add('tm3d-sin-titulo'); }
     chipsEl.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) { return; }
