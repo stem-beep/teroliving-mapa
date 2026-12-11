@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.6.0';
+  var VERSION = '1.6.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -108,7 +108,8 @@
     if (phone()) { return kind === 'zona' ? { top: Math.round(h * 0.14), bottom: Math.round(h * 0.32), left: 72, right: 72 } : { top: Math.round(h * 0.12), bottom: Math.round(h * 0.30), left: 16, right: 165 }; }
     var side = document.querySelector('.zonas-widget .zw-side-panel');
     var left = side ? Math.min(w * 0.5, side.getBoundingClientRect().right - wrap.getBoundingClientRect().left + 30) : 40;
-    return { top: 110, bottom: 40, left: Math.max(40, left), right: 110 };
+    /* Arriba queda el título del mapa; a la derecha, las etiquetas de zona y los botones flotantes de Instagram y WhatsApp */
+    return kind === 'zona' ? { top: 110, bottom: 60, left: Math.max(40, left) + 40, right: 150 } : { top: 170, bottom: 60, left: Math.max(40, left) + 20, right: 210 };
   }
 
   var css = [
@@ -314,7 +315,7 @@
     Object.keys(zoneMarkers).forEach(function (id) { if (!zoneMarkers[id].soon) { b.extend(zoneMarkers[id].ll); k++; } });
     if (!k) { return { center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing }; }
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
-    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.3 : 12.1, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
+    return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.3 : 11.3, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
   }
   /* La vista inicial se calcula una vez (con el panel como está al cargar) y «Regresar» vuelve exactamente a ella */
   var homeView = null;
@@ -503,19 +504,19 @@
           'line-opacity': ['match', ['get', 'c'], ['motorway', 'trunk'], 0.85, 0.9],
           'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'c'], ['motorway', 'trunk'], 1.8, 0.4], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 12, ['primary', 'secondary'], 8, 4]]
         } });
-        map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 11.5, paint: {
+        map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 10, paint: {
           'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 0, C.b0, 160, C.b1],
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
           'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true
         } });
-        map.addLayer({ id: 'icon', type: 'fill-extrusion', source: 'icon', minzoom: 11.5, paint: {
+        map.addLayer({ id: 'icon', type: 'fill-extrusion', source: 'icon', minzoom: 10, paint: {
           'fill-extrusion-color': C.b1,
           'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'b']],
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
           'fill-extrusion-opacity': 0.97, 'fill-extrusion-vertical-gradient': false
         } });
         /* Torres de proyectos TERO: mismo material que la ciudad, un poco más claras; la zona elegida se tiñe de verde */
-        map.addLayer({ id: 'proj', type: 'fill-extrusion', source: 'proj', minzoom: 11.5, paint: {
+        map.addLayer({ id: 'proj', type: 'fill-extrusion', source: 'proj', minzoom: 10, paint: {
           'fill-extrusion-color': ['case', ['==', ['get', 'z'], '__ninguna__'], '#5E9E70', '#9C9698'],
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, ['get', 'h']],
           'fill-extrusion-opacity': 0.97, 'fill-extrusion-vertical-gradient': true
