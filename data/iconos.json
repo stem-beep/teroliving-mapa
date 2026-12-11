@@ -1,20 +1,23 @@
 {
- "_nota": "Edificios emblemáticos con forma propia (11 dic 2026). Altura y pisos: fuente indicada (VERIFICADO). Ubicación y huella: Overture Maps. La forma en 3D es una aproximación (ESTIMADO): F&F gira su planta cuadrada 360° en total, repartidos entre sus pisos; JW Marriott es un podio de 13 pisos con una torre en forma de vela que se angosta hacia arriba. Medidas en metros respecto al centro.",
+ "_nota": "Edificios emblemáticos (actualizado 11 dic 2026). Alturas y pisos: CTBUH Skyscraper Center (VERIFICADO), salvo donde se indica. Ubicación y huella: Overture Maps. La forma en 3D es una aproximación (ESTIMADO) hecha a partir de fotos públicas; medidas en metros respecto al centro.",
  "iconos": [
   {
    "id": "ff-tower",
    "nombre": "F&F Tower (El Tornillo)",
    "tipo": "giro",
    "centro": [
-    -79.5184,
-    8.98286
+    -79.518399,
+    8.982863
    ],
-   "lado": 44,
+   "lado": 42,
    "angulo0": 60,
-   "giro": 360,
-   "alto": 243,
-   "pisos": 52,
-   "fuente": "Altura 242,9 m y 52 pisos: Wikipedia (F&F Tower). Giro total de 360°: orangesmile.com"
+   "pisos": 44,
+   "giro": 396,
+   "cuerpo": 180,
+   "alto": 232.7,
+   "punta": 0.15,
+   "antena": 236.4,
+   "fuente": "CTBUH: 232,7 m a la cima arquitectónica, 236,4 m a la punta, 53 pisos, último piso ocupado a 175,9 m, cada piso girado 9°. Wikipedia daba 243 m (se corrige a CTBUH). Corona afilada y antena: ESTIMADO."
   },
   {
    "id": "jw-marriott",
@@ -36,7 +39,94 @@
     "fondo1": 10,
     "angulo": 0
    },
-   "fuente": "Altura 284,4 m, 70 pisos, base de 13 pisos y torre parecida al Burj Al Arab: Wikipedia (JW Marriott Panama)"
+   "fuente": "CTBUH y Wikipedia: 284 m, 70 pisos. Base de 13 pisos y vela: Wikipedia; forma ESTIMADO."
+  },
+  {
+   "id": "the-point",
+   "nombre": "The Point (Punta Paitilla)",
+   "tipo": "giro",
+   "forma": "elipse",
+   "centro": [
+    -79.517841,
+    8.971143
+   ],
+   "largo": 50,
+   "fondo": 32,
+   "angulo0": -70,
+   "pisos": 67,
+   "giro": 45,
+   "alto": 266,
+   "fuente": "CTBUH: 266 m, 67 pisos. Planta ovalada con balcones curvos que rotan: ESTIMADO a partir de fotos (Wikipedia)."
+  },
+  {
+   "id": "bicsa",
+   "nombre": "BICSA Financial Center (antes Star Bay Tower)",
+   "tipo": "escalonado",
+   "centro": [
+    -79.52251,
+    8.976343
+   ],
+   "largo": 58,
+   "fondo": 42,
+   "angulo0": -81,
+   "podio": 24,
+   "tramos": [
+    [
+     205,
+     1
+    ],
+    [
+     235,
+     0.82
+    ],
+    [
+     255,
+     0.62
+    ],
+    [
+     267,
+     0.42
+    ]
+   ],
+   "fuente": "CTBUH: 267 m, 66 pisos. Escalones de la corona y podio: ESTIMADO a partir de fotos (Wikipedia)."
+  }
+ ],
+ "alturas": [
+  {
+   "nombre": "Torre Vitri",
+   "centro": [
+    -79.463736,
+    9.010784
+   ],
+   "alto": 260,
+   "fuente": "CTBUH 260 m (Overture decía 280,7)"
+  },
+  {
+   "nombre": "Ocean Two",
+   "centro": [
+    -79.46425,
+    9.010693
+   ],
+   "alto": 257,
+   "fuente": "CTBUH 257 m (Overture decía 246)"
+  },
+  {
+   "nombre": "YooPanama",
+   "centro": [
+    -79.523505,
+    8.976473
+   ],
+   "alto": 246.8,
+   "fuente": "CTBUH 246,8 m"
+  },
+  {
+   "nombre": "Evolution Tower",
+   "centro": [
+    -79.52492,
+    8.979822
+   ],
+   "alto": 217.9,
+   "fuente": "CTBUH 217,9 m, 54 pisos (Overture no traía altura)"
   }
  ]
 }

@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.6.1';
+  var VERSION = '1.7.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -201,22 +201,47 @@
     function ll(c, x, y) { return [c[0] + x / kx, c[1] + y / ky]; }
     function rot(x, y, a) { var r = a * Math.PI / 180; return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]; }
     function slice(id, ring, b, t) { ring.push(ring[0]); out.push({ type: 'Feature', properties: { b: Math.round(b * 10) / 10, h: Math.round(t * 10) / 10, id: id }, geometry: { type: 'Polygon', coordinates: [ring] } }); }
+    /* Planta de un piso: rectángulo o elipse de largo × fondo (m), girada «a» grados, escalada «e» */
+    function planta(ic, a, e) {
+      var L = (ic.largo || ic.lado) * e / 2, D = (ic.fondo || ic.lado) * e / 2, ring = [], k;
+      if (ic.forma === 'elipse') {
+        for (k = 0; k < 20; k++) { var th = 2 * Math.PI * k / 20, p = rot(L * Math.cos(th), D * Math.sin(th), a); ring.push(ll(ic.centro, p[0], p[1])); }
+      } else {
+        [[-L, -D], [L, -D], [L, D], [-L, D]].forEach(function (q) { var r2 = rot(q[0], q[1], a); ring.push(ll(ic.centro, r2[0], r2[1])); });
+      }
+      return ring;
+    }
+    /* Alturas corregidas de la fuente oficial (CTBUH) sobre la huella de Overture que contiene el punto */
+    (data.alturas || []).forEach(function (c) {
+      for (var i = 0; i < bld.features.length; i++) { if (inRing(c.centro, bld.features[i].geometry.coordinates[0]) && bld.features[i].properties.h > 40) { bld.features[i].properties.h = c.alto; break; } }
+    });
     (data.iconos || []).forEach(function (ic) {
-      for (var i = bld.features.length - 1; i >= 0; i--) { if (inRing(ic.centro, bld.features[i].geometry.coordinates[0]) && bld.features[i].properties.h > 60) { if (ic.tipo === 'vela') { bld.features[i].properties.h = ic.podio; } else { bld.features.splice(i, 1); } } }
-      if (ic.tipo === 'giro') {
-        var n = ic.pisos, hh = ic.alto / n, half = ic.lado / 2;
-        for (var k = 0; k < n; k++) {
-          var a = ic.angulo0 + ic.giro * k / n, ring = [];
-          [[-half, -half], [half, -half], [half, half], [-half, half]].forEach(function (q) { var r2 = rot(q[0], q[1], a); ring.push(ll(ic.centro, r2[0], r2[1])); });
-          slice(ic.id, ring, k * hh, (k + 1) * hh);
+      for (var i = bld.features.length - 1; i >= 0; i--) {
+        if (inRing(ic.centro, bld.features[i].geometry.coordinates[0]) && bld.features[i].properties.h > 40) {
+          if (ic.podio) { bld.features[i].properties.h = ic.podio; } else { bld.features.splice(i, 1); }
         }
+      }
+      var base = ic.tipo === 'vela' ? 0 : (ic.podio || 0);
+      if (ic.tipo === 'giro') {
+        /* Cuerpo que gira piso a piso; arriba, una corona que se afila hasta la punta y una antena */
+        var top = ic.cuerpo || ic.alto, n = ic.pisos, hh = (top - base) / n, giroPiso = ic.giro / n;
+        for (var k = 0; k < n; k++) { slice(ic.id, planta(ic, ic.angulo0 + giroPiso * k, 1), base + k * hh, base + (k + 1) * hh); }
+        if (ic.cuerpo && ic.alto > ic.cuerpo) {
+          var m = 14, ch = (ic.alto - ic.cuerpo) / m;
+          for (var c = 0; c < m; c++) { var f = c / m; slice(ic.id, planta(ic, ic.angulo0 + ic.giro + giroPiso * (c + 1), 1 - f * (1 - (ic.punta || 0.15))), ic.cuerpo + c * ch, ic.cuerpo + (c + 1) * ch); }
+        }
+        if (ic.antena && ic.antena > ic.alto) { slice(ic.id, planta({ centro: ic.centro, lado: 1.6 }, 0, 1), ic.alto, ic.antena); }
+      } else if (ic.tipo === 'escalonado') {
+        /* Torre en escalones: cada tramo [hasta qué altura, escala de la planta] */
+        var b0 = base;
+        ic.tramos.forEach(function (t) { slice(ic.id, planta(ic, ic.angulo0 || 0, t[1]), b0, t[0]); b0 = t[0]; });
       } else if (ic.tipo === 'vela') {
         var v = ic.vela, steps = 24, span = ic.alto - ic.podio;
         for (var k2 = 0; k2 < steps; k2++) {
-          var f = k2 / steps, L = v.largo0 + (v.largo1 - v.largo0) * f, D = v.fondo0 + (v.fondo1 - v.fondo0) * f, ring2 = [];
+          var f2 = k2 / steps, L2 = v.largo0 + (v.largo1 - v.largo0) * f2, D2 = v.fondo0 + (v.fondo1 - v.fondo0) * f2, ring2 = [];
           /* media elipse: lado recto al este, curva hacia el oeste */
-          for (var j = 0; j <= 12; j++) { var th = Math.PI / 2 + Math.PI * j / 12; var r3 = rot(D * Math.cos(th) + v.dx, (L / 2) * Math.sin(th) + v.dy, v.angulo); ring2.push(ll(ic.centro, r3[0], r3[1])); }
-          slice(ic.id, ring2, ic.podio + span * f, ic.podio + span * (k2 + 1) / steps);
+          for (var j = 0; j <= 12; j++) { var th2 = Math.PI / 2 + Math.PI * j / 12; var r3 = rot(D2 * Math.cos(th2) + v.dx, (L2 / 2) * Math.sin(th2) + v.dy, v.angulo); ring2.push(ll(ic.centro, r3[0], r3[1])); }
+          slice(ic.id, ring2, ic.podio + span * f2, ic.podio + span * (k2 + 1) / steps);
         }
       }
     });
@@ -472,7 +497,7 @@
       getJson('data/land.geojson').then(tick), getJson('data/water.geojson').then(tick), getJson('data/roads.geojson').then(tick), getJson('data/bld.json').then(tick),
       getJson('data/iconos.json').catch(function () { return { iconos: [] }; })
     ]).then(function (r) {
-      data = { zonas: r[1], proyectos: r[2], iconos: (r[7] && r[7].iconos) || [] };
+      data = { zonas: r[1], proyectos: r[2], iconos: (r[7] && r[7].iconos) || [], alturas: (r[7] && r[7].alturas) || [] };
       var land = r[3], water = r[4], roads = r[5], bld = decode(r[6]);
       map = new maplibregl.Map({
         container: wrap,
