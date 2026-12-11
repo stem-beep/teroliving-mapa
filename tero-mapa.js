@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.8.0';
+  var VERSION = '1.8.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -140,6 +140,7 @@
     '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) b{display:none;}',
     '.tm3d-zm.mini:not(:hover):not(:focus-visible):not(.on) span.t{padding:6px 9px 6px 8px;gap:6px;}',
     '.tm3d-zm.oculto{opacity:0;pointer-events:none;}',
+    '.tm3d-zm.izq span.t{flex-direction:row-reverse;padding:8px 10px 8px 12px;}',
     '#teroMapa3d.cerca .tm3d-zm:not(.on){visibility:hidden;}',
     '.tm3d-pm{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;visibility:hidden;}',
     '.tm3d-pm.on{visibility:visible;}',
@@ -295,11 +296,17 @@
     Object.keys(zoneMarkers).map(function (id) { return { id: id, z: zoneMarkers[id] }; })
       .sort(function (a, b) { return (b.id === sel) - (a.id === sel) || (a.z.soon - b.z.soon) || (zoneCount(b.id) - zoneCount(a.id)); })
       .forEach(function (o) {
-        var el = o.z.el; el.classList.remove('mini', 'oculto');
-        var r = el.querySelector('span.t').getBoundingClientRect();
-        if (!r.width || !overlaps(r, boxes, 4)) { if (r.width) { boxes.push(r); } return; }
+        var el = o.z.el, t = el.querySelector('span.t'); el.classList.remove('mini', 'oculto', 'izq'); t.style.transform = '';
+        var r = t.getBoundingClientRect();
+        if (!r.width) { return; }
+        if (!overlaps(r, boxes, 4)) { boxes.push(r); return; }
         if (o.z.soon) { el.classList.add('oculto'); return; }
-        el.classList.add('mini'); boxes.push(el.querySelector('span.t').getBoundingClientRect());
+        /* Segundo intento: el nombre a la izquierda del punto (el punto no se mueve) */
+        el.classList.add('izq'); t.style.transform = 'translateX(' + (30 - t.offsetWidth) + 'px)';
+        r = t.getBoundingClientRect();
+        if (!overlaps(r, boxes, 4)) { boxes.push(r); return; }
+        el.classList.remove('izq'); t.style.transform = '';
+        el.classList.add('mini'); boxes.push(t.getBoundingClientRect());
       });
     projMarkers.forEach(function (p) {
       p.el.classList.remove('chico');
