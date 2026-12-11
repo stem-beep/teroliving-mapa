@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.24.0';
+  var VERSION = '1.24.1';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -414,10 +414,11 @@
     { t: 'Canal de Panamá', ll: [-79.5900, 8.9980] },
     { t: 'Aeropuerto de Tocumen', ll: [-79.3835, 9.0714] }
   ];
+  var hitoEls = [];
   function hitos() {
     if (!document.documentElement.classList.contains('tm3d-air')) { return; }
     HITOS.forEach(function (h) {
-      var el = document.createElement('div'); el.className = 'tm3d-hito'; el.textContent = h.t; el.setAttribute('aria-hidden', 'true');
+      var el = document.createElement('div'); el.className = 'tm3d-hito'; el.textContent = h.t; el.setAttribute('aria-hidden', 'true'); hitoEls.push(el);
       new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(h.ll).addTo(map);
     });
   }
@@ -571,9 +572,10 @@
         /* Nombres como texto del mapa: tercer intento, el nombre centrado arriba o abajo del punto */
         if (nb && document.documentElement.classList.contains('tm3d-air')) {
           var di = el.querySelector('i').getBoundingClientRect(), br = nb.getBoundingClientRect();
-          var dx = (di.left + di.width / 2) - (br.left + br.width / 2);
-          var ok = [-15, 15].some(function (dy) {
-            nb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          var cx = (di.left + di.width / 2) - (br.left + br.width / 2), sx = di.left - br.left, ex = di.right - br.right;
+          var ops = [[cx, -15], [cx, 15], [sx, -15], [sx, 15], [ex, -15], [ex, 15]];
+          var ok = ops.some(function (op) {
+            nb.style.transform = 'translate(' + op[0] + 'px,' + op[1] + 'px)';
             var rb = nb.getBoundingClientRect();
             if (bad(rb)) { return false; }
             boxes.push(rb, di); el.classList.add('vert'); return true;
@@ -583,6 +585,8 @@
         }
         el.classList.add('mini'); boxes.push(t.getBoundingClientRect());
       });
+    /* Lugares conocidos: se esconden si se salen del mapa o tapan un nombre de zona */
+    hitoEls.forEach(function (h) { h.style.visibility = ''; var r = h.getBoundingClientRect(); if (!r.width) { return; } if (bad(r)) { h.style.visibility = 'hidden'; } else { boxes.push(r); } });
     projMarkers.forEach(function (p) {
       p.el.classList.remove('chico');
       if (!p.el.classList.contains('on')) { return; }
