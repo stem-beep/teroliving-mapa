@@ -120,8 +120,6 @@
         e.stopPropagation();
         try { if (typeof window.zwZoneDotClick === 'function') { window.zwZoneDotClick(z.id); } else { window.zwSelectZone(z.id); } } catch (err) { log(err.message); }
       });
-      el.addEventListener('mouseenter', function () { try { window.zwHighlightZoneDot && window.zwHighlightZoneDot(z.id, true); } catch (e) {} });
-      el.addEventListener('mouseleave', function () { try { window.zwHighlightZoneDot && window.zwHighlightZoneDot(z.id, false); } catch (e) {} });
       zoneMarkers[z.id] = { el: el, ll: ll, m: new maplibregl.Marker({ element: el, anchor: 'left' }).setLngLat(ll).addTo(map) };
     });
   }
@@ -156,9 +154,9 @@
       var cam = map.cameraForBounds(b, { padding: pad(), maxZoom: 16, bearing: map.getBearing() - 20 });
       o = { center: cam.center, zoom: Math.min(cam.zoom, 16) - 0.3 };
     } else {
-      o = { center: zm.ll, zoom: phone() ? 14.6 : 15.1 };
+      o = { center: zm.ll, zoom: phone() ? 13.9 : 14.4 };
     }
-    o.pitch = 62; o.bearing = map.getBearing() - 20; o.padding = pad(); o.essential = true;
+    o.pitch = 58; o.bearing = map.getBearing() - 20; o.padding = pad(); o.essential = true;
     if (RM) { map.jumpTo(o); } else { o.duration = 2400; map.flyTo(o); }
   }
   function syncZone() {
