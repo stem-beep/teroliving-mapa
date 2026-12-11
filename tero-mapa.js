@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.18.5';
+  var VERSION = '1.18.6';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -1630,8 +1630,8 @@
     var ov = document.querySelector('.zonas-widget .hero-overlay'); if (!ov || ov.__tm3d) { return; }
     ov.__tm3d = true; ov.classList.add('tm3d-titulo');
     /* Opciones del título para que TJ elija (11 dic 2026: el actual se veía borroso). ?titulo=a sin título visible,
-       b el mismo texto nítido, c texto nuevo nítido. Sin parámetro queda el actual. El h1 se conserva siempre (Google). */
-    var tit = (location.search.match(/[?&]titulo=([abc])/) || [])[1];
+       b el mismo texto nítido, c texto nuevo nítido. TJ eligió b (11 dic 2026): es la predeterminada; ?titulo=x muestra el viejo. El h1 se conserva siempre (Google). */
+    var tit = (location.search.match(/[?&]titulo=([abcx])/) || [])[1] || 'b'; if (tit === 'x') { tit = null; }
     if (tit) {
       document.documentElement.classList.add('tm3d-tit', 'tm3d-tit-' + tit);
       if (tit === 'c') {
