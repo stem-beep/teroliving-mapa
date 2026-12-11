@@ -30,7 +30,7 @@
   if (window.__teroMapa3D) { return; }
   window.__teroMapa3D = true;
 
-  var VERSION = '1.4.6';
+  var VERSION = '1.5.0';
   var script = document.currentScript;
   var BASE = (script && script.src) ? script.src.replace(/[^\/]*$/, '') : 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@main/';
   var ML = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -270,9 +270,23 @@
     var cam = map.cameraForBounds(b, { padding: pad(), bearing: HOME.bearing, maxZoom: 14 }) || {};
     return { center: cam.center || HOME.center, zoom: Math.max(phone() ? 10.9 : 12.1, Math.min(13.4, (cam.zoom || HOME.zoom) - 0.2)), pitch: HOME.pitch, bearing: HOME.bearing };
   }
+  /* La vista inicial se calcula una vez (con el panel como está al cargar) y «Regresar» vuelve exactamente a ella */
+  var homeView = null;
+  function home() { if (!homeView) { homeView = homeCam(); } return { center: homeView.center, zoom: homeView.zoom, pitch: homeView.pitch, bearing: homeView.bearing }; }
   function goHome(instant) {
-    var o = homeCam(); o.essential = true;
-    if (instant || RM) { map.jumpTo(o); } else { o.duration = 2200; map.flyTo(o); }
+    var o = home(); o.essential = true; o.padding = 0;
+    if (instant || RM) { map.jumpTo(o); } else { o.duration = 1600; o.easing = function (t) { return 1 - Math.pow(1 - t, 3); }; map.easeTo(o); }
+  }
+  /* Límites para recorrer: el área de las zonas y proyectos que existen (sale de los datos), con margen de unos 3 km.
+     Al sumar zonas o proyectos, el área crece sola. Zoom mínimo: un poco más lejos que la vista inicial. */
+  function limits() {
+    var b = new maplibregl.LngLatBounds(), k = 0;
+    Object.keys(zoneMarkers).forEach(function (id) { b.extend(zoneMarkers[id].ll); k++; });
+    projMarkers.forEach(function (p) { b.extend(p.ll); k++; });
+    if (!k) { return; }
+    var sw = b.getSouthWest(), ne = b.getNorthEast(), m = 0.03;
+    try { map.setMaxBounds([[sw.lng - m, sw.lat - m], [ne.lng + m, ne.lat + m]]); } catch (e) {}
+    map.setMinZoom(Math.max(10.5, home().zoom - 0.6));
   }
   function goZone(id) {
     var zm = zoneMarkers[id]; if (!zm) { return; }
@@ -411,7 +425,7 @@
       map = new maplibregl.Map({
         container: wrap,
         style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': C.sea } }] },
-        center: [-79.505, 8.985], zoom: 11.3, pitch: 0, bearing: 0, maxPitch: 75, minZoom: 10.5, maxZoom: 18,
+        center: [-79.505, 8.985], zoom: 11.3, pitch: 0, bearing: 0, maxPitch: 65, minZoom: 10.5, maxZoom: 17.5,
         maxBounds: [[-79.9, 8.8], [-79.2, 9.25]],
         attributionControl: false, cooperativeGestures: true, dragRotate: true, pitchWithRotate: true,
         locale: {
@@ -474,13 +488,15 @@
           veilState('ok');
           unwait();
           lastZone = currentZone();
+          homeView = homeCam();
           if (lastZone) { lastZone = undefined; syncZone(); } else {
-            var hc = homeCam(); hc.essential = true; if (RM) { map.jumpTo(hc); } else { hc.duration = 4200; map.flyTo(hc); }
+            var hc = home(); hc.essential = true; if (RM) { map.jumpTo(hc); } else { hc.duration = 4200; map.flyTo(hc); }
           }
+          map.once('moveend', limits);
           log('listo');
         });
       });
-      if (!window.__tm3dResize) { window.__tm3dResize = true; window.addEventListener('resize', function () { if (map) { map.resize(); } }); }
+      if (!window.__tm3dResize) { window.__tm3dResize = true; window.addEventListener('resize', function () { if (map) { map.resize(); if (ready && !currentZone()) { homeView = null; } } }); }
     }).catch(fail);
   }
 
