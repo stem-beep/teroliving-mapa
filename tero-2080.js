@@ -155,6 +155,9 @@ function ciudad3d(map, feats, land, opts) {
     const O = maplibregl.MercatorCoordinate.fromLngLat(CIUDAD3D.origen, 0), M = O.meterInMercatorCoordinateUnits();
     const kx = 111320 * Math.cos(CIUDAD3D.origen[1] * Math.PI / 180), ky = 110570;
     const loc = p => [(p[0] - CIUDAD3D.origen[0]) * kx, (p[1] - CIUDAD3D.origen[1]) * ky];
+    /* Puente con el mapa para encender pisos de las torres con forma propia (las dibuja three.js, no MapLibre) */
+    const uFoco = { value: new THREE.Vector4(0, 0, 0, -1) }, uSel = { value: new THREE.Vector2(-1, -1) };
+    window.__pisos3d = { foco: (ll, r, z) => { const q = loc(ll); uFoco.value.set(q[0], q[1], r, z); map.triggerRepaint(); }, sel: (b, t) => { uSel.value.set(b, t); map.triggerRepaint(); }, off: () => { uFoco.value.set(0, 0, 0, -1); uSel.value.set(-1, -1); map.triggerRepaint(); } };
     /* Generador pseudoaleatorio fijo: cada edificio sale siempre igual */
     const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
@@ -323,11 +326,11 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
     /* Losas y barandas de la ciudad */
     const geoL = new THREE.BufferGeometry(); geoL.setAttribute('position', new THREE.Float32BufferAttribute(LS, 3)); geoL.setAttribute('normal', new THREE.Float32BufferAttribute(LN, 3)); geoL.setAttribute('lc', new THREE.Float32BufferAttribute(LC, 4));
     const matL = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide });
-    matL.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lc; varying vec4 vLc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLc = vec4(pow(lc.rgb, vec3(2.2)), lc.a);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec4 vLc;')
+    matL.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.uniforms.uFoco = uFoco; sh.uniforms.uSel = uSel;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lc; varying vec4 vLc; varying vec3 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLc = vec4(pow(lc.rgb, vec3(2.2)), lc.a); vPl = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; uniform vec4 uFoco; uniform vec2 uSel; varying vec4 vLc; varying vec3 vPl;')
         .replace('#include <map_fragment>', 'diffuseColor.rgb = vLc.rgb * mix(1., 0.55, uNoche);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.86, 0.66) * 1.8 + cant * vec3(0.16, 0.17, 0.2));'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.86, 0.66) * 1.8 + cant * vec3(0.16, 0.17, 0.2));\nfloat fo = step(length(vPl.xy - uFoco.xy), uFoco.z); float sl = fo * step(uSel.x - 0.6, vPl.z) * step(vPl.z, uSel.y + 0.6); totalEmissiveRadiance += fo * step(vPl.z, uFoco.w) * cant * vec3(1.0, 0.55, 0.2) * 0.35 + sl * vec3(1.0, 0.72, 0.22) * 1.2;'); };
     const losasC = new THREE.Mesh(geoL, matL); losasC.castShadow = true; losasC.receiveShadow = true;
     const geoG = new THREE.BufferGeometry(); geoG.setAttribute('position', new THREE.Float32BufferAttribute(GS, 3)); geoG.setAttribute('normal', new THREE.Float32BufferAttribute(GN, 3));
     const matG = new THREE.MeshStandardMaterial({ color: 0x8CB3DA, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
@@ -381,9 +384,9 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
           if (k === 'b' || k === 'c') [tt[0], tt[2], tt[1]].forEach(j => { g.P.push(pts[j].x, pts[j].y, b); g.N.push(0, 0, -1); g.U.push(0, -1); g.T.push(1, 0, 0); }); }); };
       opts.modelo.forEach(f => { const c = f.geometry.coordinates, k = f.properties.k; if (k === 'c') { pieza(c[0], f.properties.b, f.properties.h, 'c'); return; } pieza(c[0], f.properties.b, f.properties.h, k); });
       const vid = opts.vidMat;
-      vid.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.uniforms.uCam = uCam;
+      vid.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.uniforms.uCam = uCam; sh.uniforms.uFoco = uFoco; sh.uniforms.uSel = uSel;
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 du; attribute vec3 tg; attribute vec3 vt; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDu = du; vVt = vt; vPosL = position; vNl = normal; vTg = tg;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } vec3 dEm = vec3(0.);' + CUARTO)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; uniform vec4 uFoco; uniform vec2 uSel; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } vec3 dEm = vec3(0.);' + CUARTO)
           .replace('#include <map_fragment>', `vec2 id = floor(vDu), f = fract(vDu); float cuarto = floor(id.x / 3.);
             float tope = step(0.5, vNormal.z * vNormal.z);
             float mullon = 1. - step(0.045, f.x) * step(f.x, 0.955);
@@ -401,7 +404,13 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             col = mix(col, mix(vec3(0.80, 0.80, 0.78), vec3(0.06, 0.06, 0.07), uNoche), mullon);
             if (tope > 0.5) col = mix(vec3(0.86, 0.84, 0.80), vec3(0.08, 0.08, 0.09), uNoche);
             diffuseColor.rgb = col;
-            dEm = (1. - mullon) * (1. - tope) * interior * mix(0.8, 1.0, uNoche);`)
+            dEm = (1. - mullon) * (1. - tope) * interior * mix(0.8, 1.0, uNoche);
+            /* Pisos que se encienden (al tocar la torre) y piso elegido: luz cálida en el vidrio de ESA torre */
+            float fo = step(length(vPosL.xy - uFoco.xy), uFoco.z), lit = fo * step(vPosL.z, uFoco.w), sel = fo * step(uSel.x, vPosL.z) * step(vPosL.z, uSel.y);
+            /* Ámbar (no blanco): de día una luz blanca se perdía con el sol; el ámbar se lee como «piso encendido» */
+            float vd = (1. - tope) * (1. - mullon);
+            if (lit > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.55, 0.20), 0.8 * vd); dEm += vd * vec3(1.0, 0.52, 0.16) * mix(0.45, 1.3, uNoche); }
+            if (sel > 0.5) { diffuseColor.rgb = vec3(1.0, 0.78, 0.30); dEm += (1. - tope) * vec3(1.0, 0.72, 0.22) * 1.6; }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.08, 0.85, max(mullon, tope));')
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += dEm;'); };
       /* Losas de balcón: crema de día; de noche la cara de abajo y el canto reciben la luz cálida de los departamentos */
@@ -1074,33 +1083,36 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     function pisos(p) {
       quitaPisos(); const f = towers.find(t => t.properties.id === p.id); if (!f) return;
       const r = f.geometry.coordinates[0], n0 = r.length - 1; let cx = 0, cy = 0; for (let k = 0; k < n0; k++) { cx += r[k][0]; cy += r[k][1]; } cx /= n0; cy /= n0;
-      const anillo = r.map(q => [cx + (q[0] - cx) * 1.03, cy + (q[1] - cy) * 1.03]);
+      /* Torres con forma propia (three.js): las franjas de luz van como ANILLOS por fuera de su volumen real; antes quedaban dentro del modelo y no se veían */
+      const E3 = ESTILOS_TERO[p.id], ext = E3 ? Math.max(...E3.vol.map(v => Math.hypot(v.dx || 0, v.dy || 0) + Math.hypot(v.w, v.d) * 0.42)) + 3 : MODELOS[p.id] ? 30 : 0;
+      const circ = (R) => { const out = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * 2 * Math.PI; out.push([cx + R * Math.cos(a) * kx, cy + R * Math.sin(a) * ky]); } return out; };
+      const anillo = r.map(q => [cx + (q[0] - cx) * 1.03, cy + (q[1] - cy) * 1.03]), geoA = ext ? [circ(ext), circ(ext - 1.4).reverse()] : [anillo];
       const n = Math.max(4, Math.min(95, Math.round(p.u.pisos || p.h / 3.5))), fh = p.h / n, fs = [];
-      for (let i = 1; i < n; i++) fs.push({ type: 'Feature', properties: { i, b: i * fh - fh * 0.16, h: i * fh + fh * 0.16 }, geometry: { type: 'Polygon', coordinates: [anillo] } });
+      for (let i = 1; i < n; i++) fs.push({ type: 'Feature', properties: { i, b: i * fh - fh * 0.16, h: i * fh + fh * 0.16 }, geometry: { type: 'Polygon', coordinates: geoA } });
       map.addSource('pisos', { type: 'geojson', data: { type: 'FeatureCollection', features: fs } });
       /* Pisos tocables (TJ, 12 dic 2026, video de referencia): un bloque invisible por piso para tocarlo o pasar el cursor; el elegido se ilumina */
       /* Los bloques para tocar quedan apenas dentro de la torre (no tapan las franjas de luz); el piso elegido se dibuja un poco más grande para que brille por fuera */
       const aro = k => r.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]), hs = [], hl = [];
-      for (let i = 1; i <= n; i++) { hs.push({ type: 'Feature', properties: { i, b: (i - 1) * fh, h: i * fh }, geometry: { type: 'Polygon', coordinates: [aro(0.985)] } }); hl.push({ type: 'Feature', properties: { i, b: (i - 1.6) * fh, h: (i + 0.6) * fh }, geometry: { type: 'Polygon', coordinates: [aro(1.12)] } }); }
+      for (let i = 1; i <= n; i++) { hs.push({ type: 'Feature', properties: { i, b: (i - 1) * fh, h: i * fh }, geometry: { type: 'Polygon', coordinates: [aro(0.985)] } }); hl.push({ type: 'Feature', properties: { i, b: (i - 1.6) * fh, h: (i + 0.6) * fh }, geometry: { type: 'Polygon', coordinates: ext ? [circ(ext + 1), circ(ext - 1).reverse()] : [aro(1.12)] } }); }
       map.addSource('pisosT', { type: 'geojson', data: { type: 'FeatureCollection', features: hs } }); map.addSource('pisoL', { type: 'geojson', data: { type: 'FeatureCollection', features: hl } });
       const antes = map.getLayer('bld') && tSig ? 'bld' : undefined;
       map.addLayer({ id: 'pisosT', type: 'fill-extrusion', source: 'pisosT', paint: { 'fill-extrusion-color': '#ffffff', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.01 } }, antes);
-      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : '#1F4D33', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, antes);
-      pisoN = n; pisoP = p;
+      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : ext ? '#E9A23B' : '#1F4D33', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, antes);
+      pisoN = n; pisoP = p; const p3 = window.__pisos3d && (MODELOS[p.id] || ESTILOS_TERO[p.id]) ? window.__pisos3d : null; if (p3) p3.foco(p.u.ll, 75, RM ? p.h * 2 : -1); pisoFh = fh;
       clearTimeout(tPA); tPA = setTimeout(() => { if (fx.classList.contains('on') && pisoK < 0) $('#pisoA').classList.add('on'); }, 3200);
       if (RM) return;
-      map.addLayer({ id: 'pisos', type: 'fill-extrusion', source: 'pisos', filter: ['<', ['get', 'i'], 0], paint: { 'fill-extrusion-color': NOCHE ? '#FFE3A3' : '#F4FFF6', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92 } }, map.getLayer('bld') && tSig ? 'bld' : undefined);
+      map.addLayer({ id: 'pisos', type: 'fill-extrusion', source: 'pisos', filter: ['<', ['get', 'i'], 0], paint: { 'fill-extrusion-color': NOCHE ? '#FFE3A3' : ext ? '#F6C46A' : '#F4FFF6', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92 } }, map.getLayer('bld') && tSig ? 'bld' : undefined);
       const t0 = performance.now() + 900, dur = 1800;
-      const paso = ahora => { if (!map.getLayer('pisos')) return; const k = Math.max(0, Math.min(1, (ahora - t0) / dur)), e = 1 - Math.pow(1 - k, 2); map.setFilter('pisos', ['<', ['get', 'i'], Math.round(e * n) + (k > 0 ? 1 : 0)]); if (k < 1) tPisos = requestAnimationFrame(paso); };
+      const paso = ahora => { if (!map.getLayer('pisos')) return; const k = Math.max(0, Math.min(1, (ahora - t0) / dur)), e = 1 - Math.pow(1 - k, 2); map.setFilter('pisos', ['<', ['get', 'i'], Math.round(e * n) + (k > 0 ? 1 : 0)]); if (p3) p3.foco(p.u.ll, 75, k > 0 ? e * p.h * 1.1 : -1); if (k < 1) tPisos = requestAnimationFrame(paso); else if (ext) tPisosF = setTimeout(() => { if (map.getLayer('pisos')) map.setFilter('pisos', ['<', ['get', 'i'], 0]); }, 1400); /* torres con forma propia: los anillos suben y se apagan; queda el vidrio encendido para ver la torre real */ };
       tPisos = requestAnimationFrame(paso);
     }
-    function quitaPisos() { cancelAnimationFrame(tPisos); clearTimeout(tPA); $('#pisoA').classList.remove('on'); cierraPiso(); pisoP = null; try { ['pisoSel', 'pisosT', 'pisos'].forEach(l => { if (map.getLayer(l)) map.removeLayer(l); }); ['pisosT', 'pisoL', 'pisos'].forEach(s => { if (map.getSource(s)) map.removeSource(s); }); } catch (e) {} }
-    var pisoN = 0, pisoP = null, pisoK = -1, tPA = 0, pisoFijo = false;
+    function quitaPisos() { if (window.__pisos3d) window.__pisos3d.off(); cancelAnimationFrame(tPisos); clearTimeout(tPisosF); clearTimeout(tPA); $('#pisoA').classList.remove('on'); cierraPiso(); pisoP = null; try { ['pisoSel', 'pisosT', 'pisos'].forEach(l => { if (map.getLayer(l)) map.removeLayer(l); }); ['pisosT', 'pisoL', 'pisos'].forEach(s => { if (map.getSource(s)) map.removeSource(s); }); } catch (e) {} }
+    var tPisosF = 0, pisoFh = 3.5, pisoN = 0, pisoP = null, pisoK = -1, tPA = 0, pisoFijo = false;
     var tarjeta = $('#piso');
-    function cierraPiso() { pisoK = -1; pisoFijo = false; tarjeta.classList.remove('on'); if (map.getLayer('pisoSel')) map.setFilter('pisoSel', ['==', ['get', 'i'], -1]); }
+    function cierraPiso() { if (window.__pisos3d) window.__pisos3d.sel(-1, -1); pisoK = -1; pisoFijo = false; tarjeta.classList.remove('on'); if (map.getLayer('pisoSel')) map.setFilter('pisoSel', ['==', ['get', 'i'], -1]); }
     function muestraPiso(k, pt, fijo) {
       const p = pisoP; if (!p) return; $('#pisoA').classList.remove('on');
-      if (k !== pisoK) { pisoK = k; map.setFilter('pisoSel', ['==', ['get', 'i'], k]); vib(6);
+      if (k !== pisoK) { pisoK = k; map.setFilter('pisoSel', ['==', ['get', 'i'], k]); vib(6); if (window.__pisos3d && (MODELOS[p.id] || ESTILOS_TERO[p.id])) window.__pisos3d.sel((k - 1) * pisoFh, k * pisoFh);
         const lp = info(p), r2 = (a, b) => a && b && a !== b ? a + '–' + b : (a || b || ''), hab = String(lp.habitaciones || '').replace(/\s*rec.*$/i, ''), m2 = r2(lp.m2Min, lp.m2Max);
         tarjeta.querySelector('b').textContent = 'Piso ' + k; tarjeta.querySelector('.de').textContent = 'de ' + pisoN;
         tarjeta.querySelector('.ti').textContent = 'Toca una unidad para ver su plano'; pintaUnidades(p, k);
