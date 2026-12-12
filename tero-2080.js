@@ -96,13 +96,15 @@ function pintaTema() {
   map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], n ? '#222A24' : '#E5EADF', n ? '#242021' : '#F3F1EC']);
   map.setPaintProperty('roads', 'line-color', n ? '#3A3436' : '#FBFAF7');
   /* Ciudad 3D: de noche es «hora azul» como el render oficial de Dieci (suelo gris azulado, calles más oscuras, agua azul profundo) */
-  if (/[?&]ciudad=3d\b/.test(location.search) && n) {
-    map.setPaintProperty('bg', 'background-color', '#1C2A40'); map.setPaintProperty('water', 'fill-color', '#1C2A40');
-    map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], '#27352F', '#3A404A']);
-    map.setPaintProperty('roads', 'line-color', '#262A31');
+  /* TJ (12 dic 2026): el día no debe verse blanco sino como un día real, y la noche no negra sino una noche real.
+     Día: mar azul, concreto cálido, verde natural, asfalto. Noche: mar azul profundo, ciudad gris azulada, calles con tono de farol. */
+  if (/[?&]ciudad=3d\b/.test(location.search)) {
+    map.setPaintProperty('bg', 'background-color', n ? '#10223C' : '#3F82AE'); map.setPaintProperty('water', 'fill-color', n ? '#10223C' : '#3F82AE');
+    map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], n ? '#1F2D26' : '#86A872', n ? '#2C323C' : '#CBC6BC']);
+    map.setPaintProperty('roads', 'line-color', n ? '#4A3D2E' : '#6E7177');
   }
   cielo3d();
-  if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (/[?&]ciudad=3d\b/.test(location.search) ? '#4A505A' : '#2C2729') : '#E6E2DA');
+  if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (/[?&]ciudad=3d\b/.test(location.search) ? '#3E434C' : '#2C2729') : (/[?&]ciudad=3d\b/.test(location.search) ? '#DCD7CC' : '#E6E2DA'));
   map.setPaintProperty('bld', 'fill-extrusion-color', ['interpolate', ['linear'], ['get', 'h'], 9, n ? '#3A3537' : '#F1EFEA', 60, n ? '#45403F' : '#E7E4DE', 180, n ? '#524C4A' : '#DAD7D0']);
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: n ? '#C9D4E6' : '#FFF8EE', intensity: n ? 0.42 : 0.55 });
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
@@ -126,7 +128,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
    Rapidez: toda la ciudad de la zona va en 3 piezas (paredes, techos, árboles), una sola textura dibujada en el teléfono (sin descargas). */
 /* Cielo de la ciudad 3D: celeste de día, azul noche con horizonte más claro de noche (solo con ?ciudad=3d) */
 function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciudad=3d\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
-  try { m.setSky({ 'sky-color': n ? '#23427A' : '#BFD6EA', 'horizon-color': n ? '#7088B4' : '#F2F1EC', 'fog-color': n ? '#141B2E' : '#F3F1EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
+  try { m.setSky({ 'sky-color': n ? '#0F2350' : '#4F93D6', 'horizon-color': n ? '#4A6496' : '#D4E5F2', 'fog-color': n ? '#172440' : '#D9E4EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
 /* 0.38.0 (TJ, 12 dic 2026: «no es solo a las torres, es al mapa entero»): la caja cubre toda la ciudad */
 const CIUDAD3D = { caja: [-79.62, 8.88, -79.30, 9.12], origen: [-79.4595, 9.02] };
 function ciudad3d(map, feats, land, opts) {
@@ -191,7 +193,6 @@ function ciudad3d(map, feats, land, opts) {
             const L = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]); if (L < 0.3) continue; const nx = sg * (b1[1] - a1[1]) / L, ny = -sg * (b1[0] - a1[0]) / L;
             [[a1, z - 0.38], [b1, z - 0.38], [b1, z], [a1, z - 0.38], [b1, z], [a1, z]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(nx, ny, 0); LC.push(lc[0], lc[1], lc[2], led); });
             [[a0, z], [b0, z], [b1, z], [a0, z], [b1, z], [a1, z]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(0, 0, 1); LC.push(lc[0], lc[1], lc[2], 0); });
-            [[a0, z - 0.38], [b1, z - 0.38], [b0, z - 0.38], [a0, z - 0.38], [a1, z - 0.38], [b1, z - 0.38]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(0, 0, -1); LC.push(lc[0] * 0.8, lc[1] * 0.8, lc[2] * 0.8, led * 0.5); });
             if (balc) { const ag = Rg[k], bg = Rg[k2]; [[ag, z], [bg, z], [bg, z + 1.1], [ag, z], [bg, z + 1.1], [ag, z + 1.1]].forEach(v => { GS.push(v[0][0], v[0][1], v[1]); GN.push(nx, ny, 0); }); }
           }
         }
@@ -413,10 +414,15 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
     if (opts && opts.modeloVivo) { const G = opts.modeloVivo;
       const vid2 = dieci.length ? null : null;
       const ledM = new THREE.MeshBasicMaterial({ color: 0xFFF1DC, toneMapped: false });
-      const barM = new THREE.MeshStandardMaterial({ color: 0xBFD3E0, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide });
+      const barM = new THREE.MeshStandardMaterial({ color: 0x2F5C9C, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
       Object.keys(G).forEach(k => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G[k].P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G[k].N, 3));
         g.setAttribute('du', new THREE.Float32BufferAttribute(G[k].U, 2)); g.setAttribute('tg', new THREE.Float32BufferAttribute(G[k].T, 3));
         const m = new THREE.Mesh(g, k === 'e' ? ledM : k === 'g' ? barM : opts.vidMat); if (k !== 'g') m.castShadow = true; m.receiveShadow = k === 'n' || k === 'l'; dieci.push(m); escena.add(m); });
+      /* Arbustos de los balcones (posiciones del modelo de Blender): grupos de copas verdes, vivos, para que la textura horneada quede nítida */
+      const H3b = opts.horneado; if (H3b && H3b.j.plantas) { const off = loc(H3b.ll), pp = H3b.j.plantas, gm = new THREE.IcosahedronGeometry(0.6, 1), jm = new THREE.InstancedMesh(gm, new THREE.MeshStandardMaterial({ roughness: 0.85 }), pp.length * 3);
+        let k = 0; pp.forEach((q, i) => { for (let c = 0; c < 3; c++) { const s_ = 0.7 + rnd(i * 7 + c) * 0.8; ps.set(q[0] + off[0] + (rnd(i * 3 + c) - 0.5) * 1.4, q[1] + off[1] + (rnd(i * 5 + c) - 0.5) * 1.4, q[2] + 0.6 + s_ * 0.6);
+          sc.set(s_, s_, s_ * 1.15); qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd(i + c) * 6.28); m4.compose(ps, qz, sc); jm.setMatrixAt(k, m4); col.setHSL(0.27 + rnd(i * 11 + c) * 0.05, 0.45, 0.22 + rnd(i * 13 + c) * 0.12); jm.setColorAt(k, col); k++; } });
+        jm.castShadow = true; dieci.push(jm); escena.add(jm); }
       opts.ledM = ledM; }
     /* Jardineras en los balcones de Dieci (render oficial: plantas colgando en el borde de cada losa) */
     if (opts && opts.modelo && !opts.modeloVivo) { const pl = []; opts.modelo.filter(f => f.properties.k === 'b' && f.properties.h > 10).forEach((f, fi) => { const r = f.geometry.coordinates[0].map(loc);

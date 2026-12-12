@@ -292,7 +292,7 @@ else:
     import struct, numpy as np
     vl = bpy.context.view_layer
     for o in sc.objects: o.select_set(False)
-    ops = [sc.objects[n] for n in ('losas', 'lamas', 'plantas', 'macetas', 'macetas_j', 'led', 'parantes', 'plafon')]
+    ops = [sc.objects[n] for n in ('losas', 'lamas', 'macetas', 'macetas_j', 'led', 'parantes', 'plafon')]
     for o in ops: o.select_set(True)
     vl.objects.active = ops[0]; bpy.ops.object.join(); op = vl.objects.active; op.name = 'opaco'
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.002)
@@ -321,6 +321,7 @@ else:
         for i in range(PODIO, t['pisos']):
             z = i*FH; fase = (i % 2)*0.5 if t['onda'] else None
             salida['baranda'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, -0.18, fase)], 'b': round(z, 2), 'h': round(z + 1.12, 2)})
+    salida['plantas'] = [[round(x, 2), round(y, 2), round(z, 2)] for (x, y, z, ti) in plantas]   # el mapa dibuja los arbustos en vivo (hojas no caben en la textura)
     salida['lobby'] = {'r': [list(map(lambda v: round(v, 2), p)) for p in rr(PODR, -1.8)], 'b': 0, 'h': PODIO_ALTO*FH}
     for i in []: salida['baranda'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(PODR, -0.12)], 'b': round(i*FH, 2), 'h': round(i*FH + 1.05, 2)})
     q = np.round(pos * 50).astype(np.int16)  # 2 cm
