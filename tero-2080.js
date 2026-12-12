@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.50.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.51.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -1007,16 +1007,19 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de pantalla. Se calcula el zoom con el que la punta de la torre
          ocupa la altura pedida (perspectiva incluida) y se corre el centro hacia adelante para que la base quede abajo del espacio libre.
          Lo vertical no usa «offset» (MapLibre lo calcula con la cámara de partida) ni «padding» alto (deja de dibujar los edificios). */
-      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pitchL || 74,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
+      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pitchL || 76,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
       th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
-      const panel = pc && !libre ? (fx.getBoundingClientRect().width || Math.min(420, W * 0.32)) + 20 : 0;
+      const sut = !libre && fx.classList.contains('sutil');
+      const panel = pc && !libre && !sut ? (fx.getBoundingClientRect().width || Math.min(420, W * 0.32)) + 20 : 0;
       /* libre = sin ficha abierta (zoom que se endereza): la torre usa toda la pantalla entre el título y la barra de búsqueda */
-      const arriba = libre ? (pc ? 90 : 175) : pc ? 100 : 76, abajo = libre ? Hh - (pc ? 60 : 150) : pc ? Hh - 70 : Hh * 0.66 - 18;
-      const f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (pc ? 0.78 : 0.78);
+      /* sut: la torre domina la pantalla (de debajo de los botones de arriba hasta encima de la cápsula) */
+      const arriba = sut ? (pc ? 70 : 120) : libre ? (pc ? 90 : 175) : pc ? 100 : 76, abajo = sut ? Hh - (pc ? 150 : 165) : libre ? Hh - (pc ? 60 : 150) : pc ? Hh - 70 : Hh * 0.66 - 18;
+      const f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (sut ? 0.94 : 0.78);
       const g = -oy * f / (f * c + oy * s), T = A - oy;
       const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
       const lat = p.u.ll[1] * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
-      const z = Math.max(14.6, Math.min(17.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
+      /* Computador con ficha sutil: medido en pantalla, la torre quedaba en ~55 % del alto; +0,4 de zoom la deja dominando (~75 %) */
+      const z = Math.max(14.6, Math.min(17.9, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0)) + (sut && pc ? 0.4 : 0)));
       /* Torre baja (zoom al tope): se sube la base para que quede al centro del espacio libre */
       let gg = g; const hpx = Math.max(p.h || 60, 30) * ppm0 * Math.pow(2, z), Aa = f * s * hpx / (f - c * hpx);
       if (Aa < A * 0.9) { const yb = Math.min(abajo, (arriba + abajo) / 2 + Aa / 2), o2 = yb - Hh / 2; gg = -o2 * f / (f * c + o2 * s); }
@@ -1252,7 +1255,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     function abreFx(p) {
       map.setMaxZoom(18.3);
       if (window.__pisos3d) { const E3 = ESTILOS_TERO[p.id]; window.__pisos3d.apaga(p.u.ll, E3 ? Math.max(...E3.vol.map(v => Math.hypot(v.dx || 0, v.dy || 0) + Math.hypot(v.w, v.d) * 0.5)) + 14 : MODELOS[p.id] ? 48 : 34, true); }
-      fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
+      fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('sutil'); fx.classList.remove('alta'); fx.classList.add('on'); capa();
       /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
       if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.26);
       /* La torre se dibuja antes que los vecinos: así se ve a través de ellos aunque quede detrás */
@@ -1262,13 +1265,14 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       gira2(p); pisos(p);
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
     }
-    function cierraFxR() { if (!fx.classList.contains('on')) return false; if (window.__pisos3d) window.__pisos3d.apaga(null, 0, false); quieto(); quitaPisos(); fxP = null; if (bldOp) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp.v === undefined ? null : bldOp.v); bldOp = null; } if (tSig) { try { map.moveLayer('t', tSig.sig); } catch (e) {} tSig = null; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
+    function cierraFxR() { if (!fx.classList.contains('on')) return false; if (window.__pisos3d) window.__pisos3d.apaga(null, 0, false); quieto(); quitaPisos(); fxP = null; if (bldOp) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp.v === undefined ? null : bldOp.v); bldOp = null; } if (tSig) { try { map.moveLayer('t', tSig.sig); } catch (e) {} tSig = null; } fx.classList.remove('on', 'alta', 'sutil'); document.documentElement.classList.remove('fx2080'); cerrar();
       if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { padding: SIN_PAD, duration: RM ? 0 : 1400 })); return true; }
     const cierraFx = () => { if (!fx.classList.contains('on')) return false; atras(cierraFxR); return true; };
     fx.querySelector('.x').onclick = cierraFx;
     $('#fxb').onclick = cierraFx;
     $('#fxv').addEventListener('click', e => { try { sessionStorage.setItem('tero2080ent', JSON.stringify({ x: e.clientX / innerWidth, y: e.clientY / innerHeight })); } catch (z) {} });
     fx.querySelector('.ag').onclick = () => fx.classList.toggle('alta');
+    fx.querySelector('.ve').onclick = () => { fx.classList.remove('sutil'); if (fxP) map.easeTo(Object.assign(encuadre(fxP, map.getBearing()), { duration: RM ? 0 : 1100, easing: t => 1 - Math.pow(1 - t, 3) })); setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 300); };
     fxHo.addEventListener('scroll', () => { if (!esPC() && fxHo.scrollTop > 24) fx.classList.add('alta'); fx.classList.toggle('baja', fxHo.scrollTop > fxHo.querySelector('.gal').offsetHeight - 60); }, { passive: true });
     let fy = null; fxHo.addEventListener('touchstart', e => { fy = fxHo.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
     fxHo.addEventListener('touchend', e => { if (fy === null) return; const dy = e.changedTouches[0].clientY - fy; fy = null; if (dy > 70) { if (fx.classList.contains('alta')) fx.classList.remove('alta'); else cierraFx(); } }, { passive: true });
