@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.27.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.27.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -100,7 +100,7 @@ function pintaTema() {
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
-  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', '#54B772', 'p', n ? '#4A4442' : '#E4E0D8', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#D9D2C6' : '#F4F2EE']);
+  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', '#54B772', 'p', n ? '#4A4442' : '#F3F0EA', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#D9D2C6' : '#F4F2EE']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
@@ -157,7 +157,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
         f(P, P + 0.6, 'v', this.anillo(p, [[-33, -14], [33, -14], [33, 14], [-33, 14], [-33, -14]]));
         this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
           if (j) f(0, H, 'n', this.anillo(p, this.rr(t, 0)));
-          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.4, i * fh, 'b', this.anillo(p, this.rr(t, 1.5, t.onda ? (i % 2) * 0.5 : null))); }
+          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.95, i * fh, 'b', this.anillo(p, this.rr(t, 1.5, t.onda ? (i % 2) * 0.5 : null))); }
           /* Remate: marco abierto sobre la azotea y jardín */
           f(H, H + 1.2, 'v', this.anillo(p, this.rr(t, -3)));
           f(H + 4.6, H + 5.2, 'c', this.anillo(p, this.rr(t, 1.5)), this.anillo(p, this.rr(t, 0.2)).reverse()); });
@@ -197,7 +197,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Torres modeladas: núcleo de la gemela y balcones (ver MODELOS) */
     const piezas = []; proj.forEach(p => { if (MODELOS[p.id]) piezas.push(...MODELOS[p.id].piezas(p)); });
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
-    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#54B772', 'p', '#E4E0D8', 'v', '#7FA77F', '#F4F2EE'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#54B772', 'p', '#F3F0EA', 'v', '#7FA77F', '#F4F2EE'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
