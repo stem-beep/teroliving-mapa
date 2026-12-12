@@ -113,7 +113,7 @@ def objeto(name, bm, mat):
 
 PODIO = 3; PODIO_ALTO = 8
 bmL, bmB, bmC, bmP, bmLed, bmMac, bmM = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
-bmPl = bmesh.new()
+bmPl = bmesh.new(); bmLedC = bmesh.new()
 RET = 2.8   # profundidad del balcón (vidrio retirado del canto)
 plantas = []
 for ti, t in enumerate(TORRES):
@@ -147,6 +147,7 @@ for ti, t in enumerate(TORRES):
                 B0, B1 = (bo_[k2], bi[k2]) if atrasB else (fo[k2], fi[k2])
                 vs = [bmLed.verts.new((A0[0], A0[1], zs)), bmLed.verts.new((B0[0], B0[1], zs)), bmLed.verts.new((B1[0], B1[1], zs)), bmLed.verts.new((A1[0], A1[1], zs))]; bmLed.faces.new(vs)
             anillo(bmB, rr(t, -0.18, fase), None, z, z + 1.12)   # baranda de vidrio azul
+            anillo(bmLedC, rr(t, 0.03, fase), None, z - 0.46, z - 0.36)   # línea LED blanca en el canto de la losa (render oficial)
             banda(bmPl, rr(t, -0.5, fase), rr(t, -RET + 0.05, fase), zs - 0.012, zs - 0.01)   # plafón cálido del balcón
             for k in range(0, n, MOD):   # parantes delgados de losa a losa
                 x, y = densa(-0.6)[k]; prisma(bmM, [(x-0.14, y-0.14), (x+0.14, y-0.14), (x+0.14, y+0.14), (x-0.14, y+0.14)], z, z + FH - 0.72, False, False)
@@ -183,9 +184,9 @@ for (a, b) in [(pod[0], pod[3]), (pod[1], pod[2]), (rot(7.5, -21), rot(15.5, -21
     for i in range(n):
         x = a[0] + (b[0]-a[0])*i/n; y = a[1] + (b[1]-a[1])*i/n
         prisma(bmLa, [(x-0.12, y-0.12), (x+0.12, y-0.12), (x+0.12, y+0.12), (x-0.12, y+0.12)], 0, PODIO_ALTO*FH)
-objeto('plafon', bmPl, principled('plafon', (0.12, 0.09, 0.07), 0.6, em=(1.0, 0.62, 0.35), emf=(0.06 if NOCHE else 0))); objeto('losas', bmL, concreto); objeto('parantes', bmM, marco); objeto('barandas', bmB, baranda); objeto('led', bmLed, led); objeto('lamas', bmLa, lama); objeto('macetas', bmMac, planta)
+objeto('ledcanto', bmLedC, principled('ledcanto', (1, 1, 1), 0.4, em=(1.0, 0.93, 0.82), emf=(4.5 if NOCHE else 0.6))); objeto('plafon', bmPl, principled('plafon', (0.12, 0.09, 0.07), 0.6, em=(1.0, 0.62, 0.35), emf=(0.06 if NOCHE else 0))); objeto('losas', bmL, concreto); objeto('parantes', bmM, marco); objeto('barandas', bmB, baranda); objeto('led', bmLed, led); objeto('lamas', bmLa, lama); objeto('macetas', bmMac, planta)
 for ti, t in enumerate(TORRES):
-    bm = bmesh.new(); prisma(bm, rr(t, -RET), PODIO*FH, t['pisos']*FH, False, False); ob = objeto('cortina%d' % ti, bm, cortina(0.3 if NOCHE else 0.0, 0.8 if NOCHE else 0.4, 3+ti))
+    bm = bmesh.new(); prisma(bm, rr(t, -RET), PODIO*FH, t['pisos']*FH, False, False); ob = objeto('cortina%d' % ti, bm, cortina((0.75 if __import__('os').environ.get('CIUDAD') else 0.3) if NOCHE else 0.0, (1.8 if __import__('os').environ.get('CIUDAD') else 0.8) if NOCHE else 0.4, 3+ti))
 bm = bmesh.new(); prisma(bm, rr(PODR, -1.8), 0, PODIO_ALTO*FH, False, False); objeto('lobby', bm, cortina(0.3 if NOCHE else 0.0, 0.7, 9))
 
 # plantas: arbustos reales hechos de cientos de hojas (no manchas), jardinera clara debajo
@@ -255,7 +256,9 @@ def palma(x, y, s):
             L1 = bm.verts.new((x+ca*r+px, y+sa*r+py, z)); R1 = bm.verts.new((x+ca*r-px, y+sa*r-py, z-0.15*s))
             bm.faces.new((c, L1, R1) if prev is None else (prev[0], L1, R1, prev[1])); prev = (L1, R1)
     objeto('h', bm, hoja)
+n_calle0 = len(sc.objects)
 for i in range(9): palma(-40 + i*11 + random.random()*3, -30 - random.random()*3, 0.9 + random.random()*0.3)
+CALLE = list(sc.objects)[n_calle0:]
 for t in TORRES:
     for k in range(7):
         a = random.random()*6.28; rx, ry = rot(t['cx'] + math.cos(a)*(t['w']/2-5)*random.random(), t['cy'] + math.sin(a)*(t['d']/2-5)*random.random())
@@ -282,6 +285,29 @@ cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); sc.coll
 cp = CAM or {'pos': [5, -330, 40], 'mira': [5, 0, 80], 'lens': 32}
 cam.location = cp['pos']; d = Vector(cp['mira']) - Vector(cp['pos']); cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); cd.lens = cp.get('lens', 32)
 cd.shift_y = cp.get('shift', 0.0)
+import os
+FOTO = os.environ.get('FOTO')
+if FOTO:
+    # Modo foto: misma cámara que el mapa (MapLibre: fov vertical, sin giro), fondo transparente y sombra sobre el mapa
+    F = json.load(open(FOTO)); cam.location = ((F['ll'][0]-O[0])*kx, (F['ll'][1]-O[1])*ky, F['alt'])
+    b = math.radians(F['bearing']); p = math.radians(F['pitch'])
+    cam.rotation_euler = Vector((math.sin(b)*math.sin(p), math.cos(b)*math.sin(p), -math.cos(p))).to_track_quat('-Z', 'Y').to_euler()
+    cd.sensor_fit = 'VERTICAL'; cd.angle_y = math.radians(F['fov']); cd.shift_y = 0; cd.clip_end = 5000
+    sc.render.film_transparent = True
+    for o in sc.objects:
+        if o.name.startswith('vecinas') or o.name in ('Plane', 'Plane.001'): o.visible_camera = False
+        if o.name == 'Plane.002': o.visible_camera = False
+        if o.name.startswith('vecinas'): o.visible_shadow = False
+    for o in CALLE: o.visible_camera = False
+    if os.environ.get('CIUDAD'):
+        sc.render.film_transparent = False; exec(open('/tmp/bl/ciudad_foto.py').read())
+        OV = float(os.environ.get('OVER', '1.3')); cd.angle_y = 2*math.atan(OV*math.tan(math.radians(F['fov'])/2)); W = int(W*OV); H = int(H*OV)
+        sc.render.resolution_x = W; sc.render.resolution_y = H; cd.clip_end = 12000
+    from bpy_extras.object_utils import world_to_camera_view
+    sc.render.resolution_x = W; sc.render.resolution_y = H
+    bpy.context.view_layer.update()
+    BR = math.radians(F['bearing']); Bv = Vector((80*math.cos(BR), -80*math.sin(BR), 0)); qa = world_to_camera_view(sc, cam, Vector((0, 0, 0))); qb = world_to_camera_view(sc, cam, Bv)
+    print('ANCLAJE', json.dumps({'a': [qa.x*W, (1-qa.y)*H], 'b': [qb.x*W, (1-qb.y)*H], 'B': [O[0] + Bv.x/kx, O[1] + Bv.y/ky]}))
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.device = 'CPU'
 sc.cycles.max_bounces = 6; sc.cycles.transmission_bounces = 4; sc.cycles.glossy_bounces = 3; sc.cycles.diffuse_bounces = 2
 sc.render.resolution_x = W; sc.render.resolution_y = H; sc.render.filepath = OUT
