@@ -1,4 +1,4 @@
-/* TeroMapa2080Arranque 0.46.0 (12 dic 2026). Con ?ciudad=3d también empieza a bajar desde el inicio three.js y el modelo de Dieci con la textura del tema actual (antes empezaban después de los datos y los edificios tardaban en salir). Solo en Inicio. Con ?mapa=2080 recuerda el modo en la pestaña, precarga datos y carga tero-2080.js (mismo commit y SRI que el script TeroMapa2080 del pie: actualizar los dos juntos). ?mapa=0 lo apaga. Al volver a «/» desde otra página con el modo encendido agrega ?mapa=2080. Land, water y roads los precarga TeroMapa3DEspera. */
+/* TeroMapa2080Arranque 0.46.0 (12 dic 2026). Solo en Inicio. ?mapa=2080 enciende el modo (lo recuerda en la pestaña), ?mapa=0 lo apaga. Carga tero-2080.js (mismo commit y SRI que TeroMapa2080). Con ?ciudad=3d adelanta three.js y Dieci. */
 (function () {
   var C = '2cbbe6642b760d883be0ea5257c3ef2127039e9b', I = 'sha384-ZquUuJHVWox3U9/nJuG3ce5osGHSeQTV/suR2/mARykTh6GrtWPhWsYtRKU4elpN', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
   try {
