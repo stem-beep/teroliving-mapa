@@ -101,7 +101,7 @@ function pintaTema() {
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
   if (map.getLayer('losas')) map.setPaintProperty('losas', 'fill-extrusion-color', n ? '#5C5654' : '#FBFAF7');
-  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#C4BCAE', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', 'w', n ? '#2F6F86' : '#8CC3D1', n ? '#E8D9BC' : '#F2EDE4']);
+  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#BFC8CD', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', 'w', n ? '#2F6F86' : '#8CC3D1', n ? '#E8D9BC' : '#F2EDE4']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
@@ -188,7 +188,15 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
         this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
           /* Fachada con su color real (vidrio gris azulado), también sobre la torre que se toca, para que no se vea verde */
           f(0, H, 'n', this.anillo(p, this.rr(t, 0.08)));
-          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.6, i * fh, 'b', this.anillo(p, this.rr(t, 1.0, t.onda ? (i % 2) * 0.5 : null))); }
+          /* 0.35.0 según el render oficial (TJ: «la torre tal cual»): losas de balcón crema que sobresalen ≈ 1,6 m en cada piso residencial,
+             lobby de 3 pisos con pilastras verticales blancas, y remate con marco abierto, postes en las esquinas y árboles en la azotea. Medidas ESTIMADO. */
+          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.85, i * fh, 'b', this.anillo(p, this.rr(t, 1.6, t.onda ? (i % 2) * 0.5 : null))); }
+          { const W = t.w / 2 + 0.6, D = t.d / 2 + 0.6, L = this.podio * fh, aleta = (x, y) => f(0, L, 'b', this.anillo(p, [[t.cx + x - 0.25, (t.cy || 0) + y - 0.25], [t.cx + x + 0.25, (t.cy || 0) + y - 0.25], [t.cx + x + 0.25, (t.cy || 0) + y + 0.25], [t.cx + x - 0.25, (t.cy || 0) + y + 0.25], [t.cx + x - 0.25, (t.cy || 0) + y - 0.25]]));
+            for (let x = -W + t.r; x <= W - t.r; x += 3) { aleta(x, D); aleta(x, -D); } for (let y = -D + t.r; y <= D - t.r; y += 3) { aleta(W, y); aleta(-W, y); } }
+          { const W = t.w / 2 + 0.2 - t.r * 0.3, D = t.d / 2 + 0.2 - t.r * 0.3, poste = (x, y) => f(H, H + 5.2, 'b', this.anillo(p, [[t.cx + x - 0.35, (t.cy || 0) + y - 0.35], [t.cx + x + 0.35, (t.cy || 0) + y - 0.35], [t.cx + x + 0.35, (t.cy || 0) + y + 0.35], [t.cx + x - 0.35, (t.cy || 0) + y + 0.35], [t.cx + x - 0.35, (t.cy || 0) + y - 0.35]]));
+            poste(W, D); poste(-W, D); poste(W, -D); poste(-W, -D); poste(0, D); poste(0, -D);
+            const arbol = (x, y, r) => { const c = []; for (let k = 0; k <= 8; k++) { const a = k * Math.PI / 4; c.push([t.cx + x + r * Math.cos(a), (t.cy || 0) + y + r * Math.sin(a)]); } f(H + 1.3, H + 5.5, 'v', this.anillo(p, c)); };
+            arbol(W * 0.55, D * 0.5, 1.6); arbol(-W * 0.5, D * 0.55, 1.3); arbol(-W * 0.45, -D * 0.5, 1.7); arbol(W * 0.4, -D * 0.6, 1.2); }
           /* Piso de piscina sobre el último piso residencial, en cada torre (TJ, 12 dic 2026). Altura del nivel ≈ 5 m ESTIMADO:
              losa, agua y el marco abierto del remate que se ve en los renders. */
           f(H, H + 0.9, 'p', this.anillo(p, this.rr(t, 0)));
@@ -260,7 +268,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.addLayer({ id: 'losas', type: 'fill-extrusion', source: 'losas', minzoom: 13.8, paint: { 'fill-extrusion-color': '#FBFAF7', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 't');
     { const sp = map.setPaintProperty.bind(map); map.setPaintProperty = (l, k, v, o) => { sp(l, k, v, o); if (l === 'bld' && k === 'fill-extrusion-opacity' && map.getLayer('losas')) sp('losas', k, v == null ? 0.9 : v, o); }; }
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
-    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#C4BCAE', 'p', '#ECE6DC', 'v', '#7FA77F', 'w', '#8CC3D1', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#BFC8CD', 'p', '#ECE6DC', 'v', '#7FA77F', 'w', '#8CC3D1', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
