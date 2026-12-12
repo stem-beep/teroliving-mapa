@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.32.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.33.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -101,7 +101,7 @@ function pintaTema() {
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
   if (map.getLayer('losas')) map.setPaintProperty('losas', 'fill-extrusion-color', n ? '#5C5654' : '#FBFAF7');
-  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#6E7C84', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#E8D9BC' : '#F2EDE4']);
+  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#C4BCAE', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#E8D9BC' : '#F2EDE4']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
@@ -145,28 +145,33 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       /* Altura: regla única (47 x 3,5 m ≈ 165 m y 42 x 3,5 ≈ 147 m, ESTIMADO). Anchos medidos por proporción alto/ancho en los dos renders oficiales. */
       /* Lote: al sur del Panama Design Center, frente a la avenida (lado oeste). Las torres van en línea norte-sur paralelas a la avenida:
          la alta al norte, junto al PDC; la baja al sur. Deducido de los renders (el PDC de vidrio a su lado y la ciudad y el cerro Ancón al fondo). ESTIMADO. */
-      eje: 97, podio: 7,
+      /* Plano de ubicación del brochure completo (DIECI.pdf, p. 38–45, 12 dic 2026): Torre 1 (alta) alargada norte-sur junto a la avenida,
+         Torre 2 (baja) alargada este-oeste al suroeste, en L, alineadas por el lado sur; podio ≈ 71 × 50 m. Medidas a escala con la
+         unidad A1 (113 m², ≈ 11,4 × 10 m): T1 ≈ 20 × 36 m, T2 ≈ 36 × 19 m (ESTIMADO, ±10 %). Ejes alineados con la avenida (≈ 5°).
+         Altura: el brochure da el piso 37 a ≈ 103–104 m (p. 46–47, VERIFICADO) → 2,8 m por piso; con 47 y 42 pisos (foro, ESTIMADO)
+         la Torre 1 llega a ≈ 132 m y la 2 a ≈ 118 m, más el remate. */
+      eje: 5, podio: 7, fh: 104 / 37,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
       /* Brochure oficial (DIECI New Brochure 2025-1-19, p. 19) y plano «Torre Due» 183 m² (Drive comercial, 12 dic 2026):
          Torre 1 (alta) tipologías A1/A2 113 m², B1/B2 113 m², E 184 m²; Torre 2 (baja) A1/A2, B1/B2, F 183 m² (VERIFICADO).
          Planta tipo ≈ 4 × 113 + 184 ≈ 640 m² vendibles + núcleo y pasillos ≈ 800 m² por torre (ESTIMADO). El plano de ubicación
          del 183 m² muestra la Torre 1 alargada de frente y la Torre 2 alargada de lado (ESTIMADO). */
-      torres: [{ cx: 19, w: 23, d: 35, r: 8, pisos: 47 }, { cx: -17, w: 38, d: 22, r: 3.5, pisos: 42, onda: 1 }],
+      torres: [{ cx: 25.7, cy: -5.3, w: 20, d: 36, r: 6, pisos: 47 }, { cx: -11, cy: -15.8, w: 36, d: 19, r: 3.5, pisos: 42, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
       /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
       rr(t, o, fase) { const W = t.w / 2 + o, D = t.d / 2 + o, r = Math.min(t.r + o, Math.min(W, D)), pts = [], C = [[W - r, D - r, 0], [-W + r, D - r, 90], [-W + r, -D + r, 180], [W - r, -D + r, 270]];
-        C.forEach(([x, y, a0]) => { for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; pts.push([t.cx + x + r * Math.cos(a), y + r * Math.sin(a)]); }
+        C.forEach(([x, y, a0]) => { for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; pts.push([t.cx + x + r * Math.cos(a), (t.cy || 0) + y + r * Math.sin(a)]); }
           if (fase != null && (a0 === 0 || a0 === 180)) { const s = a0 === 0 ? 1 : -1; for (let i = 1; i < 12; i++) { const u = i / 12, x2 = s * (W - r - 2 * (W - r) * u);
-            pts.push([t.cx + x2, s * (D + 1.1 * Math.max(0, Math.sin(Math.PI * (2 * u + fase))))]); } } });
+            pts.push([t.cx + x2, (t.cy || 0) + s * (D + 1.1 * Math.max(0, Math.sin(Math.PI * (2 * u + fase))))]); } } });
         pts.push(pts[0]); return pts; },
       anillo(p, pts) { return pts.map(q => this.punto(p, q[0], q[1])); },
       nucleos(p) { return this.torres.map(t => this.anillo(p, this.rr(t, 0))); },
       piezas(p) { const n = p.u.pisos || 47, fh = p.h / n, out = [], f = (b, h, k, ring, hoyo) => out.push({ type: 'Feature', properties: { b, h, k }, geometry: { type: 'Polygon', coordinates: hoyo ? [ring, hoyo] : [ring] } });
         const P = this.podio * fh;
         /* Podio común con jardín en la cubierta */
-        f(0, P, 'p', this.anillo(p, [[-41, -19], [33, -19], [33, 19], [-41, 19], [-41, -19]]));
-        f(P, P + 0.6, 'v', this.anillo(p, [[-40, -18], [32, -18], [32, 18], [-40, 18], [-40, -18]]));
+        f(0, P, 'p', this.anillo(p, [[-35.5, -25], [35.5, -25], [35.5, 25], [-35.5, 25], [-35.5, -25]]));
+        f(P, P + 0.6, 'v', this.anillo(p, [[-34.5, -24], [34.5, -24], [34.5, 24], [-34.5, 24], [-34.5, -24]]));
         this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
           /* Fachada con su color real (vidrio gris azulado), también sobre la torre que se toca, para que no se vea verde */
           f(0, H, 'n', this.anillo(p, this.rr(t, 0.08)));
@@ -184,9 +189,23 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Regla única de altura (TJ, 12 dic 2026: «todo con el mismo formato, tamaños reales»): altura publicada; si no hay, pisos x 3,5 m.
        3,5 m sale de torres de Panamá con altura oficial (CTBUH/Wikipedia): Pearl 242 m/70 p, Ocean Two 257/73, Vitri 260/74, Sky Residences 180/51, La Maison 235/62 → 3,4–3,6 m por piso con remate (ESTIMADO). */
     p.h = Math.round(p.u.alto || (p.u.pisos ? p.u.pisos * 3.5 : 90));
-    if (MODELOS[p.id]) { ring = MODELOS[p.id].nucleos(p)[0]; if (MODELOS[p.id].alto && !p.u.alto) p.h = MODELOS[p.id].alto; }
+    if (MODELOS[p.id]) { ring = MODELOS[p.id].nucleos(p)[0]; if (MODELOS[p.id].alto && !p.u.alto) p.h = MODELOS[p.id].alto; if (MODELOS[p.id].fh && p.u.pisos) p.h = Math.round(p.u.pisos * MODELOS[p.id].fh); }
     return { type: 'Feature', properties: { id: p.id, z: p.z, h: p.h }, geometry: { type: 'Polygon', coordinates: [ring] } };
   });
+  /* Torres sobre podio (TJ, 12 dic 2026: «la torre de enfrente se ve gigante», «todo proporcional»). En OpenStreetMap/Overture la huella
+     de muchas torres altas es el lote completo con su podio; al subirla entera a 200+ m sale un bloque macizo varias veces más grueso
+     que la torre real. Regla única para todas: si la huella pasa de 1.300 m² y la altura de 60 m, la huella completa queda como podio
+     de 24 m (≈ 7 pisos) y la torre sube desde el centro con una planta de 1.000 m², típica de las torres residenciales de Panamá
+     (Dieci ≈ 720 m² según su brochure). ESTIMADO hasta tener la huella de cada torre. */
+  const areaM2 = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += (r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]); return Math.abs(a / 2) / (kx * ky); };
+  const centroK = (r, k) => { const n0 = r.length - 1; let cx = 0, cy = 0; for (let i = 0; i < n0; i++) { cx += r[i][0]; cy += r[i][1]; } cx /= n0; cy /= n0; return r.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]); };
+  const podios = [];
+  bld.features.forEach(f => { const h = f.properties.h, r = f.geometry.coordinates[0]; if (h < 60) return; const A = areaM2(r); if (A < 1300) return;
+    podios.push({ type: 'Feature', properties: Object.assign({}, f.properties, { h: Math.min(24, h) }), geometry: { type: 'Polygon', coordinates: [r] } });
+    f.geometry = { type: 'Polygon', coordinates: [centroK(r, Math.sqrt(1000 / A))] }; });
+  bld.features.push(...podios);
+  towers.forEach(t => { const p = proj.find(q => q.id === t.properties.id); if (!p || MODELOS[p.id]) return; const r = t.geometry.coordinates[0], A = areaM2(r);
+    if (t.properties.h >= 60 && A > 1300) t.geometry.coordinates = [centroK(r, Math.sqrt(1000 / A))]; });
   /* Lugares conocidos en 3D: se quita la huella genérica que ya existía debajo y el Casco Antiguo se muestra completo (también lo bajo) */
   const edif = h3.features.filter(f => f.properties.t === 'edif' || f.properties.t === 'bio');
   bld.features = bld.features.filter(f => { const p = f.geometry.coordinates[0][0]; return !edif.some(e => inRing(p, e.geometry.coordinates[0])); });
@@ -226,7 +245,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.addLayer({ id: 'losas', type: 'fill-extrusion', source: 'losas', minzoom: 13.8, paint: { 'fill-extrusion-color': '#FBFAF7', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 't');
     { const sp = map.setPaintProperty.bind(map); map.setPaintProperty = (l, k, v, o) => { sp(l, k, v, o); if (l === 'bld' && k === 'fill-extrusion-opacity' && map.getLayer('losas')) sp('losas', k, v == null ? 0.9 : v, o); }; }
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
-    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#6E7C84', 'p', '#ECE6DC', 'v', '#7FA77F', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#C4BCAE', 'p', '#ECE6DC', 'v', '#7FA77F', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
