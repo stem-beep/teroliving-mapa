@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.14.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.15.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -37,7 +37,8 @@ const SOL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const LUNA_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 /* Barcos en la entrada del Canal y en el fondeadero de la bahía (TJ, 12 dic 2026).
    Ruta y posiciones aproximadas (ESTIMADO); el movimiento es ilustrativo, no es tráfico real. Tamaño exagerado para que se vean de lejos. */
-const RUTA = [[-79.528, 8.860], [-79.538, 8.895], [-79.550, 8.925], [-79.5585, 8.9395], [-79.566, 8.955], [-79.578, 8.975], [-79.591, 8.997]];
+/* Ruta calculada sobre el agua de los datos del mapa (camino más corto lejos de la orilla), de la bahía a Miraflores. Ningún punto cae en tierra. */
+const RUTA = [[-79.525, 8.865], [-79.525, 8.90225], [-79.555, 8.93225], [-79.55575, 8.9345], [-79.5685, 8.948], [-79.569, 8.96075], [-79.57525, 8.967], [-79.578, 8.97425], [-79.578, 8.97625], [-79.58075, 8.981], [-79.581, 8.984], [-79.58275, 8.98575], [-79.584, 8.98575]];
 const FONDEO = [[-79.505, 8.872, 40], [-79.488, 8.880, 75], [-79.470, 8.868, 20], [-79.515, 8.888, 120], [-79.478, 8.892, 160]];
 function barcos() {
   if (map.getSource('barcos')) return;
@@ -48,9 +49,9 @@ function barcos() {
   const casco = (lon, lat, rumbo, L, W) => { const k = Math.cos(lat * Math.PI / 180), s = Math.sin(rumbo), c = Math.cos(rumbo);
     const p = (x, y) => [lon + (x * c + y * s) / (R * k), lat + (-x * s + y * c) / R];
     return [[p(-W / 2, -L / 2), p(W / 2, -L / 2), p(W / 2, L * 0.3), p(0, L / 2), p(-W / 2, L * 0.3), p(-W / 2, -L / 2)]]; };
-  const flota = [{ f: 0.05, v: 1 }, { f: 0.45, v: 1 }, { f: 0.7, v: -1 }];
-  const datos = t => ({ type: 'FeatureCollection', features: flota.map(b => { let d = ((b.f + t / 150000 * b.v) % 1 + 1) % 1 * total; const q = en(d); return { type: 'Feature', properties: { h: 24 }, geometry: { type: 'Polygon', coordinates: casco(q[0], q[1], q[2] + (b.v < 0 ? Math.PI : 0), 420, 62) } }; })
-    .concat(FONDEO.map((a, i) => ({ type: 'Feature', properties: { h: 20 }, geometry: { type: 'Polygon', coordinates: casco(a[0], a[1], (a[2] + 6 * Math.sin(t / 9000 + i)) * Math.PI / 180, 330, 52) } }))) });
+  const flota = [{ f: 0.12, v: 1 }, { f: 0.55, v: 1 }, { f: 0.8, v: -1 }];
+  const datos = t => ({ type: 'FeatureCollection', features: flota.map(b => { const fr = ((b.f + t / 240000 * b.v) % 1 + 1) % 1, d = fr * total, q = en(d), borde = Math.min(fr, 1 - fr) / 0.06; return { type: 'Feature', properties: { h: Math.max(0, Math.min(1, borde)) * 22 }, geometry: { type: 'Polygon', coordinates: casco(q[0], q[1], q[2] + (b.v < 0 ? Math.PI : 0), 300, 46) } }; })
+    .concat(FONDEO.map((a, i) => ({ type: 'Feature', properties: { h: 20 }, geometry: { type: 'Polygon', coordinates: casco(a[0], a[1], (a[2] + 6 * Math.sin(t / 9000 + i)) * Math.PI / 180, 280, 44) } }))) });
   map.addSource('barcos', { type: 'geojson', data: datos(0) });
   map.addLayer({ id: 'barcos', type: 'fill-extrusion', source: 'barcos', paint: { 'fill-extrusion-color': '#6A6562', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, 'bld');
   if (RM) return;
@@ -163,6 +164,12 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
     dial.innerHTML = Z.map((z, i) => '<button role="tab" data-i="' + i + '">' + esc(z[1] === 'Panamá' ? 'Toda la ciudad' : z[1]) + '</button>').join('');
     const btns = [...dial.children];
     let girando = false, tocado = false, ver = 0, auto = 0, sel = null;
+    /* Computador: toda la ciudad (de la entrada del Canal a Santa María) en el espacio libre a la derecha del panel y bajo el título */
+    function vistaPC() {
+      const g = $('#guia').getBoundingClientRect(), izq = innerWidth > 900 ? Math.round(g.right + 40) : 40;
+      const c = map.cameraForBounds([[-79.566, 8.93], [-79.44, 9.035]], { padding: { left: izq, right: 50, top: Math.round(innerHeight * 0.24), bottom: 40 }, bearing: -12 });
+      return c ? { center: c.center, zoom: Math.min(c.zoom + 0.35, 11.95), pitch: 54, bearing: -12 } : { center: [-79.5, 8.99], zoom: 11.6, pitch: 54, bearing: -12 };
+    }
     function zona(i, suave, enTour) {
       const z = Z[i]; actual = z[0];
       btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
@@ -176,7 +183,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       Z.slice(1).forEach(q => q.el.classList.toggle('oculto', i !== 0));
       hitos.forEach(h => h.classList.toggle('oculto', i !== 0));
       cerrar(); girando = false;
-      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : { center: [-79.49, 8.998], zoom: 11.9, pitch: 54, bearing: -12, offset: [innerWidth > 900 ? Math.round(Math.min(innerWidth * 0.3, 508) / 2) : 0, 0] })
+      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : vistaPC())
         : enc(z[0]);
       const my = ++ver;
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela');
