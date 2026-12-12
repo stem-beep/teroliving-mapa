@@ -134,12 +134,13 @@ function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciud
    Misma receta que Dieci, aplicada con parámetros (escala a cualquier proyecto nuevo con solo agregar su ficha aquí).
    Medidas de planta, podio y colores: ESTIMADO por lectura de renders; pisos: los de data/proyectos.json. */
 const ESTILOS_TERO = {
-  madero: { vol: [{ w: 36, d: 16, r: 1 }, { w: 16, d: 20, r: 1, dy: -17 }], losa: '#E6DCC8', bar: 'vidrio', acento: '#C8946A', corona: '#2B2B2B', remate: { techo: 'pergola' }, podio: { pisos: 4, w: 44, d: 44, color: '#6E4E3A' }, plantas: 0.1 },
-  aurum: { vol: [{ w: 48, d: 16, r: 8, onda: true }], losa: '#F2F0EC', bar: 'vidrio', corona: '#9A5A30', remate: { techo: 'alero' }, podio: { pisos: 5, w: 56, d: 30, color: '#B59A7A' }, plantas: 0.05 },
-  'generation-tower': { vol: [{ w: 16, d: 40, r: 1, dx: -10, dy: 12, hf: 0.86 }, { w: 16, d: 38, r: 1, dx: 8, dy: -12, rot: -37 }], losa: '#1F2C44', bar: 'no', vuelo: 0.3, corona: '#2A3A55', remate: { tipo: 'lado', pisos: 6, paso: 3, alto: 2 }, podio: { pisos: 5, w: 60, d: 56, color: '#3A3D42' }, plantas: 0 },
+  /* Lectura de renders oficiales (ESTIMADO): vidrio = tinte del muro cortina de día; acentoCada = cada cuántos pisos va el plafón de madera/acento */
+  madero: { vol: [{ w: 36, d: 16, r: 1 }, { w: 16, d: 20, r: 1, dy: -17 }], losa: '#D6C6A8', vidrio: '#56636E', bar: 'vidrio', acento: '#B07A45', acentoCada: 2, corona: '#2B2B2B', remate: { tipo: 'lado', pisos: 2, paso: 2, techo: 'pergola' }, podio: { pisos: 4, w: 38, d: 26, color: '#6E4E3A' }, plantas: 0 },
+  aurum: { vol: [{ w: 48, d: 16, r: 2, onda: true }], losa: '#F2F0EC', vidrio: '#4A4F55', bar: 'vidrio', corona: '#9A5A30', remate: { tipo: 'lado', pisos: 2, paso: 3, techo: 'alero' }, podio: { pisos: 5, w: 56, d: 30, color: '#A3927F' }, plantas: 0.05 },
+  'generation-tower': { vol: [{ w: 16, d: 40, r: 1, dx: -10, dy: 12, hf: 0.86 }, { w: 16, d: 38, r: 1, dx: 8, dy: -12, rot: -37, remate: { tipo: 'lado', pisos: 8, paso: 3 } }], losa: '#6F93BE', vidrio: '#7FA3CF', bar: 'no', vuelo: 0, corona: '#7FA3CF', remate: {}, podio: { pisos: 7, w: 60, d: 56, color: '#3A3D42' }, plantas: 0 },
   /* Ipanema: 2 torres (Directorio de plantas p. 2, Mallol Arquitectos, nota de prensa); Torre 1 al ESTE hasta nivel 20, Torre 2 hasta 23; podio PB+100+200 */
-  ipanema: { vol: [{ w: 16, d: 32, r: 8, dx: 20, dy: 2, hf: 0.87 }, { w: 16, d: 32, r: 8, dx: -20, dy: -2 }], losa: '#ECE6DA', bar: 'vidrio', remate: { tipo: 'arco', pisos: 4, paso: 2.2 }, podio: { pisos: 3, w: 64, d: 44, color: '#E8E2D6' }, plantas: 0.15 },
-  bioma: { vol: [{ w: 22, d: 60, r: 11 }], losa: '#F1EEE8', bar: 'vidrio', vuelo: 2.2, zigzag: 1.2, anillos: 7, remate: { tipo: 'lado', pisos: 6, paso: 5, techo: 'pergola' }, corona: '#F1EEE8', podio: { pisos: 6, w: 70, d: 50, color: '#8A6A4E' }, plantas: 0.4 }
+  ipanema: { vol: [{ w: 16, d: 32, r: 8, dx: 20, dy: 2, hf: 0.87, onda: true, panza: 0.14 }, { w: 16, d: 32, r: 8, dx: -20, dy: -2, onda: true, panza: 0.14 }], losa: '#F4F1EA', vidrio: '#3A4450', bar: 'vidrio', remate: { tipo: 'arco', pisos: 10, paso: 1.2 }, podio: { pisos: 3, w: 64, d: 44, color: '#E8E2D6' }, plantas: 0.25 },
+  bioma: { vol: [{ w: 22, d: 60, r: 3 }], losa: '#F1EEE8', vidrio: '#3E4A55', bar: 'vidrio', vuelo: 0.8, zigzag: 0, anillos: 7, remate: { tipo: 'lado', pisos: 6, paso: 9, techo: 'pergola' }, corona: '#F1EEE8', podio: { pisos: 6, w: 70, d: 50, color: '#ECE7DF' }, plantas: 0.1 }
 };
 const CIUDAD3D = { caja: [-79.62, 8.88, -79.30, 9.12], origen: [-79.4595, 9.02] };
 function ciudad3d(map, feats, land, opts) {
@@ -381,8 +382,8 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       opts.modelo.forEach(f => { const c = f.geometry.coordinates, k = f.properties.k; if (k === 'c') { pieza(c[0], f.properties.b, f.properties.h, 'c'); return; } pieza(c[0], f.properties.b, f.properties.h, k); });
       const vid = opts.vidMat;
       vid.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.uniforms.uCam = uCam;
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 du; attribute vec3 tg; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDu = du; vPosL = position; vNl = normal; vTg = tg;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } vec3 dEm = vec3(0.);' + CUARTO)
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 du; attribute vec3 tg; attribute vec3 vt; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDu = du; vVt = vt; vPosL = position; vNl = normal; vTg = tg;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } vec3 dEm = vec3(0.);' + CUARTO)
           .replace('#include <map_fragment>', `vec2 id = floor(vDu), f = fract(vDu); float cuarto = floor(id.x / 3.);
             float tope = step(0.5, vNormal.z * vNormal.z);
             float mullon = 1. - step(0.045, f.x) * step(f.x, 0.955);
@@ -395,6 +396,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             vec3 room = cuartoC(vec2(vDu.x / 3., vDu.y), vPosL, vNl, vTg, 4.8, 2.8, 5.5, cuarto * 3.7 + id.y * 11.3, uNoche > 0.5 ? prende : 1.);
             vec3 interior = room * mix(vec3(0.16 / 0.8), mix(luz, vec3(1.0, 0.85, 0.7), 0.3) * 1.1, uNoche) * (1. - cortina * 0.3);
             vec3 dia = mix(vec3(0.30, 0.36, 0.41), vec3(0.52, 0.47, 0.40) * (0.6 + 0.5 * techo) * (1. - 0.6 * mueble), 0.32);
+            if (vVt.x + vVt.y + vVt.z > 0.01) dia = mix(dia, vVt, 0.75);
             vec3 col = mix(dia, vec3(0.03, 0.05, 0.10), uNoche);
             col = mix(col, mix(vec3(0.80, 0.80, 0.78), vec3(0.06, 0.06, 0.07), uNoche), mullon);
             if (tope > 0.5) col = mix(vec3(0.86, 0.84, 0.80), vec3(0.08, 0.08, 0.09), uNoche);
@@ -442,27 +444,34 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
           for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; pts.push([cx + x + R * Math.cos(a), cy + y + R * Math.sin(a)]); }
           if (fase !== undefined && (a0 === 0 || a0 === 180)) { const sg = a0 === 0 ? 1 : -1; for (let i = 1; i < 12; i++) { const u = i / 12, x2 = sg * (W - R - 2 * (W - R) * u); pts.push([cx + x2, cy + sg * (D + 1.3 * Math.max(0, Math.sin(Math.PI * (2 * u + fase)))) ]); } } });
         return pts; };
-      const GV = { P: [], N: [], U: [], T: [] }, GL = { P: [], N: [], C: [] }, GB = { P: [], N: [] }, PL = [];
+      const GV = { P: [], N: [], U: [], T: [], V: [] }, GL = { P: [], N: [], C: [] }, GB = { P: [], N: [] }, PL = [];
       const hex = c => { const v = new THREE.Color(c); return [v.r, v.g, v.b]; };
+      let tinte = [0, 0, 0]; const pinta = () => { while (GV.V.length < GV.P.length) GV.V.push(...tinte); };
       const muro = (g, r, z0, z1, fh, conUV) => { const n = r.length; let u = 0; let area = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; } const sg = area > 0 ? 1 : -1;
         for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue; const nx = sg * (b[1] - a[1]) / L, ny = -sg * (b[0] - a[0]) / L;
-          [[a, z0, u], [b, z0, u + L], [b, z1, u + L], [a, z0, u], [b, z1, u + L], [a, z1, u]].forEach(v => { g.P.push(v[0][0], v[0][1], v[1]); g.N.push(nx, ny, 0); if (conUV) { g.U.push(v[2] / 1.6, v[1] / fh); g.T.push((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0); } }); u += L; } return sg; };
+          [[a, z0, u], [b, z0, u + L], [b, z1, u + L], [a, z0, u], [b, z1, u + L], [a, z1, u]].forEach(v => { g.P.push(v[0][0], v[0][1], v[1]); g.N.push(nx, ny, 0); if (conUV) { g.U.push(v[2] / 1.6, v[1] / fh); g.T.push((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0); } }); u += L; } if (g === GV) pinta(); return sg; };
       const losaJ = (rOut, rIn, z, esp, c, led) => { const n = rOut.length; let area = 0; for (let i = 0; i < n; i++) { const a = rOut[i], b = rOut[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; } const sg = area > 0 ? 1 : -1;
         for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, a = rOut[i], b = rOut[i2], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue; const nx = sg * (b[1] - a[1]) / L, ny = -sg * (b[0] - a[0]) / L;
           [[a, z - esp], [b, z - esp], [b, z], [a, z - esp], [b, z], [a, z]].forEach(v => { GL.P.push(v[0][0], v[0][1], v[1]); GL.N.push(nx, ny, 0); GL.C.push(c[0], c[1], c[2], led); });
           const ai = rIn[i], bi = rIn[i2]; [[ai, z], [bi, z], [b, z], [ai, z], [b, z], [a, z]].forEach(v => { GL.P.push(v[0][0], v[0][1], v[1]); GL.N.push(0, 0, 1); GL.C.push(c[0], c[1], c[2], 0); }); } };
+      /* Alineación con la calle: cada torre toma el rumbo de la calle más cercana (la grilla de Costa del Este está girada ~20°); antes quedaban a norte-sur y se veían torcidas */
+      const segs = []; if (opts.calles) opts.calles.features.forEach(f => { const g = f.geometry; (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(l => { for (let i = 0; i + 1 < l.length; i++) segs.push([loc(l[i]), loc(l[i + 1])]); }); });
+      const rumboCalle = (x, y) => { let best = 1e9, ang = 0; segs.forEach(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 100) return; const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)), d = Math.hypot(a[0] + u * dx - x, a[1] + u * dy - y); if (d < best) { best = d; ang = Math.atan2(dy, dx); } });
+        if (best > 250) return 0; ang = ang % (Math.PI / 2); if (ang > Math.PI / 4) ang -= Math.PI / 2; if (ang < -Math.PI / 4) ang += Math.PI / 2; return ang; };
       opts.torresEstilo.forEach((t, ti) => { const E = ESTILOS_TERO[t.properties.id]; const r0 = t.geometry.coordinates[0].slice(0, -1).map(loc);
-        const cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length, H = t.properties.h, pisos = Math.max(8, Math.round(H / 3.5)), fh = H / (pisos + 1);
-        const cL = hex(E.losa), vuelo = E.vuelo === undefined ? 1.4 : E.vuelo, ret = vuelo + 0.6;
+        const cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length, base = E.rumbo !== undefined ? E.rumbo * Math.PI / 180 : rumboCalle(cx, cy),
+          giraB = (pts, extra) => { const a = base + (extra || 0); if (!a) return pts; const c = Math.cos(a), s_ = Math.sin(a); return pts.map(q => [cx + (q[0] - cx) * c - (q[1] - cy) * s_, cy + (q[0] - cx) * s_ + (q[1] - cy) * c]); }, H = t.properties.h, pisos = Math.max(8, Math.round(H / 3.5)), fh = H / (pisos + 1);
+        tinte = E.vidrio ? hex(E.vidrio) : [0, 0, 0]; const cL = hex(E.losa), vuelo = E.vuelo === undefined ? 1.4 : E.vuelo, ret = vuelo + 0.6;
         const P0 = E.podio || { pisos: 0 }, zP = P0.pisos * 4.2;
-        if (P0.pisos) { const rp = rrJ(cx, cy, P0.w, P0.d, 3, 0); muro(GV, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), 0, zP, 4.2, true); const cp = hex(P0.color);
-          for (let k = 1; k <= P0.pisos; k++) losaJ(rp, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), k * 4.2, k === P0.pisos ? 0.9 : 0.45, cp, 0);
+        if (P0.pisos) { const rp = giraB(rrJ(cx, cy, P0.w, P0.d, 3, 0)); muro(GV, giraB(rrJ(cx, cy, P0.w, P0.d, 3, -0.8)), 0, zP, 4.2, true); const cp = hex(P0.color);
+          for (let k = 1; k <= P0.pisos; k++) losaJ(rp, giraB(rrJ(cx, cy, P0.w, P0.d, 3, -0.8)), k * 4.2, k === P0.pisos ? 0.9 : 0.45, cp, 0);
           if (E.plantas) for (let k = 0; k < 40; k++) { const q = rp[Math.floor(rnd(ti * 97 + k) * rp.length)]; PL.push([q[0] + (cx - q[0]) * 0.06, q[1] + (cy - q[1]) * 0.06, zP]); } }
         E.vol.forEach((v, vi) => { const Hv = zP + (H - zP) * (v.hf || 1), seed = ti * 31 + vi * 7, nk = Math.round((Hv - zP) / fh);
           /* Giro del volumen (ala en ángulo de Generation) alrededor del centro del lote */
-          const rot = (v.rot || 0) * Math.PI / 180, cr = Math.cos(rot), sr = Math.sin(rot), gira = pts => rot ? pts.map(q => [cx + (q[0] - cx) * cr - (q[1] - cy) * sr, cy + (q[0] - cx) * sr + (q[1] - cy) * cr]) : pts;
+          const gira = pts => giraB(pts, (v.rot || 0) * Math.PI / 180);
           /* Forma del piso k: remate (arco = se cierra por los dos lados; lado = se escalona desde un extremo), zigzag de balcones (Bioma) */
-          const forma = (k, o, fase) => { let w = v.w, d = v.d, ox = v.dx || 0, oy = v.dy || 0; const R = E.remate || {}, t = k - (nk - (R.pisos || 0));
+          const RV = v.remate || E.remate || {}; const forma = (k, o, fase) => { let w = v.w, d = v.d, ox = v.dx || 0, oy = v.dy || 0; const R = RV, t = k - (nk - (R.pisos || 0));
+            if (v.panza) { const pz = 1 + v.panza * Math.sin(Math.PI * Math.min(1, k / (nk * 0.76))); w *= pz; d *= pz; }
             if (t > 0 && R.tipo === 'arco') { w -= 2 * R.paso * t * 0.6; d -= 2 * R.paso * t; }
             if (t > 0 && R.tipo === 'lado') { d -= R.paso * t; oy -= R.paso * t / 2; }
             if (E.zigzag && o >= -0.01) ox += (Math.floor(k / 2) % 2 ? 1 : -1) * E.zigzag;
@@ -472,12 +481,12 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             const rO = forma(k, 0, fase), rI = forma(k, -ret, fase), rC = forma(k, -ret - 0.01);
             muro(GV, rC, z - fh, z - 0.38, fh, true);   /* vidrio de este piso (sigue la forma del piso: sirve para remates escalonados) */
             const anillo = E.anillos && k > 0 && k % E.anillos === 0;
-            const cc = E.acento && k % 3 === 0 ? hex(E.acento) : cL; losaJ(anillo ? forma(k, 0.6) : rO, rI, z, anillo ? 1.3 : E.bar === 'maciza' ? 0.5 : 0.38, cc, rnd(seed + k) < 0.3 ? 1 : 0);
+            const cc = E.acento && k % (E.acentoCada || 3) === 0 ? hex(E.acento) : cL; losaJ(anillo ? forma(k, 1.5) : rO, rI, z, anillo ? 1.9 : E.bar === 'maciza' ? 0.5 : 0.38, cc, rnd(seed + k) < 0.3 ? 1 : 0);
             if (k < nk - 1) { if (E.bar === 'vidrio') muro(GB, forma(k, -0.2, fase), z, z + 1.1, fh, false);
               else if (E.bar === 'maciza') muro(GL.__m || (GL.__m = { P: [], N: [] }), forma(k, -0.15, fase), z, z + 0.95, fh, false);
               if (E.plantas) rO.forEach((q, qi) => { if (rnd(seed * 13 + k * 101 + qi) < E.plantas * 0.18) PL.push([q[0] + (cx - q[0]) * 0.04, q[1] + (cy - q[1]) * 0.04, z]); }); } }
           /* Techo según el render: losa cerrada; corona = pretil pegado al borde; pérgola = marco abierto con vigas, plantas y piscina; alero = losa que vuela */
-          const R = E.remate || {}, rT = forma(nk - 1, 0), zT = z + 0.05, tri = (ring, zz, c) => { const pts = ring.map(q => new THREE.Vector2(q[0], q[1])); THREE.ShapeUtils.triangulateShape(pts, []).forEach(tt => tt.forEach(j => { GL.P.push(pts[j].x, pts[j].y, zz); GL.N.push(0, 0, 1); GL.C.push(c[0], c[1], c[2], 0); })); };
+          const R = RV, rT = forma(nk - 1, 0), zT = z + 0.05, tri = (ring, zz, c) => { const pts = ring.map(q => new THREE.Vector2(q[0], q[1])); THREE.ShapeUtils.triangulateShape(pts, []).forEach(tt => tt.forEach(j => { GL.P.push(pts[j].x, pts[j].y, zz); GL.N.push(0, 0, 1); GL.C.push(c[0], c[1], c[2], 0); })); };
           tri(rT, zT, cL.map(x => x * 0.9));
           const cT = E.corona ? hex(E.corona) : cL;
           if (R.techo === 'pergola' || R.techo === 'alero') { const rM = forma(nk - 1, R.techo === 'alero' ? 1.8 : 0.3), rM2 = forma(nk - 1, R.techo === 'alero' ? -1.5 : -0.5);
@@ -487,7 +496,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             for (let k = 0; k < 14; k++) { const q = rT[Math.floor(rnd(seed * 7 + k) * rT.length)]; PL.push([q[0] + (cx - q[0]) * 0.25, q[1] + (cy - q[1]) * 0.25, zT]); } }
           else if (E.corona) losaJ(forma(nk - 1, 0.2), forma(nk - 1, -0.7), z + (R.alto || 3.5), R.alto || 3.5, cT, 0); }); });
       const mk = (g, mat, conUV) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.N, 3));
-        if (conUV) { b.setAttribute('du', new THREE.Float32BufferAttribute(g.U, 2)); b.setAttribute('tg', new THREE.Float32BufferAttribute(g.T, 3)); }
+        if (conUV) { b.setAttribute('du', new THREE.Float32BufferAttribute(g.U, 2)); b.setAttribute('tg', new THREE.Float32BufferAttribute(g.T, 3)); if (g.V) b.setAttribute('vt', new THREE.Float32BufferAttribute(g.V, 3)); }
         if (g.C) b.setAttribute('lc', new THREE.Float32BufferAttribute(g.C, 4)); const m = new THREE.Mesh(b, mat); m.castShadow = true; m.receiveShadow = true; escena.add(m); dieci.push(m); return m; };
       mk(GV, opts.vidMat, true); mk(GL, matL, false); if (GB.P.length) mk(GB, matG, false).castShadow = false;
       if (GL.__m) { const g = GL.__m; g.C = []; for (let i = 0; i < g.P.length / 3; i++) g.C.push(0.93, 0.9, 0.84, 0); mk(g, matL, false); }
@@ -712,15 +721,19 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     if (C3) { const [x0, y0, x1, y1] = CIUDAD3D.caja; bld.features.forEach(f => { const r = f.geometry.coordinates[0], p = r[0]; if (p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1) { f.properties.z3 = 1; zona3.push(f); } }); }
     /* maxzoom bajo: el mapa corta los datos en cuadros una sola vez y al acercar los reusa (antes los recortaba en cada nivel y se demoraba) */
     map.addSource('land', { type: 'geojson', data: land, maxzoom: 13, buffer: 32 }); map.addSource('water', { type: 'geojson', data: water, maxzoom: 13, buffer: 32 });
+    /* Ancho de calle en METROS reales (crece x2 por nivel de zoom, como los edificios): antes se quedaba fijo en píxeles desde zoom 17 y de cerca las calles se veían como hilos.
+       Carril por sentido ESTIMADO: autopista 14 m, avenida 11, terciaria 9, residencial 7, otras 5; la acera suma ext metros. */
+    const anchoCalle = (z0, a0, b0, ext) => { const m = k => ['match', ['get', 'c'], ['motorway', 'trunk'], (14 + ext) * k, ['primary', 'secondary'], (11 + ext) * k, 'tertiary', (9 + ext) * k, 'residential', (7 + ext) * k, (5 + ext) * k];
+      return ['interpolate', ['exponential', 2], ['zoom'], z0, ['match', ['get', 'c'], ['motorway', 'trunk'], a0, b0], 15, m(0.212), 22, m(27.1)]; };
     map.addSource('roads', { type: 'geojson', data: roads, maxzoom: 14, buffer: 32 }); map.addSource('bld', { type: 'geojson', data: bld, maxzoom: 15, buffer: 32 });
     map.addSource('t', { type: 'geojson', data: { type: 'FeatureCollection', features: towers } }); map.addSource('halo', { type: 'geojson', data: halo });
     map.addLayer({ id: 'land', type: 'fill', source: 'land', filter: ['!', ['in', ['get', 's'], ['literal', ['reef', 'physical']]]], paint: { 'fill-color': ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], '#E5EADF', '#F3F1EC'] } });
     map.addLayer({ id: 'water', type: 'fill', source: 'water', filter: ['!=', ['get', 's'], 'physical'], paint: { 'fill-color': '#DCE5E4' } });
     /* Aceras: borde fino y un poco más oscuro bajo cada calle, para que las vías se lean como calles con acera (sutil) */
     map.addLayer({ id: 'aceras', type: 'line', source: 'roads', minzoom: 13, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E6E2DA', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, 1],
-      'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, ['match', ['get', 'c'], ['motorway', 'trunk'], 2.4, 1], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 20, ['primary', 'secondary'], 14, 8.5]] } });
+      'line-width': anchoCalle(13, 2.4, 1, 5) } });
     map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FBFAF7',
-      'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'c'], ['motorway', 'trunk'], 1.2, 0.3], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 14, ['primary', 'secondary'], 9, 5]] } });
+      'line-width': anchoCalle(11, 1.2, 0.3, 0) } });
     map.addLayer({ id: 'halo', type: 'circle', source: 'halo', paint: { 'circle-color': '#54B772', 'circle-blur': 1, 'circle-opacity': 0.0,
       'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 5, 16, 70] } });
     map.addSource('h3', { type: 'geojson', data: h3, maxzoom: 15 });
