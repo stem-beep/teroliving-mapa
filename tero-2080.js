@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.19.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.19.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -109,6 +109,8 @@ const map = new maplibregl.Map({ container: 't2080map', attributionControl: fals
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#DCE5E4' } }] },
   center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 75, antialias: true });
 
+/* Se anota cuándo el mapa terminó de arrancar: con los datos precargados pueden llegar antes o después, y map.loaded() puede dar falso aunque ya haya arrancado */
+let arrancó = false; map.once('load', () => { arrancó = true; });
 let done = 0;
 /* Rapidez: tierra, agua y calles son los mismos archivos que la página ya precargó en la cabecera; si están, se reusan (sin bajar dos veces) */
 const PRE = {}; document.querySelectorAll('link[rel=preload][href*="/data/"]').forEach(l => { const n = l.href.split('/').pop(); if (/^(land|water|roads)\.geojson$/.test(n)) PRE[n] = l.href; });
@@ -444,7 +446,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     }
     /* El recorrido automático queda apagado: compite con la pregunta de abajo (TJ: «no siento que sea fácil de usar») */ void recorrido;
   };
-  if (map.loaded()) go(); else map.on('load', go);
+  if (arrancó || map.loaded()) go(); else map.once('load', go);
 }).catch(e => { $('#carga').textContent = 'No se pudo cargar la ciudad. Recarga la página.'; console.error(e); });
 /* Luna */
 function cambiaTema() { NOCHE = !NOCHE; document.documentElement.classList.toggle('n2080', NOCHE); try { localStorage.setItem('tm3dTema', NOCHE ? 'noche' : 'dia'); } catch (e) {} pintaTema(); if (navigator.vibrate) navigator.vibrate(8); }
