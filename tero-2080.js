@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.10.1 (11 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.11.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -359,11 +359,12 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
 /* Luna */
 $('#luna').addEventListener('click', () => { NOCHE = !NOCHE; document.documentElement.classList.toggle('n2080', NOCHE); try { localStorage.setItem('tm3dTema', NOCHE ? 'noche' : 'dia'); } catch (e) {} pintaTema(); if (navigator.vibrate) navigator.vibrate(8); });
 /* Menú: usa los enlaces del menú del sitio (Webflow), así lo que se agregue allí aparece aquí. */
-const NOTA = { '/panama': 'Revista y guías para conocer Panamá', '/herramientas': 'Calculadora y plan de pagos' };
+const NOTA = { '/panama': 'Revista digital', '/herramientas': 'Calculadora y plan de pagos' };
 function enlaces() {
   const vis = new Set(), out = [];
   document.querySelectorAll('.zw-hm-lista a, .nav-links a').forEach(a => { const h = a.getAttribute('href') || '', t = (a.textContent || '').trim(); if (!t || h === '/' || vis.has(h)) return; vis.add(h); out.push([t, h]); });
-  return out.length ? out : [['Panamá', '/panama'], ['Simulador', '/herramientas'], ['Instagram @teroliving.pa', 'https://www.instagram.com/teroliving.pa']];
+  [['Panamá', '/panama'], ['Simulador', '/herramientas'], ['Instagram @teroliving.pa', 'https://www.instagram.com/teroliving.pa'], ['Instagram @tero_panama', 'https://www.instagram.com/tero_panama']].forEach(x => { if (!vis.has(x[1])) { vis.add(x[1]); out.push(x); } });
+  return out;
 }
 function menu(on) {
   const m = $('#mn');

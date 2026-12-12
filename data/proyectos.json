@@ -15,7 +15,8 @@
     -79.4542621,
     9.0338221
    ],
-   "fuente": "Google Maps: Bosco Di Santa Maria, Blvd. Sta. María. Pisos: sin fuente"
+   "fuente": "Google Maps: Bosco Di Santa Maria, Blvd. Sta. María. Pisos: panamaequity.com: dos torres, 13 y 17 niveles (se usa la más alta) (12 dic 2026)",
+   "pisos": 17
   },
   "casa-bosco": {
    "ll": [
@@ -83,7 +84,8 @@
     -79.4670494,
     9.011403
    ],
-   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar"
+   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar. Pisos: avanzar.boutique (corredor): «42 unidades en 47 pisos» (12 dic 2026)",
+   "pisos": 47
   },
   "awa": {
    "ll": [
@@ -98,7 +100,8 @@
     -79.4685781,
     9.0140625
    ],
-   "fuente": "Google Maps: Aurum Costa del Este"
+   "fuente": "Google Maps: Aurum Costa del Este. Pisos: realtypanama.com (corredor): «Un proyecto de 32 niveles» (12 dic 2026)",
+   "pisos": 32
   },
   "be-living": {
    "ll": [
@@ -121,7 +124,8 @@
     -79.5083572,
     8.9841317
    ],
-   "fuente": "Google Maps: Euphoria ART DISTRIC - Marjalizo, Av. B Sur"
+   "fuente": "Google Maps: Euphoria ART DISTRIC - Marjalizo, Av. B Sur. Pisos: offshorecircle.com (corredor): «40 Floors» (12 dic 2026)",
+   "pisos": 40
   },
   "generation-tower": {
    "ll": [
@@ -152,7 +156,8 @@
     -79.5192071,
     8.9858769
    ],
-   "fuente": "Google Maps: MOVA by B&B Italia, Calle 56 y 57"
+   "fuente": "Google Maps: MOVA by B&B Italia, Calle 56 y 57. Pisos: panamaequity.com: 19 pisos (MOVA tiene tres torres) (12 dic 2026)",
+   "pisos": 19
   },
   "the-hub": {
    "ll": [
@@ -182,7 +187,8 @@
     -79.5307459,
     8.9728035
    ],
-   "fuente": "Google Maps: Vibe - Cinta Costera"
+   "fuente": "Google Maps: Vibe - Cinta Costera. Pisos: panamaequity.com: «19 Floors», Calle 41, Bella Vista (12 dic 2026)",
+   "pisos": 19
   },
   "nuovo-by-armani-casa": {
    "ll": [
@@ -196,14 +202,16 @@
     -79.5308222,
     8.9729984
    ],
-   "fuente": "Google Maps: PH Armonía Bella Vista, C. 41 Este"
+   "fuente": "Google Maps: PH Armonía Bella Vista, C. 41 Este. Pisos: panamaequity.com: «dos torres modernas, cada una con 14 pisos» (12 dic 2026)",
+   "pisos": 14
   },
   "kyte": {
    "ll": [
     -79.5211517,
     8.9879769
    ],
-   "fuente": "Google Maps: Kyte byLiving - Marjalizo, Calle Juan Ramón Poll"
+   "fuente": "Google Maps: Kyte byLiving - Marjalizo, Calle Juan Ramón Poll. Pisos: epkproperties.com (corredor): «El edificio se desarrolla en 14 niveles» (12 dic 2026)",
+   "pisos": 14
   }
  }
 }
