@@ -404,12 +404,12 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     function abreFx(p) {
       fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
       /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
-      if (bldOp === undefined) bldOp = map.getPaintProperty('bld', 'fill-extrusion-opacity'); map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.38);
+      if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.38);
       map.easeTo(Object.assign(encuadre(p, map.getBearing() + 24), { duration: RM ? 0 : 1700, easing: t => 1 - Math.pow(1 - t, 3) }));
       gira2(p);
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
     }
-    function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); fxP = null; if (bldOp !== undefined) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp); bldOp = undefined; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
+    function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); fxP = null; if (bldOp) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp.v === undefined ? null : bldOp.v); bldOp = null; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
       if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { padding: SIN_PAD, duration: RM ? 0 : 1400 })); return true; }
     const cierraFx = () => { if (!fx.classList.contains('on')) return false; atras(cierraFxR); return true; };
     fx.querySelector('.x').onclick = cierraFx;
