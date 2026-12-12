@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.31.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.32.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -147,7 +147,11 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
          la alta al norte, junto al PDC; la baja al sur. Deducido de los renders (el PDC de vidrio a su lado y la ciudad y el cerro Ancón al fondo). ESTIMADO. */
       eje: 97, podio: 7,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
-      torres: [{ cx: 17, w: 29, d: 19, r: 8, pisos: 47 }, { cx: -21, w: 37, d: 34, r: 3.5, pisos: 42, onda: 1 }],
+      /* Brochure oficial (DIECI New Brochure 2025-1-19, p. 19) y plano «Torre Due» 183 m² (Drive comercial, 12 dic 2026):
+         Torre 1 (alta) tipologías A1/A2 113 m², B1/B2 113 m², E 184 m²; Torre 2 (baja) A1/A2, B1/B2, F 183 m² (VERIFICADO).
+         Planta tipo ≈ 4 × 113 + 184 ≈ 640 m² vendibles + núcleo y pasillos ≈ 800 m² por torre (ESTIMADO). El plano de ubicación
+         del 183 m² muestra la Torre 1 alargada de frente y la Torre 2 alargada de lado (ESTIMADO). */
+      torres: [{ cx: 19, w: 23, d: 35, r: 8, pisos: 47 }, { cx: -17, w: 38, d: 22, r: 3.5, pisos: 42, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
       /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
