@@ -108,13 +108,13 @@
   },
   "dieci": {
    "ll": [
-    -79.4677,
-    9.01125
+    -79.46749,
+    9.01161
    ],
-   "fuente": "Lote al sur del Panama Design Center (PDC), frente a la avenida, lado oeste (huellas OSM vía Overture; TJ: «como por PDC»). Ubicado por los renders oficiales: el PDC de vidrio a su lado y la ciudad con el cerro Ancón al fondo. Google Maps marca 9.011403, -79.4670494 (sobre la avenida, a 50 m). Pisos: SkyscraperCity «47p 42p».",
-   "pisos": 47,
-   "ubicacion": "ESTIMADO (lote deducido; confirmar con Marjalizo)",
-   "pisos_etiqueta": "ESTIMADO",
+   "fuente": "Lote confirmado por TJ (12 dic 2026, captura de Google Maps y Street View): esquina noroeste de Av. Costa del Mar con C. Villanueva, Costa del Este, al sur del Panama Design Center (PDC), frente a Botánica Costa del Este (Google 9.0110199, -79.4672769) y a PH Ten Tower. Centro del podio medido sobre las huellas de OSM/Overture. Pisos: calculadora oficial diecipanama.com/calculator (12 dic 2026): Torre Uno con unidades hasta el piso 56 y Torre Due hasta el 49 (mínimo: solo lista unidades a la venta).",
+   "pisos": 56,
+   "ubicacion": "VERIFICADO por TJ (esquina); centro del podio ESTIMADO ±10 m",
+   "pisos_etiqueta": "VERIFICADO",
    "revisado": "12 dic 2026"
   },
   "awa": {

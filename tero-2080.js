@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.33.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.34.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -151,13 +151,22 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
          Altura: el brochure da el piso 37 a ≈ 103–104 m (p. 46–47, VERIFICADO) → 2,8 m por piso; con 47 y 42 pisos (foro, ESTIMADO)
          la Torre 1 llega a ≈ 132 m. Conteo de losas en el render oficial de fachada (3.840 px, 12 dic 2026): Torre 1 = 44 losas sobre el lobby
          de doble altura (≈ 46–47 niveles, coincide con 47); Torre 2 = 38 losas (≈ 40 niveles; el foro decía 42). ESTIMADO hasta la ficha técnica. */
-      eje: 5, podio: 7, fh: 104 / 37,
+      /* 0.34.0: misma regla que todas las torres (pisos x 3,5 m, ESTIMADO) para comparar parejo con las vecinas, cuyas alturas CTBUH
+         incluyen lobby, remate y corona (Ten Tower 221 m / 54 pisos ≈ 4,1 m por piso). La cifra del brochure (piso 37 ≈ 104 m, 2,8 m) daba
+         ≈ 157 m y hacía ver a Dieci mucho más baja que torres con menos pisos. Altura oficial: pendiente con Marjalizo. */
+      eje: 5, podio: 7, fh: 3.5,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
       /* Brochure oficial (DIECI New Brochure 2025-1-19, p. 19) y plano «Torre Due» 183 m² (Drive comercial, 12 dic 2026):
          Torre 1 (alta) tipologías A1/A2 113 m², B1/B2 113 m², E 184 m²; Torre 2 (baja) A1/A2, B1/B2, F 183 m² (VERIFICADO).
          Planta tipo ≈ 4 × 113 + 184 ≈ 640 m² vendibles + núcleo y pasillos ≈ 800 m² por torre (ESTIMADO). El plano de ubicación
          del 183 m² muestra la Torre 1 alargada de frente y la Torre 2 alargada de lado (ESTIMADO). */
-      torres: [{ cx: 25.7, cy: -5.3, w: 20, d: 36, r: 6, pisos: 47 }, { cx: -11, cy: -15.8, w: 36, d: 19, r: 3.5, pisos: 40, onda: 1 }],
+      /* PISOS VERIFICADOS (calculadora oficial diecipanama.com/calculator, 12 dic 2026): unidades en venta de la Torre Uno del piso 11 al 56
+         y de la Torre Due del 11 al 49 (11–16 con unidades C y D). Son las que quedan a la venta: puede haber pisos más altos ya vendidos.
+         El conteo de losas en el render y el «47p 42p» del foro estaban MAL. Altura: 56 x 3,5 m ≈ 196 m la Torre Uno y 49 x 3,5 ≈ 172 m la Due, más el remate abierto (ESTIMADO). */
+      /* LOTE CONFIRMADO POR TJ (12 dic 2026, captura de Google Maps y Street View): esquina noroeste de Av. Costa del Mar con
+         C. Villanueva, entre el PDC (norte) y la avenida (sur), frente a Botánica Costa del Este y a PH Ten Tower. El lote mide
+         ≈ 42 m de norte a sur entre el PDC y la calle, por eso el podio va a 71 × 42 m (ESTIMADO). */
+      torres: [{ cx: 25.7, cy: -2, w: 20, d: 36, r: 6, pisos: 56 }, { cx: -11, cy: -11.5, w: 36, d: 19, r: 3.5, pisos: 49, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
       /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
@@ -168,11 +177,11 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
         pts.push(pts[0]); return pts; },
       anillo(p, pts) { return pts.map(q => this.punto(p, q[0], q[1])); },
       nucleos(p) { return this.torres.map(t => this.anillo(p, this.rr(t, 0))); },
-      piezas(p) { const n = p.u.pisos || 47, fh = p.h / n, out = [], f = (b, h, k, ring, hoyo) => out.push({ type: 'Feature', properties: { b, h, k }, geometry: { type: 'Polygon', coordinates: hoyo ? [ring, hoyo] : [ring] } });
+      piezas(p) { const n = p.u.pisos || 56, fh = p.h / n, out = [], f = (b, h, k, ring, hoyo) => out.push({ type: 'Feature', properties: { b, h, k }, geometry: { type: 'Polygon', coordinates: hoyo ? [ring, hoyo] : [ring] } });
         const P = this.podio * fh;
         /* Podio común con jardín en la cubierta */
-        f(0, P, 'p', this.anillo(p, [[-35.5, -25], [35.5, -25], [35.5, 25], [-35.5, 25], [-35.5, -25]]));
-        f(P, P + 0.6, 'v', this.anillo(p, [[-34.5, -24], [34.5, -24], [34.5, 24], [-34.5, 24], [-34.5, -24]]));
+        f(0, P, 'p', this.anillo(p, [[-35.5, -21], [35.5, -21], [35.5, 21], [-35.5, 21], [-35.5, -21]]));
+        f(P, P + 0.6, 'v', this.anillo(p, [[-34.5, -20], [34.5, -20], [34.5, 20], [-34.5, 20], [-34.5, -20]]));
         this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
           /* Fachada con su color real (vidrio gris azulado), también sobre la torre que se toca, para que no se vea verde */
           f(0, H, 'n', this.anillo(p, this.rr(t, 0.08)));
