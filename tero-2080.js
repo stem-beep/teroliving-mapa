@@ -98,13 +98,13 @@ function pintaTema() {
   /* Ciudad 3D: de noche es «hora azul» como el render oficial de Dieci (suelo gris azulado, calles más oscuras, agua azul profundo) */
   /* TJ (12 dic 2026): el día no debe verse blanco sino como un día real, y la noche no negra sino una noche real.
      Día: mar azul, concreto cálido, verde natural, asfalto. Noche: mar azul profundo, ciudad gris azulada, calles con tono de farol. */
-  if (/[?&]ciudad=3d\b/.test(location.search)) {
+  if (!/[?&]ciudad=0\b/.test(location.search)) {
     map.setPaintProperty('bg', 'background-color', n ? '#10223C' : '#3F82AE'); map.setPaintProperty('water', 'fill-color', n ? '#10223C' : '#3F82AE');
     map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], n ? '#1F2D26' : '#86A872', n ? '#2C323C' : '#CBC6BC']);
     map.setPaintProperty('roads', 'line-color', n ? '#4A3D2E' : '#6E7177');
   }
   cielo3d();
-  if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (/[?&]ciudad=3d\b/.test(location.search) ? '#3E434C' : '#2C2729') : (/[?&]ciudad=3d\b/.test(location.search) ? '#DCD7CC' : '#E6E2DA'));
+  if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (!/[?&]ciudad=0\b/.test(location.search) ? '#3E434C' : '#2C2729') : (!/[?&]ciudad=0\b/.test(location.search) ? '#DCD7CC' : '#E6E2DA'));
   map.setPaintProperty('bld', 'fill-extrusion-color', ['interpolate', ['linear'], ['get', 'h'], 9, n ? '#3A3537' : '#F1EFEA', 60, n ? '#45403F' : '#E7E4DE', 180, n ? '#524C4A' : '#DAD7D0']);
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: n ? '#C9D4E6' : '#FFF8EE', intensity: n ? 0.42 : 0.55 });
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
@@ -127,7 +127,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
    sombras reales según el sol, luz de cielo y árboles en parques y bordes de calle. Las torres TERO siguen siendo las verdes de siempre.
    Rapidez: toda la ciudad de la zona va en 3 piezas (paredes, techos, árboles), una sola textura dibujada en el teléfono (sin descargas). */
 /* Cielo de la ciudad 3D: celeste de día, azul noche con horizonte más claro de noche (solo con ?ciudad=3d) */
-function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciudad=3d\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
+function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !!/[?&]ciudad=0\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
   try { m.setSky({ 'sky-color': n ? '#0F2350' : '#4F93D6', 'horizon-color': n ? '#4A6496' : '#D4E5F2', 'fog-color': n ? '#172440' : '#D9E4EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
 /* 0.38.0 (TJ, 12 dic 2026: «no es solo a las torres, es al mapa entero»): la caja cubre toda la ciudad */
 /* Torres TERO de Costa del Este con su forma y materiales según los renders oficiales (Drive «Proyectos NEW», 12 dic 2026).
@@ -149,7 +149,7 @@ function ciudad3d(map, feats, land, opts) {
   const hor = f => fetch(BASE + 'data/' + f);
   const pide = Promise.all([hor('dieci-horneado.json').then(r => r.json()), hor('dieci-horneado.bin').then(r => r.arrayBuffer())]).catch(() => null);
   return Promise.all([import(THREE_URL), pide]).then(([THREE, HD]) => {
-    if (HD && opts) { const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous'); const base = (document.querySelector('script[src*="teroliving-mapa@"]') || {}).src;
+    if (HD && opts) { const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous'); const base = (/* El script de ESTE mapa (no el de TeroMapa3D, que también viene del repo): con el otro las texturas de Dieci no cargaban y se veía negra */ document.querySelector('script[src*="teroliving-mapa@"][src*="tero-2080.js"]') || {}).src;
       const url = f => base ? base.replace(/tero-2080\.js.*$/, 'data/' + f) : 'data/' + f;
       opts.horneado = { ll: [-79.46749, 9.01161], j: HD[0], bin: HD[1], tex: [tl.load(url('dieci-tarde.jpg')), tl.load(url('dieci-dia.jpg'))] }; }
     const O = maplibregl.MercatorCoordinate.fromLngLat(CIUDAD3D.origen, 0), M = O.meterInMercatorCoordinateUnits();
@@ -717,7 +717,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
 
   const go = () => {
     /* ?ciudad=3d: los edificios de la zona de prueba los dibuja la ciudad 3D propia (ver ciudad3d); fuera de la caja todo sigue igual */
-    const C3 = /[?&]ciudad=3d\b/.test(location.search), zona3 = [];
+    const C3 = !/[?&]ciudad=0\b/.test(location.search), zona3 = [];
     if (C3) { const [x0, y0, x1, y1] = CIUDAD3D.caja; bld.features.forEach(f => { const r = f.geometry.coordinates[0], p = r[0]; if (p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1) { f.properties.z3 = 1; zona3.push(f); } }); }
     /* maxzoom bajo: el mapa corta los datos en cuadros una sola vez y al acercar los reusa (antes los recortaba en cada nivel y se demoraba) */
     map.addSource('land', { type: 'geojson', data: land, maxzoom: 13, buffer: 32 }); map.addSource('water', { type: 'geojson', data: water, maxzoom: 13, buffer: 32 });
@@ -738,7 +738,8 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 5, 16, 70] } });
     map.addSource('h3', { type: 'geojson', data: h3, maxzoom: 15 });
     map.addLayer({ id: 'pistas', type: 'fill', source: 'h3', filter: ['==', ['get', 't'], 'pista'], paint: { 'fill-color': '#D9D5CE' } });
-    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: ['all', ['!=', ['get', 'z3'], 1], ['any', ['>=', ['get', 'h'], 9], ['==', ['get', 'c'], 1]]], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
+    /* Carga: mientras la ciudad 3D se arma, los edificios de la zona se ven como volúmenes simples (antes quedaba vacío varios segundos) */ const fBld = ['all', ['!=', ['get', 'z3'], 1], ['any', ['>=', ['get', 'h'], 9], ['==', ['get', 'c'], 1]]];
+    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: C3 ? fBld.slice(0, 1).concat([fBld[2]]) : fBld, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
       'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } });
     map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': '#CDE6D4', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     /* Torres modeladas: núcleo de la gemela y balcones (ver MODELOS) */
@@ -762,7 +763,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
-    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
+    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', fBld); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
@@ -864,12 +865,18 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       btns.forEach((b, i) => { const r = b.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < d) { d = dd; best = i; } });
       if (Z[best][0] !== actual) { para(); zona(best); } }, 140); }, { passive: true });
     addEventListener('keydown', e => { const i = Z.findIndex(z => z[0] === actual); if (e.key === 'ArrowRight' && i < Z.length - 1) zona(i + 1); if (e.key === 'ArrowLeft' && i > 0) zona(i - 1); if (e.key === 'Escape' && !salirInm() && !cierraFx()) cerrar(); });
-    map.on('click', 't', e => { const id = e.features[0].properties.id; if (pisoP && pisoP.id === id) return; const p = proj.find(q => q.id === id); if (p) ficha(p); });
+    const tocaT = e => { if (e.originalEvent.__t) return; e.originalEvent.__t = 1; const id = e.features[0].properties.id; if (pisoP && pisoP.id === id) return; const p = proj.find(q => q.id === id); if (p) ficha(p); };
+    map.on('click', 't', tocaT);
     /* Al pasar el cursor, la torre se ilumina y crece un poco; su nombre se ve aunque estuviera escondido */
     map.addLayer({ id: 'tH', type: 'fill-extrusion', source: 't', filter: ['==', ['get', 'id'], ''], paint: { 'fill-extrusion-color': '#3FA463', 'fill-extrusion-height': ['*', ['get', 'h'], 1.05], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     let hov = '';
     map.on('mousemove', 't', e => { const id = e.features[0].properties.id; if (id === hov) return; hov = id; map.getCanvas().style.cursor = 'pointer'; map.setFilter('tH', ['==', ['get', 'id'], id]);
       labels.forEach(L => L.el.classList.toggle('foco', L.ps.some(p => p.id === id))); });
+    /* Torres con forma propia (Dieci y ESTILOS_TERO): el prisma verde queda a ras de piso, así que se tocan con un volumen invisible de su altura real (antes solo respondía la base) */
+    map.addLayer({ id: 'thit', type: 'fill-extrusion', source: 't', filter: ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], paint: { 'fill-extrusion-color': '#000000', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 } });
+    map.on('click', 'thit', tocaT);
+    map.on('mousemove', 'thit', e => { map.getCanvas().style.cursor = 'pointer'; const id = e.features[0].properties.id; labels.forEach(L => L.el.classList.toggle('foco', L.ps.some(p => p.id === id))); });
+    map.on('mouseleave', 'thit', () => { map.getCanvas().style.cursor = ''; labels.forEach(L => L.el.classList.remove('foco')); });
     map.on('mouseleave', 't', () => { hov = ''; map.getCanvas().style.cursor = ''; map.setFilter('tH', ['==', ['get', 'id'], '']); labels.forEach(L => L.el.classList.remove('foco')); });
 
     /* Fotos del proyecto: se leen de su página (misma web), en la versión optimizada de Webflow más cercana al ancho de la pantalla */
@@ -992,13 +999,13 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     let fxB0 = 0;
     /* Zoom que se endereza (TJ, 12 dic 2026): al acercarse con la rueda o pellizcando, la cámara va bajando hacia una vista frontal
        (55° lejos → 80° de cerca) y, ya cerca, encuadra la torre TERO más próxima de frente para que se vea imponente. */
-    let zrId = null, zrT = 0, zU = false; const usaZoom = e => !!e.originalEvent || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
+    let zrId = null, zrT = 0, zU = false, zP = null; map.on('wheel', e => { zP = e.lngLat; }); map.on('touchmove', e => { if (e.points && e.points.length > 1) zP = map.unproject(e.points[0].add(e.points[1]).div(2)); }); const usaZoom = e => !!e.originalEvent || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
     const pitchZoom = z => Math.max(50, Math.min(80, 55 + (z - 14.6) * 9));
     map.on('zoom', e => { if (!usaZoom(e) || fx.classList.contains('on')) return; zU = true; const z = map.getZoom(), pt = pitchZoom(z);
       if (Math.abs(map.getPitch() - pt) > 0.5) map.setPitch(pt);
       if (z < 15.6 && zrId) { zrId = window.__zr2080 = null; map.setMaxZoom(18.3); map.scrollZoom.enable(); map.touchZoomRotate.enable(); } });
     map.on('zoomend', e => { const u = zU; zU = false; if (!u || fx.classList.contains('on')) return; const z = map.getZoom(); if (z < 16.2) return;
-      const c = map.getCenter(), km = 111320 * Math.cos(c.lat * Math.PI / 180); let best = null, bd = 450;
+      /* Torre elegida = la más cercana a DONDE se hizo zoom (puntero o pellizco), no al centro de la pantalla */ const c = zP || map.getCenter(), km = 111320 * Math.cos(c.lat * Math.PI / 180); let best = null, bd = 600;
       proj.forEach(p => { const d = Math.hypot((p.u.ll[0] - c.lng) * km, (p.u.ll[1] - c.lat) * 110570); if (d < bd) { bd = d; best = p; } });
       if (!best || best.id === zrId) return; zrId = window.__zr2080 = best.id; clearTimeout(zrT); /* Ya encuadrada la torre, seguir acercando va hacia ella (al centro), no hacia el puntero */ map.scrollZoom.enable({ around: 'center' }); map.touchZoomRotate.enable({ around: 'center' });
       zrT = setTimeout(() => { if (fx.classList.contains('on')) return; const b = rumboLibre(best, map.getBearing(), 78), en = encuadre(best, b, true, 78);
