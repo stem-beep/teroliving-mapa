@@ -121,7 +121,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* Cielo de la ciudad 3D: celeste de día, azul noche con horizonte más claro de noche (solo con ?ciudad=3d) */
 function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciudad=3d\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
   try { m.setSky({ 'sky-color': n ? '#0A1430' : '#BFD6EA', 'horizon-color': n ? '#6B4A5E' : '#F2F1EC', 'fog-color': n ? '#141B2E' : '#F3F1EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
-const CIUDAD3D = { caja: [-79.487, 8.998, -79.432, 9.042], origen: [-79.4595, 9.02] };
+/* 0.38.0 (TJ, 12 dic 2026: «no es solo a las torres, es al mapa entero»): la caja cubre toda la ciudad */
+const CIUDAD3D = { caja: [-79.62, 8.88, -79.30, 9.12], origen: [-79.4595, 9.02] };
 function ciudad3d(map, feats, land, opts) {
   const T0 = performance.now();
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
@@ -177,24 +178,29 @@ function ciudad3d(map, feats, land, opts) {
 
     /* Árboles: copas redondeadas en parques y zonas verdes de la caja (posiciones fijas, no aleatorias en cada carga) */
     const arb = [], [x0, y0, x1, y1] = CIUDAD3D.caja;
-    land.features.filter(f => ['forest', 'tree', 'grass', 'shrub', 'park'].includes(f.properties.s)).forEach((f, fi) => {
+    /* Con la ciudad entera hay topes de árboles y faroles: se reparten primero cerca de las torres TERO (lo que la gente mira de cerca) */
+    const focos = (opts && opts.torres || []).map(t => t.geometry.coordinates[0][0]).concat(opts && opts.modelo && opts.modelo.length ? [opts.modelo[0].geometry.coordinates[0][0]] : []);
+    const cerca = c => { let d = 1e9; focos.forEach(q => { d = Math.min(d, Math.hypot(c[0] - q[0], c[1] - q[1])); }); return d; };
+    const primero = g => g.type === 'LineString' ? g.coordinates[0] : g.type === 'MultiLineString' || g.type === 'Polygon' ? g.coordinates[0][0] : g.coordinates[0][0][0];
+    const porCercania = fs => fs.map(f => [cerca(primero(f.geometry)), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    porCercania(land.features.filter(f => ['forest', 'tree', 'grass', 'shrub', 'park'].includes(f.properties.s))).forEach((f, fi) => {
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
       polys.forEach(pc => { const r = pc[0]; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; r.forEach(p => { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); });
         if (bx1 < x0 || bx0 > x1 || by1 < y0 || by0 > y1) return;
         const paso = 0.00018; let k = 0;
         for (let x = Math.max(bx0, x0); x < Math.min(bx1, x1); x += paso) for (let y = Math.max(by0, y0); y < Math.min(by1, y1); y += paso) {
           k++; const jx = x + (rnd(fi * 7 + k) - 0.5) * paso, jy = y + (rnd(fi * 13 + k) - 0.5) * paso;
-          if (inRing([jx, jy], r) && arb.length < 5000) arb.push(loc([jx, jy]).concat(4 + rnd(k) * 5)); } });
+          if (inRing([jx, jy], r) && arb.length < 9000) arb.push(loc([jx, jy]).concat(4 + rnd(k) * 5)); } });
     });
     /* Árboles de calle: uno cada ~14 m a ambos lados de avenidas y calles principales (aceras arboladas, como en Costa del Este) */
     const arbP = [];
-    if (opts && opts.calles) opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk'].includes(f.properties.c)).forEach((f, fi) => {
+    if (opts && opts.calles) porCercania(opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk'].includes(f.properties.c))).forEach((f, fi) => {
       const ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
       const off = f.properties.c === 'trunk' ? 17 : f.properties.c === 'primary' ? 12 : 9, dest = ['trunk', 'primary'].includes(f.properties.c) ? arbP : arb;
       ls.forEach(l => { let resto = 0; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1];
         if ((a[0] < x0 || a[0] > x1 || a[1] < y0 || a[1] > y1)) continue;
         const A = loc(a), B = loc(b), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1) continue; const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-        for (let d = resto; d < L; d += 14) { [1, -1].forEach(sd => { if (dest.length < 9000) dest.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd, 3.5 + rnd(fi * 31 + d) * 2.5]); }); }
+        for (let d = resto; d < L; d += 14) { [1, -1].forEach(sd => { if (dest.length < 18000) dest.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd, 3.5 + rnd(fi * 31 + d) * 2.5]); }); }
         resto = (resto + 14 - (L % 14)) % 14; } });
     });
     /* Sombras de las torres TERO y de Dieci: piezas invisibles que solo proyectan sombra (las torres se siguen viendo como siempre) */
@@ -236,7 +242,9 @@ function ciudad3d(map, feats, land, opts) {
           float fw = fwidth(vMapUv.y), rr = hs(floor(vMapUv) + vCg.a);
           float on = step(0.6, rr) * (0.45 + 0.55 * hs(floor(vMapUv) * 3.1 + vCg.a)) * vidr * uNoche;
           vec3 calido = mix(vec3(1.0, 0.55, 0.26), vec3(1.0, 0.78, 0.55), hs(floor(vMapUv) * 1.7 + vCg.a));
-          totalEmissiveRadiance += on * calido * (0.25 + 0.9 * gradN) * 0.8;`);
+          float fx = fract(vMapUv.x * 2.), fy = fract(vMapUv.y), ctr = 1. - min(1., abs(fx - 0.5) * 1.7);
+          float mue = step(fy, 0.42) * step(0.5, hs(floor(vMapUv * vec2(4., 1.)) + vCg.a * 1.3)) * step(0.2, fx) * step(fx, 0.85);
+          totalEmissiveRadiance += on * calido * (0.18 + 0.75 * gradN + 0.35 * ctr) * (1. - 0.75 * mue) * 0.8;`);
     };
     const matR = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 });
     const muros = new THREE.Mesh(geo, matF), techos = new THREE.Mesh(geoR, matR);
@@ -305,13 +313,13 @@ function ciudad3d(map, feats, land, opts) {
     }
     /* Faroles de calle: de noche, luz cálida y su charco de luz en el pavimento (como calle recién mojada) */
     const far = [];
-    if (opts && opts.calles) opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk', 'residential'].includes(f.properties.c)).forEach((f, fi) => {
+    if (opts && opts.calles) porCercania(opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk', 'residential'].includes(f.properties.c))).forEach((f, fi) => {
       const ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
       const off = f.properties.c === 'trunk' ? 13 : f.properties.c === 'primary' ? 9 : f.properties.c === 'residential' ? 5 : 7;
       ls.forEach(l => { let resto = 0; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1];
         if ((a[0] < x0 || a[0] > x1 || a[1] < y0 || a[1] > y1)) continue;
         const A = loc(a), B = loc(b), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1) continue; const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-        for (let d = resto; d < L; d += 32) { [1, -1].forEach(sd => { if (far.length < 6000) far.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd]); }); }
+        for (let d = resto; d < L; d += 32) { [1, -1].forEach(sd => { if (far.length < 22000) far.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd]); }); }
         resto = (resto + 32 - (L % 32)) % 32; } });
     });
     const cvL = document.createElement('canvas'); cvL.width = cvL.height = 64; const gL = cvL.getContext('2d'), rg = gL.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -325,9 +333,11 @@ function ciudad3d(map, feats, land, opts) {
     /* Palmeras en avenidas (Costa del Este y Santa María): tronco delgado y penacho de hojas que caen */
     const palmG = (() => { const P2 = [], C2 = [], tr = [0.42, 0.36, 0.30], ho = [0.28, 0.45, 0.24];
       for (let k = 0; k < 6; k++) { const a0 = k / 6 * 6.283, a1 = (k + 1) / 6 * 6.283; [[a0, 0], [a1, 0], [a1, 1], [a0, 0], [a1, 1], [a0, 1]].forEach(([a, z]) => { const r = z ? 0.16 : 0.24; P2.push(Math.cos(a) * r, Math.sin(a) * r, z * 9); C2.push(...tr); }); }
-      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + 0.3, ca = Math.cos(a), sa = Math.sin(a), px = -sa * 0.55, py = ca * 0.55;
-        const m = [ca * 2.2, sa * 2.2, 9.9], t = [ca * 4.4, sa * 4.4, 8.0], b = [0, 0, 9];
-        [b, [m[0] + px, m[1] + py, m[2]], m, b, m, [m[0] - px, m[1] - py, m[2]], m, [m[0] + px, m[1] + py, m[2]], t, m, t, [m[0] - px, m[1] - py, m[2]]].forEach(v => { P2.push(...v); C2.push(...ho); }); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283 + 0.3, ca = Math.cos(a), sa = Math.sin(a), cae = 0.7 + (k % 3) * 0.35; let prev = null;
+        for (let j = 1; j <= 4; j++) { const t = j / 4, r = 4.6 * t, z = 9 + 1.3 * t - cae * 2.4 * t * t, wd = 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.1)), px = -sa * wd, py = ca * wd;
+          const L1 = [ca * r + px, sa * r + py, z], R1 = [ca * r - px, sa * r - py, z - 0.12];
+          const tri = prev ? [prev[0], L1, R1, prev[0], R1, prev[1]] : [[0, 0, 9], L1, R1];
+          tri.forEach(v => { P2.push(...v); C2.push(ho[0] * (0.8 + 0.2 * t), ho[1] * (0.8 + 0.25 * t), ho[2]); }); prev = [L1, R1]; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C2, 3)); g.computeVertexNormals(); return g; })();
     const palmas = new THREE.InstancedMesh(palmG, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, flatShading: true }), arbP.length);
     arbP.forEach((a, i) => { const s = 0.85 + rnd(i * 7) * 0.35; ps.set(a[0], a[1], 0); sc.set(s, s, s); qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd(i) * 6.28); m4.compose(ps, qz, sc); palmas.setMatrixAt(i, m4); });
@@ -338,7 +348,8 @@ function ciudad3d(map, feats, land, opts) {
     sol.position.set(-Math.sin(az) * Math.cos(al) * 3000, -Math.cos(az) * Math.cos(al) * 3000, Math.sin(al) * 3000); sol.castShadow = true;
     const movil = matchMedia('(max-width: 760px)').matches;
     sol.shadow.mapSize.set(movil ? 2048 : 4096, movil ? 2048 : 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.6;
-    Object.assign(sol.shadow.camera, { left: -3200, right: 3200, top: 3200, bottom: -3200, near: 10, far: 7000 });
+    Object.assign(sol.shadow.camera, { left: -2600, right: 2600, top: 2600, bottom: -2600, near: 10, far: 7000 });
+    const solDir = sol.position.clone(); let solC = null;
     escena.add(sol, sol.target);
 
     let renderer, camara = new THREE.Camera(), listo = false, envDia = null, envNoche = null;
@@ -355,7 +366,7 @@ function ciudad3d(map, feats, land, opts) {
         env.add(domo); envDia = pm.fromScene(env, 0.02).texture;
         /* Noche: cielo azul profundo con el último resplandor cálido en el horizonte; el vidrio lo refleja como en los renders */
         domo.material = new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: domo.material.vertexShader,
-          fragmentShader: 'varying vec3 p; void main(){ float t = clamp(p.z*0.5+0.5,0.,1.); vec3 c = mix(vec3(.05,.04,.05), vec3(.95,.45,.22), smoothstep(.38,.5,t)); c = mix(c, vec3(.42,.25,.45), smoothstep(.5,.6,t)); c = mix(c, vec3(.03,.06,.16), smoothstep(.6,.85,t)); gl_FragColor = vec4(c,1.); }' });
+          fragmentShader: 'varying vec3 p; void main(){ float t = clamp(p.z*0.5+0.5,0.,1.); vec3 c = mix(vec3(.03,.03,.05), vec3(.40,.26,.30), smoothstep(.38,.5,t)); c = mix(c, vec3(.16,.14,.30), smoothstep(.5,.6,t)); c = mix(c, vec3(.03,.06,.16), smoothstep(.6,.85,t)); gl_FragColor = vec4(c,1.); }' });
         envNoche = pm.fromScene(env, 0.02).texture; escena.environment = envDia;
         renderer.shadowMap.needsUpdate = true; listo = true;
       },
@@ -366,6 +377,8 @@ function ciudad3d(map, feats, land, opts) {
         camara.projectionMatrix = base.multiply(tr);
         const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; sol.intensity = n ? 0.12 : 1.5; cielo.intensity = n ? 0.22 : 0.75; cielo.color.set(n ? 0x6F86B8 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2420 : 0xBFB6A6);
           escena.environment = n ? envNoche : envDia; escena.environmentIntensity = n ? 0.22 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
+        /* La sombra sigue al centro de la vista (la ciudad entera no cabe en un solo mapa de sombra con buena definición) */
+        const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
         renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
       } };
     map.addLayer(capa, opts && opts.antes);
