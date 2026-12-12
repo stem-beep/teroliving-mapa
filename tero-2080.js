@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.34.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.35.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -101,7 +101,7 @@ function pintaTema() {
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
   if (map.getLayer('losas')) map.setPaintProperty('losas', 'fill-extrusion-color', n ? '#5C5654' : '#FBFAF7');
-  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#C4BCAE', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#E8D9BC' : '#F2EDE4']);
+  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#C4BCAE', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', 'w', n ? '#2F6F86' : '#8CC3D1', n ? '#E8D9BC' : '#F2EDE4']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
@@ -154,7 +154,10 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       /* 0.34.0: misma regla que todas las torres (pisos x 3,5 m, ESTIMADO) para comparar parejo con las vecinas, cuyas alturas CTBUH
          incluyen lobby, remate y corona (Ten Tower 221 m / 54 pisos ≈ 4,1 m por piso). La cifra del brochure (piso 37 ≈ 104 m, 2,8 m) daba
          ≈ 157 m y hacía ver a Dieci mucho más baja que torres con menos pisos. Altura oficial: pendiente con Marjalizo. */
-      eje: 5, podio: 7, fh: 3.5,
+      /* 0.35.0 (TJ, 12 dic 2026): 2,8 m por piso VERIFICADO por TJ en la ficha técnica del Drive (coincide con piso 37 ≈ 104 m del brochure).
+         Torre Uno 56 pisos ≈ 157 m y Torre Due 49 ≈ 137 m, más el remate abierto. El lobby ocupa 3 pisos (podio de 3 niveles).
+         ?piso=3.5 permite comparar en el sitio de prueba (solo Dieci). */
+      eje: 5, podio: 3, fh: (function () { const v = parseFloat(new URLSearchParams(location.search).get('piso')); return v > 2 && v < 5 ? v : 2.8; })(),
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
       /* Brochure oficial (DIECI New Brochure 2025-1-19, p. 19) y plano «Torre Due» 183 m² (Drive comercial, 12 dic 2026):
          Torre 1 (alta) tipologías A1/A2 113 m², B1/B2 113 m², E 184 m²; Torre 2 (baja) A1/A2, B1/B2, F 183 m² (VERIFICADO).
@@ -186,8 +189,10 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
           /* Fachada con su color real (vidrio gris azulado), también sobre la torre que se toca, para que no se vea verde */
           f(0, H, 'n', this.anillo(p, this.rr(t, 0.08)));
           for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.6, i * fh, 'b', this.anillo(p, this.rr(t, 1.0, t.onda ? (i % 2) * 0.5 : null))); }
-          /* Remate: marco abierto sobre la azotea y jardín */
-          f(H, H + 1.2, 'v', this.anillo(p, this.rr(t, -3)));
+          /* Piso de piscina sobre el último piso residencial, en cada torre (TJ, 12 dic 2026). Altura del nivel ≈ 5 m ESTIMADO:
+             losa, agua y el marco abierto del remate que se ve en los renders. */
+          f(H, H + 0.9, 'p', this.anillo(p, this.rr(t, 0)));
+          f(H + 0.9, H + 1.3, 'w', this.anillo(p, this.rr(t, -4)));
           f(H + 4.6, H + 5.2, 'c', this.anillo(p, this.rr(t, 1.5)), this.anillo(p, this.rr(t, 0.2)).reverse()); });
         return out; }
     }
@@ -255,7 +260,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.addLayer({ id: 'losas', type: 'fill-extrusion', source: 'losas', minzoom: 13.8, paint: { 'fill-extrusion-color': '#FBFAF7', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 't');
     { const sp = map.setPaintProperty.bind(map); map.setPaintProperty = (l, k, v, o) => { sp(l, k, v, o); if (l === 'bld' && k === 'fill-extrusion-opacity' && map.getLayer('losas')) sp('losas', k, v == null ? 0.9 : v, o); }; }
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
-    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#C4BCAE', 'p', '#ECE6DC', 'v', '#7FA77F', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#C4BCAE', 'p', '#ECE6DC', 'v', '#7FA77F', 'w', '#8CC3D1', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
