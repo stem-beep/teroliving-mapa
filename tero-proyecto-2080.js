@@ -1,5 +1,5 @@
 /*!
- * TERO Living · Página de proyecto «2080» (/proyectos/slug) 0.2.0 (12 dic 2026). EN PRUEBA, sin aprobar.
+ * TERO Living · Página de proyecto «2080» (/proyectos/slug) 0.2.1 (12 dic 2026). EN PRUEBA, sin aprobar.
  * Solo se activa en modo 2080 (la pestaña vino del Mapa 2080: sessionStorage tero2080modo, o ?mapa=2080 / ?ficha=2080).
  * Sin el modo no hace nada y la página sigue con TeroProyecto 1 (tero-proyecto.js).
  * Capítulos: portada con la torre en 3D girando y sus pisos encendiéndose → cifras y relato → una foto a pantalla completa
@@ -167,7 +167,7 @@
       function cam(b) {
         /* Mismo cálculo de perspectiva que el mapa (distancia al centro = 1,5 × alto): la punta de la torre queda en «arriba» y la base en «abajo» */
         var W = caja.clientWidth, Hh = caja.clientHeight, P = pc(), th = 62 * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), lat = cy * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
-        var arriba = P ? 96 : 86, abajo = P ? Hh - 56 : Hh * 0.56, f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * 0.9;
+        var arriba = P ? 96 : 86, abajo = P ? Hh - 56 : Hh * 0.56, f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * 0.74;
         var g = -oy * f / (f * cs + oy * sn), T = A - oy, hp = (T * (g * sn + f) - f * g * cs) / (f * sn + T * cs);
         var z = Math.max(14.4, Math.min(18.2, Math.log2(Math.max(hp, 1) / (H * ppm0))));
         var dd = -g / (ppm0 * Math.pow(2, z)), br = b * Math.PI / 180;
@@ -182,7 +182,7 @@
           map.addLayer({ id: 'piso', type: 'circle', source: 'c', paint: { 'circle-color': C.t, 'circle-opacity': NOCHE ? 0.14 : 0.1, 'circle-blur': 1, 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 14, 30, 18, 420] } });
           map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': C.t, 'fill-extrusion-height': H, 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
           map.addLayer({ id: 'p', type: 'fill-extrusion', source: 'p', filter: ['<', ['get', 'i'], 0], paint: { 'fill-extrusion-color': C.l, 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92 } });
-          map.addLayer({ id: 'v', type: 'fill-extrusion', source: 'v', paint: { 'fill-extrusion-color': C.v, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.55 } });
+          map.addLayer({ id: 'v', type: 'fill-extrusion', source: 'v', paint: { 'fill-extrusion-color': C.v, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.4 } });
           map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
           cam(rumbo); ok(map);
           /* Pisos: se encienden de abajo hacia arriba y luego una franja de luz sube despacio, una y otra vez */
