@@ -327,6 +327,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const pagoMes = (monto, tasa) => { const i = tasa / 100 / 12, n = FIN.years * 12; return monto * i / (1 - Math.pow(1 + i, -n)); };
     const esPC = () => innerWidth >= 900;
     const fx = $('#fx'), fxHo = fx.querySelector('.ho');
+    window.__m2080 = map; /* para revisar la cámara desde la consola */
     let fxP = null, orbita = false, tOrb = 0; const SIN_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
     function encuadre(p) {
       /* Se usa «padding» (no «offset»): MapLibre calcula el offset con la cámara de partida y falla al cambiar inclinación.
