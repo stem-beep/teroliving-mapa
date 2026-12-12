@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.17.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.17.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -69,7 +69,7 @@ function aviones() {
   const pos = d => [TH[0] + d * Math.sin(RB) / (R * kk), TH[1] + d * Math.cos(RB) / R];   // d en metros a lo largo de la pista (negativo = antes del umbral)
   const forma = (c, alt) => { const s = Math.sin(RB), co = Math.cos(RB), p = (x, y) => [c[0] + (x * co + y * s) / (R * kk), c[1] + (-x * s + y * co) / R];
     const m = [[0, 130], [12, 100], [12, 22], [118, -12], [118, -30], [12, -18], [12, -92], [46, -118], [46, -132], [0, -122]];
-    const E = 1.7; return [[...m.map(q => p(q[0] * E, q[1] * E)), ...m.slice(1, -1).reverse().map(q => p(-q[0] * E, q[1] * E)), p(0, 130 * E)]]; };
+    /* De lejos se agranda para que se vea; de cerca queda a tamaño real (~40 m) */ const E = Math.min(1.7, Math.max(0.16, 0.16 * Math.pow(2, 15.5 - map.getZoom()))); return [[...m.map(q => p(q[0] * E, q[1] * E)), ...m.slice(1, -1).reverse().map(q => p(-q[0] * E, q[1] * E)), p(0, 130 * E)]]; };
   const D0 = 18000, V = 75, TOUCH = 400, ROLL = 1900, ciclo = (D0 + TOUCH) / V + 40;
   const uno = t => { const s = t % ciclo; let d, alt;
     if (s * V < D0 + TOUCH) { d = -D0 + s * V; alt = Math.max(0, (TOUCH - d) * Math.tan(3 * Math.PI / 180)); }
