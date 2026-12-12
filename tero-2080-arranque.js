@@ -1,6 +1,6 @@
-/* TeroMapa2080Arranque 0.41.0 (12 dic 2026). Solo en Inicio. Con ?mapa=2080 recuerda el modo en la pestaña, precarga datos y carga tero-2080.js (mismo commit y SRI que el script TeroMapa2080 del pie: actualizar los dos juntos). ?mapa=0 lo apaga. Al volver a «/» desde otra página con el modo encendido agrega ?mapa=2080. Land, water y roads los precarga TeroMapa3DEspera. */
+/* TeroMapa2080Arranque 0.42.0 (12 dic 2026). Solo en Inicio. Con ?mapa=2080 recuerda el modo en la pestaña, precarga datos y carga tero-2080.js (mismo commit y SRI que el script TeroMapa2080 del pie: actualizar los dos juntos). ?mapa=0 lo apaga. Al volver a «/» desde otra página con el modo encendido agrega ?mapa=2080. Land, water y roads los precarga TeroMapa3DEspera. */
 (function () {
-  var C = 'ac365234d8cf7b616352c7cd2af5bfd14f2268de', I = 'sha384-GHJdXy5CO5jI8TMTJF3PXLI7ofkY5hKMjDS7ukZ8Z03ZPvCBwiFzHeBLvT0qAMQH', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
+  var C = 'a157f962b6c96c24e46bcbc3bd426324eb157d0a', I = 'sha384-EdEEXak3UOHxC+41wP+5yYvq9AsbdVhPhZMTJffoMXDeWAuxf+yrYKeuuDxJnAwM', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
   try {
     if (/[?&]mapa=0\b/.test(q)) { sessionStorage.removeItem(K); return; }
     if (/[?&]mapa=2080\b/.test(q)) { sessionStorage.setItem(K, '1'); on = true; }
