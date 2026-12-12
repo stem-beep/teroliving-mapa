@@ -130,6 +130,16 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciudad=3d\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
   try { m.setSky({ 'sky-color': n ? '#0F2350' : '#4F93D6', 'horizon-color': n ? '#4A6496' : '#D4E5F2', 'fog-color': n ? '#172440' : '#D9E4EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
 /* 0.38.0 (TJ, 12 dic 2026: «no es solo a las torres, es al mapa entero»): la caja cubre toda la ciudad */
+/* Torres TERO de Costa del Este con su forma y materiales según los renders oficiales (Drive «Proyectos NEW», 12 dic 2026).
+   Misma receta que Dieci, aplicada con parámetros (escala a cualquier proyecto nuevo con solo agregar su ficha aquí).
+   Medidas de planta, podio y colores: ESTIMADO por lectura de renders; pisos: los de data/proyectos.json. */
+const ESTILOS_TERO = {
+  madero: { vol: [{ w: 36, d: 16, r: 1 }, { w: 16, d: 20, r: 1, dy: -17 }], losa: '#E6DCC8', bar: 'vidrio', acento: '#C8946A', corona: '#2B2B2B', podio: { pisos: 4, w: 44, d: 44, color: '#6E4E3A' }, plantas: 0.1 },
+  aurum: { vol: [{ w: 48, d: 16, r: 8, onda: true }], losa: '#F2F0EC', bar: 'vidrio', corona: '#9A5A30', podio: { pisos: 5, w: 56, d: 30, color: '#B59A7A' }, plantas: 0.05 },
+  'generation-tower': { vol: [{ w: 16, d: 40, r: 1, dx: -8, dy: 10, hf: 0.86 }, { w: 38, d: 16, r: 1, dx: 12, dy: -12 }], losa: '#1F2C44', bar: 'no', vuelo: 0.3, podio: { pisos: 5, w: 60, d: 56, color: '#3A3D42' }, plantas: 0 },
+  ipanema: { vol: [{ w: 18, d: 31, r: 9, dx: -16, dy: -3, hf: 0.86 }, { w: 18, d: 31, r: 9, dx: 16, dy: 3 }], losa: '#ECE6DA', bar: 'vidrio', podio: { pisos: 3, w: 64, d: 44, color: '#E8E2D6' }, plantas: 0.15 },
+  bioma: { vol: [{ w: 22, d: 60, r: 11 }], losa: '#F1EEE8', bar: 'vidrio', vuelo: 2.2, corona: '#F1EEE8', podio: { pisos: 6, w: 70, d: 50, color: '#8A6A4E' }, plantas: 0.4 }
+};
 const CIUDAD3D = { caja: [-79.62, 8.88, -79.30, 9.12], origen: [-79.4595, 9.02] };
 function ciudad3d(map, feats, land, opts) {
   const T0 = performance.now();
@@ -424,6 +434,48 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
           sc.set(s_, s_, s_ * 1.15); qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd(i + c) * 6.28); m4.compose(ps, qz, sc); jm.setMatrixAt(k, m4); col.setHSL(0.27 + rnd(i * 11 + c) * 0.05, 0.45, 0.22 + rnd(i * 13 + c) * 0.12); jm.setColorAt(k, col); k++; } });
         jm.castShadow = true; dieci.push(jm); escena.add(jm); }
       opts.ledM = ledM; }
+    /* Torres TERO con estilo (ESTILOS_TERO): núcleo de vidrio con cuartos, losa por piso que vuela, baranda, plantas, corona y podio */
+    if (opts && opts.torresEstilo && opts.torresEstilo.length && opts.vidMat) {
+      const rrJ = (cx, cy, w, d, r, o, fase) => { const W = w / 2 + o, D = d / 2 + o, R = Math.max(0.3, Math.min(r + o * 0.4, W, D)), pts = [];
+        [[W - R, D - R, 0], [-W + R, D - R, 90], [-W + R, -D + R, 180], [W - R, -D + R, 270]].forEach(([x, y, a0]) => {
+          for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; pts.push([cx + x + R * Math.cos(a), cy + y + R * Math.sin(a)]); }
+          if (fase !== undefined && (a0 === 0 || a0 === 180)) { const sg = a0 === 0 ? 1 : -1; for (let i = 1; i < 12; i++) { const u = i / 12, x2 = sg * (W - R - 2 * (W - R) * u); pts.push([cx + x2, cy + sg * (D + 1.3 * Math.max(0, Math.sin(Math.PI * (2 * u + fase)))) ]); } } });
+        return pts; };
+      const GV = { P: [], N: [], U: [], T: [] }, GL = { P: [], N: [], C: [] }, GB = { P: [], N: [] }, PL = [];
+      const hex = c => { const v = new THREE.Color(c); return [v.r, v.g, v.b]; };
+      const muro = (g, r, z0, z1, fh, conUV) => { const n = r.length; let u = 0; let area = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; } const sg = area > 0 ? 1 : -1;
+        for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue; const nx = sg * (b[1] - a[1]) / L, ny = -sg * (b[0] - a[0]) / L;
+          [[a, z0, u], [b, z0, u + L], [b, z1, u + L], [a, z0, u], [b, z1, u + L], [a, z1, u]].forEach(v => { g.P.push(v[0][0], v[0][1], v[1]); g.N.push(nx, ny, 0); if (conUV) { g.U.push(v[2] / 1.6, v[1] / fh); g.T.push((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0); } }); u += L; } return sg; };
+      const losaJ = (rOut, rIn, z, esp, c, led) => { const n = rOut.length; let area = 0; for (let i = 0; i < n; i++) { const a = rOut[i], b = rOut[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; } const sg = area > 0 ? 1 : -1;
+        for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, a = rOut[i], b = rOut[i2], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue; const nx = sg * (b[1] - a[1]) / L, ny = -sg * (b[0] - a[0]) / L;
+          [[a, z - esp], [b, z - esp], [b, z], [a, z - esp], [b, z], [a, z]].forEach(v => { GL.P.push(v[0][0], v[0][1], v[1]); GL.N.push(nx, ny, 0); GL.C.push(c[0], c[1], c[2], led); });
+          const ai = rIn[i], bi = rIn[i2]; [[ai, z], [bi, z], [b, z], [ai, z], [b, z], [a, z]].forEach(v => { GL.P.push(v[0][0], v[0][1], v[1]); GL.N.push(0, 0, 1); GL.C.push(c[0], c[1], c[2], 0); }); } };
+      opts.torresEstilo.forEach((t, ti) => { const E = ESTILOS_TERO[t.properties.id]; const r0 = t.geometry.coordinates[0].slice(0, -1).map(loc);
+        const cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length, H = t.properties.h, pisos = Math.max(8, Math.round(H / 3.5)), fh = H / (pisos + 1);
+        const cL = hex(E.losa), vuelo = E.vuelo === undefined ? 1.4 : E.vuelo, ret = vuelo + 0.6;
+        const P0 = E.podio || { pisos: 0 }, zP = P0.pisos * 4.2;
+        if (P0.pisos) { const rp = rrJ(cx, cy, P0.w, P0.d, 3, 0); muro(GV, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), 0, zP, 4.2, true); const cp = hex(P0.color);
+          for (let k = 1; k <= P0.pisos; k++) losaJ(rp, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), k * 4.2, k === P0.pisos ? 0.9 : 0.45, cp, 0);
+          if (E.plantas) for (let k = 0; k < 40; k++) { const q = rp[Math.floor(rnd(ti * 97 + k) * rp.length)]; PL.push([q[0] + (cx - q[0]) * 0.06, q[1] + (cy - q[1]) * 0.06, zP]); } }
+        E.vol.forEach((v, vi) => { const vx = cx + (v.dx || 0), vy = cy + (v.dy || 0), Hv = zP + (H - zP) * (v.hf || 1), seed = ti * 31 + vi * 7;
+          muro(GV, rrJ(vx, vy, v.w, v.d, v.r, -ret), zP, Hv, fh, true);
+          let led = 0;
+          for (let z = zP + fh, k = 0; z <= Hv + 0.01; z += fh, k++) { const fase = v.onda ? (k % 2) * 0.5 : undefined;
+            const rO = rrJ(vx, vy, v.w, v.d, v.r, 0, fase), rI = rrJ(vx, vy, v.w, v.d, v.r, -ret, fase);
+            const cc = E.acento && k % 3 === 0 ? hex(E.acento) : cL; losaJ(rO, rI, z, E.bar === 'maciza' ? 0.5 : 0.38, cc, rnd(seed + k) < 0.3 ? 1 : 0);
+            if (z < Hv - 0.5) { if (E.bar === 'vidrio') muro(GB, rrJ(vx, vy, v.w, v.d, v.r, -0.2, fase), z, z + 1.1, fh, false);
+              else if (E.bar === 'maciza') { const rb = rrJ(vx, vy, v.w, v.d, v.r, -0.15, fase); muro(GL.__m || (GL.__m = { P: [], N: [] }), rb, z, z + 0.95, fh, false); }
+              if (E.plantas) rO.forEach((q, qi) => { if (rnd(seed * 13 + k * 101 + qi) < E.plantas * 0.18) PL.push([q[0] + (vx - q[0]) * 0.05, q[1] + (vy - q[1]) * 0.05, z]); }); } }
+          if (E.corona) { const rc = rrJ(vx, vy, v.w, v.d, v.r, 0.3); losaJ(rc, rrJ(vx, vy, v.w, v.d, v.r, -0.6), Hv + 4.5, 1.4, hex(E.corona), 0); }
+          losaJ(rrJ(vx, vy, v.w, v.d, v.r, -ret), rrJ(vx, vy, v.w, v.d, v.r, -ret - 40), Hv + 0.4, 0.4, cL, 0); }); });
+      const mk = (g, mat, conUV) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.N, 3));
+        if (conUV) { b.setAttribute('du', new THREE.Float32BufferAttribute(g.U, 2)); b.setAttribute('tg', new THREE.Float32BufferAttribute(g.T, 3)); }
+        if (g.C) b.setAttribute('lc', new THREE.Float32BufferAttribute(g.C, 4)); const m = new THREE.Mesh(b, mat); m.castShadow = true; m.receiveShadow = true; escena.add(m); dieci.push(m); return m; };
+      mk(GV, opts.vidMat, true); mk(GL, matL, false); if (GB.P.length) mk(GB, matG, false).castShadow = false;
+      if (GL.__m) { const g = GL.__m; g.C = []; for (let i = 0; i < g.P.length / 3; i++) g.C.push(0.93, 0.9, 0.84, 0); mk(g, matL, false); }
+      if (PL.length) { const jm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshStandardMaterial({ roughness: 0.85 }), PL.length * 2); let k = 0;
+        PL.forEach((q, i) => { for (let c = 0; c < 2; c++) { const s_ = 0.7 + rnd(i * 7 + c) * 0.7; ps.set(q[0] + (rnd(i * 3 + c) - 0.5) * 1.2, q[1] + (rnd(i * 5 + c) - 0.5) * 1.2, q[2] + 0.5 + s_ * 0.5); sc.set(s_, s_, s_ * 1.15); qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd(i + c) * 6.28); m4.compose(ps, qz, sc); jm.setMatrixAt(k, m4); col.setHSL(0.27 + rnd(i * 11 + c) * 0.05, 0.45, 0.22 + rnd(i * 13 + c) * 0.12); jm.setColorAt(k, col); k++; } });
+        jm.castShadow = true; escena.add(jm); dieci.push(jm); } }
     /* Jardineras en los balcones de Dieci (render oficial: plantas colgando en el borde de cada losa) */
     if (opts && opts.modelo && !opts.modeloVivo) { const pl = []; opts.modelo.filter(f => f.properties.k === 'b' && f.properties.h > 10).forEach((f, fi) => { const r = f.geometry.coordinates[0].map(loc);
         for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < L; d += 2.6) if (rnd(fi * 131 + i * 17 + d) < 0.33) pl.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, f.properties.h]); } });
@@ -679,7 +731,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
-    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS)]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
+    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
