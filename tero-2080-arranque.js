@@ -1,6 +1,6 @@
 /* TeroMapa2080Arranque 0.21.0 (12 dic 2026). Solo en Inicio. Con ?mapa=2080 recuerda el modo en la pestaña, precarga datos y carga tero-2080.js (mismo commit y SRI que el script TeroMapa2080 del pie: actualizar los dos juntos). ?mapa=0 lo apaga. Al volver a «/» desde otra página con el modo encendido agrega ?mapa=2080. Land, water y roads los precarga TeroMapa3DEspera. */
 (function () {
-  var C = 'd1014c1234eae578220f261cc01f0468128462ee', I = 'sha384-DBkkkNpEj7JfSJiYAI+gY058QOLfRCpK7fSt0YB50ITrB1+kl42U4WY+fqr6u0LK', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
+  var C = '1313a453b93dcafb73d4fcd211d8d4c5547868f3', I = 'sha384-jvn5+0ute1YQfof3JA2Nv0MN5xXNEIxvtQNnsijfUD3IozFQ9ZjHKMmwNRt0pJYq', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
   try {
     if (/[?&]mapa=0\b/.test(q)) { sessionStorage.removeItem(K); return; }
     if (/[?&]mapa=2080\b/.test(q)) { sessionStorage.setItem(K, '1'); on = true; }
