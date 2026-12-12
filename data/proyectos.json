@@ -108,12 +108,12 @@
   },
   "dieci": {
    "ll": [
-    -79.4670494,
-    9.011403
+    -79.4677,
+    9.01125
    ],
-   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar; a 126 m del Panama Design Center (PDC, huella de OpenStreetMap vía Overture), como indicó TJ el 12 dic 2026 («como por PDC»). El punto de RE/MAX (9.014050, -79.465805) cae junto al Town Center y se descartó. Pisos: SkyscraperCity «47p 42p».",
+   "fuente": "Lote al sur del Panama Design Center (PDC), frente a la avenida, lado oeste (huellas OSM vía Overture; TJ: «como por PDC»). Ubicado por los renders oficiales: el PDC de vidrio a su lado y la ciudad con el cerro Ancón al fondo. Google Maps marca 9.011403, -79.4670494 (sobre la avenida, a 50 m). Pisos: SkyscraperCity «47p 42p».",
    "pisos": 47,
-   "ubicacion": "ESTIMADO (Google Maps + referencia de TJ; confirmar con Marjalizo)",
+   "ubicacion": "ESTIMADO (lote deducido; confirmar con Marjalizo)",
    "pisos_etiqueta": "ESTIMADO",
    "revisado": "12 dic 2026"
   },
