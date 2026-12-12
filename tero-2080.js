@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.26.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.26.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -683,7 +683,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       if (!rP) return; const v = $('#foco'), b = map.project(rP.u.ll), z = map.getZoom(), pit = map.getPitch() * Math.PI / 180;
       const alto = Math.min((rP.h || 60) * 512 * Math.pow(2, z) / 40075016.7 / Math.cos(rP.u.ll[1] * Math.PI / 180) * Math.sin(pit), innerHeight * 0.8);
       v.style.setProperty('--x', Math.round(b.x) + 'px'); v.style.setProperty('--y', Math.round(b.y - alto / 2) + 'px');
-      v.style.setProperty('--rx', Math.round(Math.max(70, alto * 0.32)) + 'px'); v.style.setProperty('--ry', Math.round(Math.max(90, alto * 0.72)) + 'px');
+      v.style.setProperty('--rx', Math.round(Math.max(70, alto * (MODELOS[rP.id] ? 0.62 : 0.32))) + 'px'); v.style.setProperty('--ry', Math.round(Math.max(90, alto * 0.72)) + 'px');
     }
     map.on('move', sigue);
     function enfoca(p) {
