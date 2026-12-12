@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.33.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.33.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -149,14 +149,15 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
          Torre 2 (baja) alargada este-oeste al suroeste, en L, alineadas por el lado sur; podio ≈ 71 × 50 m. Medidas a escala con la
          unidad A1 (113 m², ≈ 11,4 × 10 m): T1 ≈ 20 × 36 m, T2 ≈ 36 × 19 m (ESTIMADO, ±10 %). Ejes alineados con la avenida (≈ 5°).
          Altura: el brochure da el piso 37 a ≈ 103–104 m (p. 46–47, VERIFICADO) → 2,8 m por piso; con 47 y 42 pisos (foro, ESTIMADO)
-         la Torre 1 llega a ≈ 132 m y la 2 a ≈ 118 m, más el remate. */
+         la Torre 1 llega a ≈ 132 m. Conteo de losas en el render oficial de fachada (3.840 px, 12 dic 2026): Torre 1 = 44 losas sobre el lobby
+         de doble altura (≈ 46–47 niveles, coincide con 47); Torre 2 = 38 losas (≈ 40 niveles; el foro decía 42). ESTIMADO hasta la ficha técnica. */
       eje: 5, podio: 7, fh: 104 / 37,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
       /* Brochure oficial (DIECI New Brochure 2025-1-19, p. 19) y plano «Torre Due» 183 m² (Drive comercial, 12 dic 2026):
          Torre 1 (alta) tipologías A1/A2 113 m², B1/B2 113 m², E 184 m²; Torre 2 (baja) A1/A2, B1/B2, F 183 m² (VERIFICADO).
          Planta tipo ≈ 4 × 113 + 184 ≈ 640 m² vendibles + núcleo y pasillos ≈ 800 m² por torre (ESTIMADO). El plano de ubicación
          del 183 m² muestra la Torre 1 alargada de frente y la Torre 2 alargada de lado (ESTIMADO). */
-      torres: [{ cx: 25.7, cy: -5.3, w: 20, d: 36, r: 6, pisos: 47 }, { cx: -11, cy: -15.8, w: 36, d: 19, r: 3.5, pisos: 42, onda: 1 }],
+      torres: [{ cx: 25.7, cy: -5.3, w: 20, d: 36, r: 6, pisos: 47 }, { cx: -11, cy: -15.8, w: 36, d: 19, r: 3.5, pisos: 40, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
       /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
