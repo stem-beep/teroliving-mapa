@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.48.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.49.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -158,8 +158,11 @@ function ciudad3d(map, feats, land, opts) {
     const kx = 111320 * Math.cos(CIUDAD3D.origen[1] * Math.PI / 180), ky = 110570;
     const loc = p => [(p[0] - CIUDAD3D.origen[0]) * kx, (p[1] - CIUDAD3D.origen[1]) * ky];
     /* Puente con el mapa para encender pisos de las torres con forma propia (las dibuja three.js, no MapLibre) */
-    const uFoco = { value: new THREE.Vector4(0, 0, 0, -1) }, uSel = { value: new THREE.Vector2(-1, -1) };
-    window.__pisos3d = { foco: (ll, r, z) => { const q = loc(ll); uFoco.value.set(q[0], q[1], r, z); map.triggerRepaint(); }, sel: (b, t) => { uSel.value.set(b, t); map.triggerRepaint(); }, off: () => { uFoco.value.set(0, 0, 0, -1); uSel.value.set(-1, -1); map.triggerRepaint(); } };
+    const uFoco = { value: new THREE.Vector4(0, 0, 0, -1) }, uSel = { value: new THREE.Vector2(-1, -1) }, uApaga = { value: 0 }, uFocoA = { value: new THREE.Vector3(0, 0, 0) }; let tApaga = 0;
+    window.__pisos3d = { foco: (ll, r, z) => { const q = loc(ll); uFoco.value.set(q[0], q[1], r, z); map.triggerRepaint(); }, sel: (b, t) => { uSel.value.set(b, t); map.triggerRepaint(); }, off: () => { uFoco.value.set(0, 0, 0, -1); uSel.value.set(-1, -1); map.triggerRepaint(); },
+      /* Protagonista (TJ, 12 dic 2026): al elegir una torre, el resto de la ciudad se aclara y pierde color (como niebla), la torre queda nítida y a todo color */
+      apaga: (ll, r, on) => { if (ll) { const q = loc(ll); uFocoA.value.set(q[0], q[1], r); } cancelAnimationFrame(tApaga); const a0 = uApaga.value, a1 = on ? 1 : 0, t0 = performance.now(), d = RM ? 1 : 900;
+        const paso = t => { const k = Math.min(1, (t - t0) / d), e = k * k * (3 - 2 * k); uApaga.value = a0 + (a1 - a0) * e; map.triggerRepaint(); if (k < 1) tApaga = requestAnimationFrame(paso); }; tApaga = requestAnimationFrame(paso); } };
     /* Generador pseudoaleatorio fijo: cada edificio sale siempre igual */
     const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
@@ -381,7 +384,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       const mH = new THREE.Mesh(gH, matH); mH.castShadow = true; dieci.push(mH); escena.add(mH); opts.matH = matH;
     }
     /* Vidrio de Dieci: muro cortina con cuartos detrás (sirve al modelo horneado y al plano) */
-    if (opts) opts.vidMat = new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.15, envMapIntensity: 1.0 });
+    /* DoubleSide: en torres generadas parte del muro cortina quedaba de espaldas a la cámara y desaparecía (se veía a través de la torre) */ if (opts) opts.vidMat = new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.0, envMapIntensity: 0.22, side: THREE.DoubleSide }); /* reflejo moderado: con 1.0 el vidrio copiaba el cielo claro y la torre parecía transparente */
     if (opts && opts.modelo && opts.modelo.length) {
       const fh = opts.fh || 2.8, G = {};
       const pieza = (ring, b, h, k) => { const r = ring.map(loc), n = r.length - 1; if (n < 3) return; const g = G[k] || (G[k] = { P: [], N: [], U: [], T: [] });
@@ -398,7 +401,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 du; attribute vec3 tg; attribute vec3 vt; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDu = du; vVt = vt; vPosL = position; vNl = normal; vTg = tg;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; uniform vec4 uFoco; uniform vec2 uSel; varying vec3 vVt; varying vec2 vDu; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } vec3 dEm = vec3(0.);' + CUARTO)
           .replace('#include <map_fragment>', `vec2 id = floor(vDu), f = fract(vDu); float cuarto = floor(id.x / 3.);
-            float tope = step(0.5, vNormal.z * vNormal.z);
+            float tope = step(0.5, vNl.z * vNl.z); /* normal del OBJETO: con la del vista, al mirar desde arriba los muros contaban como techo y el vidrio salía blanco (torre «invisible») */
             float mullon = 1. - step(0.045, f.x) * step(f.x, 0.955);
             float prende = step(0.7, hs(vec2(cuarto, id.y)));
             float tono = hs(vec2(cuarto * 1.3, id.y * 0.7));
@@ -408,21 +411,24 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             float cortina = step(0.72, hs(vec2(id.x * 0.9 + 4., id.y))) * 0.55;
             vec3 room = cuartoC(vec2(vDu.x / 3., vDu.y), vPosL, vNl, vTg, 4.8, 2.8, 5.5, cuarto * 3.7 + id.y * 11.3, uNoche > 0.5 ? prende : 1.);
             vec3 interior = room * mix(vec3(0.16 / 0.8), mix(luz, vec3(1.0, 0.85, 0.7), 0.3) * 1.1, uNoche) * (1. - cortina * 0.3);
-            vec3 dia = mix(vec3(0.50, 0.60, 0.70), vec3(0.52, 0.47, 0.40) * (0.6 + 0.5 * techo) * (1. - 0.6 * mueble), 0.32);
+            vec3 dia = mix(vec3(0.24, 0.31, 0.38), vec3(0.52, 0.47, 0.40) * (0.6 + 0.5 * techo) * (1. - 0.6 * mueble), 0.14);
             if (vVt.x + vVt.y + vVt.z > 0.01) dia = mix(dia, vVt, 0.75);
             vec3 col = mix(dia, vec3(0.03, 0.05, 0.10), uNoche);
-            col = mix(col, mix(vec3(0.80, 0.80, 0.78), vec3(0.06, 0.06, 0.07), uNoche), mullon);
+            col = mix(col, mix(vec3(0.62, 0.63, 0.63), vec3(0.06, 0.06, 0.07), uNoche), mullon);
             if (tope > 0.5) col = mix(vec3(0.86, 0.84, 0.80), vec3(0.08, 0.08, 0.09), uNoche);
             diffuseColor.rgb = col;
-            dEm = (1. - mullon) * (1. - tope) * interior * mix(0.8, 1.0, uNoche);
+            dEm = (1. - mullon) * (1. - tope) * interior * mix(0.12, 1.0, uNoche); /* de día los cuartos apenas se intuyen: con 0.8 el vidrio parecía hueco/transparente */
             /* Pisos que se encienden (al tocar la torre) y piso elegido: luz cálida en el vidrio de ESA torre */
             float fo = step(length(vPosL.xy - uFoco.xy), uFoco.z), lit = fo * step(vPosL.z, uFoco.w), sel = fo * step(uSel.x, vPosL.z) * step(vPosL.z, uSel.y);
             /* Ámbar (no blanco): de día una luz blanca se perdía con el sol; el ámbar se lee como «piso encendido» */
             float vd = (1. - tope) * (1. - mullon);
             if (lit > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.55, 0.20), 0.8 * vd); dEm += vd * vec3(1.0, 0.52, 0.16) * mix(0.45, 1.3, uNoche); }
             if (sel > 0.5) { diffuseColor.rgb = vec3(1.0, 0.78, 0.30); dEm += (1. - tope) * vec3(1.0, 0.72, 0.22) * 1.6; }`)
-          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.08, 0.85, max(mullon, tope));')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += dEm;'); };
+          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(0.32, 0.10, uNoche), 0.85, max(mullon, tope));')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += dEm;')
+          /* Vidrio de DÍA con cuerpo: el reflejo rasante del cielo claro lo dejaba casi blanco y la torre parecía hueca («una parte se pone invisible», TJ).
+             Se fija un tono de vidrio entintado con un reflejo de cielo AZUL que crece al mirar de lado, como en los renders. */
+          .replace('#include <opaque_fragment>', 'float vdG = (1. - mullon) * (1. - tope) * (1. - uNoche); float frG = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.); vec3 cieloG = mix(vec3(0.30, 0.42, 0.56), vec3(0.62, 0.74, 0.86), frG); outgoingLight = mix(outgoingLight, mix(diffuseColor.rgb * 0.9, cieloG, 0.30 + 0.45 * frG) + dEm, vdG * 0.9);\n#include <opaque_fragment>'); };
       /* Losas de balcón: crema de día; de noche la cara de abajo y el canto reciben la luz cálida de los departamentos */
       const losa = new THREE.MeshStandardMaterial({ color: 0xF1ECE2, roughness: 0.7 });
       losa.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche;')
@@ -599,6 +605,14 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
         renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
       } };
+    /* Niebla de foco en TODOS los materiales de la ciudad: fuera del radio de la torre elegida, color desaturado y aclarado según uApaga */
+    const mats = new Set(); escena.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m)); });
+    mats.forEach(m => { const ob = m.onBeforeCompile, key = (ob ? ob.toString() : '') + (m.type || '');
+      m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r); sh.uniforms.uApaga = uApaga; sh.uniforms.uFocoA = uFocoA; sh.uniforms.uNocheA = uNoche;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPa;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wpA = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwpA = instanceMatrix * wpA;\n#endif\nvPa = (modelMatrix * wpA).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uApaga; uniform vec3 uFocoA; uniform float uNocheA; varying vec3 vPa;')
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uApaga > 0.001) { float fa = 1. - smoothstep(uFocoA.z, uFocoA.z + 25., length(vPa.xy - uFocoA.xy)); float gA = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 nb = mix(vec3(0.90, 0.91, 0.92), vec3(0.07, 0.09, 0.15), uNocheA); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(gA), nb, 0.55), uApaga * (1. - fa) * 0.78); }'); };
+      m.customProgramCacheKey = () => key + '|apaga'; m.needsUpdate = true; });
     map.addLayer(capa, opts && opts.antes);
     window.__ciudad3d = { n: feats.length, arboles: arb.length, palmas: arbP.length, faroles: far.length, dieci: dieci.length, ms: Math.round(performance.now() - T0), tri: (P.length + R.length) / 9, losas: LS.length / 9, barandas: GS.length / 9 };
     return window.__ciudad3d;
@@ -1137,15 +1151,17 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       const aro = k => r.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]), hs = [], hl = [];
       for (let i = 1; i <= n; i++) { hs.push({ type: 'Feature', properties: { i, b: (i - 1) * fh, h: i * fh }, geometry: { type: 'Polygon', coordinates: [aro(0.985)] } }); hl.push({ type: 'Feature', properties: { i, b: (i - 1.6) * fh, h: (i + 0.6) * fh }, geometry: { type: 'Polygon', coordinates: ext ? [circ(ext + 1), circ(ext - 1).reverse()] : [aro(1.12)] } }); }
       map.addSource('pisosT', { type: 'geojson', data: { type: 'FeatureCollection', features: hs } }); map.addSource('pisoL', { type: 'geojson', data: { type: 'FeatureCollection', features: hl } });
-      const antes = map.getLayer('bld') && tSig ? 'bld' : undefined;
+      /* Torres con forma propia (three.js): estos bloques casi invisibles van ARRIBA de la ciudad 3D. Debajo escribían profundidad antes que el modelo
+         y tapaban su vidrio: al elegir la torre se veía «una parte invisible» (TJ, 12 dic 2026) */
+      const antes = !ext && map.getLayer('bld') && tSig ? 'bld' : undefined;
       map.addLayer({ id: 'pisosT', type: 'fill-extrusion', source: 'pisosT', paint: { 'fill-extrusion-color': '#ffffff', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.01 } }, antes);
-      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : ext ? '#E9A23B' : '#1F4D33', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, antes);
+      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : '#1F4D33', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': ext ? 0 : 0.95 } }, antes);
       pisoN = n; pisoP = p; const p3 = window.__pisos3d && (MODELOS[p.id] || ESTILOS_TERO[p.id]) ? window.__pisos3d : null; if (p3) p3.foco(p.u.ll, 75, RM ? p.h * 2 : -1); pisoFh = fh;
       clearTimeout(tPA); tPA = setTimeout(() => { if (fx.classList.contains('on') && pisoK < 0) $('#pisoA').classList.add('on'); }, 3200);
       if (RM) return;
-      map.addLayer({ id: 'pisos', type: 'fill-extrusion', source: 'pisos', filter: ['<', ['get', 'i'], 0], paint: { 'fill-extrusion-color': NOCHE ? '#FFE3A3' : ext ? '#F6C46A' : '#F4FFF6', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.92 } }, map.getLayer('bld') && tSig ? 'bld' : undefined);
+      map.addLayer({ id: 'pisos', type: 'fill-extrusion', source: 'pisos', filter: ['<', ['get', 'i'], 0], paint: { 'fill-extrusion-opacity': ext ? 0 : 0.92, 'fill-extrusion-color': NOCHE ? '#FFE3A3' : '#F4FFF6', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'] } }, antes);
       const t0 = performance.now() + 900, dur = 1800;
-      const paso = ahora => { if (!map.getLayer('pisos')) return; const k = Math.max(0, Math.min(1, (ahora - t0) / dur)), e = 1 - Math.pow(1 - k, 2); map.setFilter('pisos', ['<', ['get', 'i'], Math.round(e * n) + (k > 0 ? 1 : 0)]); if (p3) p3.foco(p.u.ll, 75, k > 0 ? e * p.h * 1.1 : -1); if (k < 1) tPisos = requestAnimationFrame(paso); else if (ext) tPisosF = setTimeout(() => { if (map.getLayer('pisos')) map.setFilter('pisos', ['<', ['get', 'i'], 0]); }, 1400); /* torres con forma propia: los anillos suben y se apagan; queda el vidrio encendido para ver la torre real */ };
+      const paso = ahora => { if (!map.getLayer('pisos')) return; const k = Math.max(0, Math.min(1, (ahora - t0) / dur)), e = 1 - Math.pow(1 - k, 2); map.setFilter('pisos', ['<', ['get', 'i'], Math.round(e * n) + (k > 0 ? 1 : 0)]); if (p3) p3.foco(p.u.ll, 75, k > 0 ? e * p.h * 1.1 : -1); if (k < 1) tPisos = requestAnimationFrame(paso);  };
       tPisos = requestAnimationFrame(paso);
     }
     function quitaPisos() { if (window.__pisos3d) window.__pisos3d.off(); cancelAnimationFrame(tPisos); clearTimeout(tPisosF); clearTimeout(tPA); $('#pisoA').classList.remove('on'); cierraPiso(); pisoP = null; try { ['pisoSel', 'pisosT', 'pisos'].forEach(l => { if (map.getLayer(l)) map.removeLayer(l); }); ['pisosT', 'pisoL', 'pisos'].forEach(s => { if (map.getSource(s)) map.removeSource(s); }); } catch (e) {} }
@@ -1235,6 +1251,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     if (tarjeta.querySelector('.ad')) tarjeta.querySelector('.ad').onclick = () => { const p = pisoP; if (!p) return; const r = tarjeta.getBoundingClientRect(); cierraPiso(); inmersiva(p, fxFotos, p.url || info(p).url || '', 0, r.left + r.width / 2, r.top + r.height / 2); };
     function abreFx(p) {
       map.setMaxZoom(18.3);
+      if (window.__pisos3d) { const E3 = ESTILOS_TERO[p.id]; window.__pisos3d.apaga(p.u.ll, E3 ? Math.max(...E3.vol.map(v => Math.hypot(v.dx || 0, v.dy || 0) + Math.hypot(v.w, v.d) * 0.5)) + 14 : MODELOS[p.id] ? 48 : 34, true); }
       fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
       /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
       if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.26);
@@ -1245,7 +1262,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       gira2(p); pisos(p);
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
     }
-    function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); quitaPisos(); fxP = null; if (bldOp) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp.v === undefined ? null : bldOp.v); bldOp = null; } if (tSig) { try { map.moveLayer('t', tSig.sig); } catch (e) {} tSig = null; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
+    function cierraFxR() { if (!fx.classList.contains('on')) return false; if (window.__pisos3d) window.__pisos3d.apaga(null, 0, false); quieto(); quitaPisos(); fxP = null; if (bldOp) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp.v === undefined ? null : bldOp.v); bldOp = null; } if (tSig) { try { map.moveLayer('t', tSig.sig); } catch (e) {} tSig = null; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
       if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { padding: SIN_PAD, duration: RM ? 0 : 1400 })); return true; }
     const cierraFx = () => { if (!fx.classList.contains('on')) return false; atras(cierraFxR); return true; };
     fx.querySelector('.x').onclick = cierraFx;
@@ -1329,7 +1346,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       rP = p || null; const v = $('#foco');
       if (!p) { v.classList.remove('on'); return; }
       map.setPaintProperty('t', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], p.id], '#3FA463', NOCHE ? '#3E4441' : '#E2E8E4']);
-      sigue(); if (!RM) v.classList.add('on');
+      sigue(); /* Con la ciudad 3D la niebla de foco la hace el shader (el desenfoque recortaba partes de la torre) */ if (!RM && !window.__pisos3d) v.classList.add('on');
     }
     function sigue() {
       if (!rP) return; const v = $('#foco'), b = map.project(rP.u.ll), z = map.getZoom(), pit = map.getPitch() * Math.PI / 180;
