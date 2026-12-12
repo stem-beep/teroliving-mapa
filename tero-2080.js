@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.28.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.29.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -137,10 +137,10 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
        blancas en cada piso (en la baja con onda) y remate abierto con jardín. Pisos 47 y 42: foro SkyscraperCity (ESTIMADO).
        Medidas en metros ESTIMADO por proporción en los renders; exactas solo con planos de la promotora. */
     dieci: {
-      /* Altura: sin dato publicado. 47 pisos: lobby y mezanine dobles, podio de amenidades más alto y remate con piscina: ≈ 168 m (ESTIMADO). */
-      eje: 20, podio: 7, alto: 168,
+      /* Altura: regla única (47 x 3,5 m ≈ 165 m y 42 x 3,5 ≈ 147 m, ESTIMADO). Anchos medidos por proporción alto/ancho en los dos renders oficiales. */
+      eje: 20, podio: 7,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
-      torres: [{ cx: 16.5, w: 30, d: 18, r: 8, pisos: 47 }, { cx: -16.5, w: 28, d: 26, r: 3.5, pisos: 42, onda: 1 }],
+      torres: [{ cx: 17, w: 29, d: 19, r: 8, pisos: 47 }, { cx: -21, w: 37, d: 34, r: 3.5, pisos: 42, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
       /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
@@ -154,11 +154,11 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       piezas(p) { const n = p.u.pisos || 47, fh = p.h / n, out = [], f = (b, h, k, ring, hoyo) => out.push({ type: 'Feature', properties: { b, h, k }, geometry: { type: 'Polygon', coordinates: hoyo ? [ring, hoyo] : [ring] } });
         const P = this.podio * fh;
         /* Podio común con jardín en la cubierta */
-        f(0, P, 'p', this.anillo(p, [[-34, -15], [34, -15], [34, 15], [-34, 15], [-34, -15]]));
-        f(P, P + 0.6, 'v', this.anillo(p, [[-33, -14], [33, -14], [33, 14], [-33, 14], [-33, -14]]));
+        f(0, P, 'p', this.anillo(p, [[-41, -19], [33, -19], [33, 19], [-41, 19], [-41, -19]]));
+        f(P, P + 0.6, 'v', this.anillo(p, [[-40, -18], [32, -18], [32, 18], [-40, 18], [-40, -18]]));
         this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
           if (j) f(0, H, 'n', this.anillo(p, this.rr(t, 0)));
-          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.95, i * fh, 'b', this.anillo(p, this.rr(t, 1.5, t.onda ? (i % 2) * 0.5 : null))); }
+          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.6, i * fh, 'b', this.anillo(p, this.rr(t, 1.0, t.onda ? (i % 2) * 0.5 : null))); }
           /* Remate: marco abierto sobre la azotea y jardín */
           f(H, H + 1.2, 'v', this.anillo(p, this.rr(t, -3)));
           f(H + 4.6, H + 5.2, 'c', this.anillo(p, this.rr(t, 1.5)), this.anillo(p, this.rr(t, 0.2)).reverse()); });
@@ -169,7 +169,9 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     let ring = null; const ll = p.u.ll;
     for (let i = 0; i < bld.features.length; i++) { const r = bld.features[i].geometry.coordinates[0]; if (inRing(ll, r) && bld.features[i].properties.h > 15) { ring = r; bld.features.splice(i, 1); break; } }
     if (!ring) { const dx = 16 * kx, dy = 16 * ky, [x, y] = ll; ring = [[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]; }
-    p.h = Math.round(p.u.alto || (p.u.pisos ? p.u.pisos * 3.25 : 90));
+    /* Regla única de altura (TJ, 12 dic 2026: «todo con el mismo formato, tamaños reales»): altura publicada; si no hay, pisos x 3,5 m.
+       3,5 m sale de torres de Panamá con altura oficial (CTBUH/Wikipedia): Pearl 242 m/70 p, Ocean Two 257/73, Vitri 260/74, Sky Residences 180/51, La Maison 235/62 → 3,4–3,6 m por piso con remate (ESTIMADO). */
+    p.h = Math.round(p.u.alto || (p.u.pisos ? p.u.pisos * 3.5 : 90));
     if (MODELOS[p.id]) { ring = MODELOS[p.id].nucleos(p)[0]; if (MODELOS[p.id].alto && !p.u.alto) p.h = MODELOS[p.id].alto; }
     return { type: 'Feature', properties: { id: p.id, z: p.z, h: p.h }, geometry: { type: 'Polygon', coordinates: [ring] } };
   });
@@ -491,7 +493,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       quitaPisos(); const f = towers.find(t => t.properties.id === p.id); if (!f) return;
       const r = f.geometry.coordinates[0], n0 = r.length - 1; let cx = 0, cy = 0; for (let k = 0; k < n0; k++) { cx += r[k][0]; cy += r[k][1]; } cx /= n0; cy /= n0;
       const anillo = r.map(q => [cx + (q[0] - cx) * 1.03, cy + (q[1] - cy) * 1.03]);
-      const n = Math.max(4, Math.min(95, Math.round(p.u.pisos || p.h / 3.25))), fh = p.h / n, fs = [];
+      const n = Math.max(4, Math.min(95, Math.round(p.u.pisos || p.h / 3.5))), fh = p.h / n, fs = [];
       for (let i = 1; i < n; i++) fs.push({ type: 'Feature', properties: { i, b: i * fh - fh * 0.16, h: i * fh + fh * 0.16 }, geometry: { type: 'Polygon', coordinates: [anillo] } });
       map.addSource('pisos', { type: 'geojson', data: { type: 'FeatureCollection', features: fs } });
       /* Pisos tocables (TJ, 12 dic 2026, video de referencia): un bloque invisible por piso para tocarlo o pasar el cursor; el elegido se ilumina */

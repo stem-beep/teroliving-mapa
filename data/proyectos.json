@@ -1,5 +1,5 @@
 {
- "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa es la publicada (alto, VERIFICADO) o, si no hay, pisos x 3,25 m (ESTIMADO). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id). Revisión del 12 dic 2026: cada proyecto lleva 'ubicacion' y 'pisos_etiqueta' (VERIFICADO / ESTIMADO / PENDIENTE). Huella: ningún proyecto en construcción tiene huella pública; sigue el cuadrado de 32 m (ESTIMADO). Tabla en /mnt/project-files/mapa/ubicaciones-alturas-2026-12-12.md.",
+ "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa es la publicada (alto, VERIFICADO) o, si no hay, pisos x 3,5 m (ESTIMADO; regla única calibrada con torres de Panamá con altura oficial, 12 dic 2026). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id). Revisión del 12 dic 2026: cada proyecto lleva 'ubicacion' y 'pisos_etiqueta' (VERIFICADO / ESTIMADO / PENDIENTE). Huella: ningún proyecto en construcción tiene huella pública; sigue el cuadrado de 32 m (ESTIMADO). Tabla en /mnt/project-files/mapa/ubicaciones-alturas-2026-12-12.md.",
  "ubicaciones": {
   "maison": {
    "ll": [
@@ -108,12 +108,12 @@
   },
   "dieci": {
    "ll": [
-    -79.465805,
-    9.01405
+    -79.4670494,
+    9.011403
    ],
-   "fuente": "RE/MAX (ficha 003033436050, coordenadas 9.014050, -79.465805): terreno libre, coincide con los renders oficiales (TJ: «al lado tiene torres más pequeñas»). Antes Google Maps 9.011403, -79.4670494, entre torres de 160 a 242 m. Pisos: SkyscraperCity «47p 42p» (12 dic 2026)",
+   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar; a 126 m del Panama Design Center (PDC, huella de OpenStreetMap vía Overture), como indicó TJ el 12 dic 2026 («como por PDC»). El punto de RE/MAX (9.014050, -79.465805) cae junto al Town Center y se descartó. Pisos: SkyscraperCity «47p 42p».",
    "pisos": 47,
-   "ubicacion": "ESTIMADO (RE/MAX; confirmar con Marjalizo)",
+   "ubicacion": "ESTIMADO (Google Maps + referencia de TJ; confirmar con Marjalizo)",
    "pisos_etiqueta": "ESTIMADO",
    "revisado": "12 dic 2026"
   },
