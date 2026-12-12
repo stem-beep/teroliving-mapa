@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.27.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.27.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -137,7 +137,8 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
        blancas en cada piso (en la baja con onda) y remate abierto con jardín. Pisos 47 y 42: foro SkyscraperCity (ESTIMADO).
        Medidas en metros ESTIMADO por proporción en los renders; exactas solo con planos de la promotora. */
     dieci: {
-      eje: 20, podio: 7,
+      /* Altura: sin dato publicado. 47 pisos: lobby y mezanine dobles, podio de amenidades más alto y remate con piscina: ≈ 168 m (ESTIMADO). */
+      eje: 20, podio: 7, alto: 168,
       /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
       torres: [{ cx: 16.5, w: 30, d: 18, r: 8, pisos: 47 }, { cx: -16.5, w: 28, d: 26, r: 3.5, pisos: 42, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
@@ -169,7 +170,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     for (let i = 0; i < bld.features.length; i++) { const r = bld.features[i].geometry.coordinates[0]; if (inRing(ll, r) && bld.features[i].properties.h > 15) { ring = r; bld.features.splice(i, 1); break; } }
     if (!ring) { const dx = 16 * kx, dy = 16 * ky, [x, y] = ll; ring = [[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]; }
     p.h = Math.round(p.u.alto || (p.u.pisos ? p.u.pisos * 3.25 : 90));
-    if (MODELOS[p.id]) ring = MODELOS[p.id].nucleos(p)[0];
+    if (MODELOS[p.id]) { ring = MODELOS[p.id].nucleos(p)[0]; if (MODELOS[p.id].alto && !p.u.alto) p.h = MODELOS[p.id].alto; }
     return { type: 'Feature', properties: { id: p.id, z: p.z, h: p.h }, geometry: { type: 'Polygon', coordinates: [ring] } };
   });
   /* Lugares conocidos en 3D: se quita la huella genérica que ya existía debajo y el Casco Antiguo se muestra completo (también lo bajo) */
@@ -597,7 +598,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     function abreFx(p) {
       fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
       /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
-      if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.38);
+      if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.26);
       /* La torre se dibuja antes que los vecinos: así se ve a través de ellos aunque quede detrás */
       if (!tSig) { const ls = map.getStyle().layers.map(l => l.id), i = ls.indexOf('t'); tSig = { sig: ls[i + 1] }; if (map.getLayer('bld')) map.moveLayer('t', 'bld'); }
       const b0 = rumboLibre(p, map.getBearing() + 20, esPC() ? 58 : 60); fxB0 = b0;
