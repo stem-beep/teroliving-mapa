@@ -1,6 +1,6 @@
-/* TeroMapa2080Arranque 0.52.0 (12 dic 2026). Solo en Inicio. ?mapa=2080 enciende el modo, ?mapa=0 lo apaga. Carga tero-2080.js (mismo commit y SRI que TeroMapa2080) y adelanta three.js y Dieci. */
+/* TeroMapa2080Arranque 0.53.0 (12 dic 2026). Solo en Inicio. ?mapa=2080 enciende el modo, ?mapa=0 lo apaga. Carga tero-2080.js (mismo commit y SRI que TeroMapa2080) y adelanta three.js y Dieci. */
 (function () {
-  var C = 'b2591b72f6379a3a4e7e32e9edb40e8a3e433457', I = 'sha384-dzBrfYZlZ5/oH3CpohBHpLIojC5zShsQ146feAlWWbwLCFGTyBnVcM/2dRUGLbna', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
+  var C = '6ed34347ecbd4db3b6c7f605ce7db96737809860', I = 'sha384-/jE+Kedk+dRxBKU1i1bM40U+OK0HgAqEJbLxicouhaficwaJ1PSXR8+955mSw8vg', B = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@' + C + '/', K = 'tero2080modo', q = location.search, on = false;
   try {
     if (/[?&]mapa=0\b/.test(q)) { sessionStorage.removeItem(K); return; }
     if (/[?&]mapa=2080\b/.test(q)) { sessionStorage.setItem(K, '1'); on = true; }
