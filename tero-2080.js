@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.30.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.31.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -100,6 +100,7 @@ function pintaTema() {
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
+  if (map.getLayer('losas')) map.setPaintProperty('losas', 'fill-extrusion-color', n ? '#5C5654' : '#FBFAF7');
   if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', n ? '#3B4650' : '#6E7C84', 'p', n ? '#4A4442' : '#ECE6DC', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#E8D9BC' : '#F2EDE4']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
@@ -206,6 +207,20 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': '#CDE6D4', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     /* Torres modeladas: núcleo de la gemela y balcones (ver MODELOS) */
     const piezas = []; proj.forEach(p => { if (MODELOS[p.id]) piezas.push(...MODELOS[p.id].piezas(p)); });
+    /* Mismo formato para todas las torres (TJ, 12 dic 2026: «todo proporcional, como en la realidad»):
+       cada piso se marca con una losa fina, en las vecinas de 40 m o más y en las torres TERO sin modelo propio, con la misma regla de 3,5 m.
+       Así ninguna se ve como un bloque liso y las alturas se pueden comparar contando pisos. */
+    const escala = (r, k) => { const n0 = r.length - 1; let cx = 0, cy = 0; for (let i = 0; i < n0; i++) { cx += r[i][0]; cy += r[i][1]; } cx /= n0; cy /= n0; return r.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]); };
+    const losas = [];
+    bld.features.forEach(f => { const h = f.properties.h; if (h < 40) return; const n = Math.round(h / 3.5), fh = h / n, r = escala(f.geometry.coordinates[0], 1.012);
+      for (let i = 1; i < n; i++) losas.push({ type: 'Feature', properties: { b: i * fh - 0.45, h: i * fh }, geometry: { type: 'Polygon', coordinates: [r] } });
+      losas.push({ type: 'Feature', properties: { b: h, h: h + 1.6 }, geometry: { type: 'Polygon', coordinates: [escala(f.geometry.coordinates[0], 1.02)] } }); });
+    towers.forEach(t => { const p = proj.find(q => q.id === t.properties.id); if (!p || MODELOS[p.id]) return; const h = p.h, n = Math.max(4, Math.round(p.u.pisos || h / 3.5)), fh = h / n, r0 = t.geometry.coordinates[0];
+      for (let i = 1; i < n; i++) piezas.push({ type: 'Feature', properties: { b: i * fh - 0.5, h: i * fh, k: 'b' }, geometry: { type: 'Polygon', coordinates: [escala(r0, 1.035)] } });
+      piezas.push({ type: 'Feature', properties: { b: h + 3.5, h: h + 4.1, k: 'c' }, geometry: { type: 'Polygon', coordinates: [escala(r0, 1.05), escala(r0, 0.98).reverse()] } }); });
+    map.addSource('losas', { type: 'geojson', data: { type: 'FeatureCollection', features: losas }, maxzoom: 15 });
+    map.addLayer({ id: 'losas', type: 'fill-extrusion', source: 'losas', minzoom: 13.8, paint: { 'fill-extrusion-color': '#FBFAF7', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 't');
+    { const sp = map.setPaintProperty.bind(map); map.setPaintProperty = (l, k, v, o) => { sp(l, k, v, o); if (l === 'bld' && k === 'fill-extrusion-opacity' && map.getLayer('losas')) sp('losas', k, v == null ? 0.9 : v, o); }; }
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
     map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#6E7C84', 'p', '#ECE6DC', 'v', '#7FA77F', '#F2EDE4'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
