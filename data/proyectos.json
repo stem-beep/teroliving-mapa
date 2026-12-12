@@ -6,11 +6,11 @@
     -79.4435687,
     9.0272204
    ],
-   "pisos": 69,
-   "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent; coincide a ~10 m con SkyscraperPage (b105479). Altura y pisos: CTBUH Skyscraper Center (69 pisos, 235 m, terminada 2023). Ojo: SkyscraperPage dice 62 pisos y la ficha de TERO 61; se usa CTBUH.",
+   "pisos": 62,
+   "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent; coincide a ~10 m con SkyscraperPage (b105479). Pisos: 62, confirmado por TJ el 12 dic 2026 (coincide con SkyscraperPage). Altura: 235 m según CTBUH Skyscraper Center (que cuenta 69 pisos). La ficha de TERO en el CMS dice 61: pendiente corregir con el sí de TJ.",
    "alto": 235,
    "ubicacion": "VERIFICADO (dos fuentes)",
-   "pisos_etiqueta": "VERIFICADO (CTBUH)",
+   "pisos_etiqueta": "VERIFICADO (confirmado por TJ, 12 dic 2026)",
    "revisado": "12 dic 2026"
   },
   "bosco-di-santa-maria": {
