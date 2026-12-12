@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.54.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.55.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -101,9 +101,19 @@ function pintaTema() {
   /* TJ (12 dic 2026): el día no debe verse blanco sino como un día real, y la noche no negra sino una noche real.
      Día: mar azul, concreto cálido, verde natural, asfalto. Noche: mar azul profundo, ciudad gris azulada, calles con tono de farol. */
   if (!/[?&]ciudad=0\b/.test(location.search)) {
-    map.setPaintProperty('bg', 'background-color', n ? '#10223C' : '#3F82AE'); map.setPaintProperty('water', 'fill-color', n ? '#10223C' : '#3F82AE');
-    map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], n ? '#1F2D26' : '#86A872', n ? '#2C323C' : '#CBC6BC']);
-    map.setPaintProperty('roads', 'line-color', n ? '#4A3D2E' : '#6E7177');
+    map.setPaintProperty('bg', 'background-color', n ? '#0E1E34' : '#2E6C8C'); map.setPaintProperty('water', 'fill-color', n ? '#0E1E34' : '#2E6C8C');
+    map.setPaintProperty('land', 'fill-color', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], n ? '#1B2A21' : '#5F8C4B', n ? '#262C35' : '#A4A4A0']);
+    /* Textura de suelo (TJ: «que se vea real todo»): concreto con manchas suaves y pasto con matices, como en una foto aérea o un render.
+       Se dibuja una vez en un lienzo y MapLibre la repite en el suelo (fill-pattern, sin costo de cálculo). */
+    const tx = (id, base, var1, sem) => { const nm = id + (n ? 'N' : 'D'); if (map.hasImage(nm)) return nm; const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), im = g.createImageData(W, W);
+      const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + sem) * 43758.5453; return v - Math.floor(v); };
+      const nz = (x, y, f) => { const X = x / f, Y = y / f, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, w = t => t * t * (3 - 2 * t), a = h(i % (W / f), j % (W / f)), b = h((i + 1) % (W / f), j % (W / f)), cc = h(i % (W / f), (j + 1) % (W / f)), d = h((i + 1) % (W / f), (j + 1) % (W / f)); return a + (b - a) * w(u) + (cc - a) * w(v) + (a - b - cc + d) * w(u) * w(v); };
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4, m = 1 + var1 * ((nz(x, y, 32) - 0.5) * 1.2 + (nz(x, y, 8) - 0.5) * 0.6 + (h(x, y) - 0.5) * 0.35);
+        im.data[k] = Math.min(255, base[0] * m); im.data[k + 1] = Math.min(255, base[1] * m); im.data[k + 2] = Math.min(255, base[2] * m); im.data[k + 3] = 255; }
+      g.putImageData(im, 0, 0); map.addImage(nm, g.getImageData(0, 0, W, W)); return nm; };
+    if (!/[?&]ciudad=0\b/.test(location.search)) { try {
+      map.setPaintProperty('land', 'fill-pattern', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], tx('sueloV', n ? [27, 42, 33] : [92, 136, 72], 0.22, 3.1), tx('sueloC', n ? [38, 44, 53] : [164, 163, 158], 0.06, 7.7)]); } catch (e) {} }
+    map.setPaintProperty('roads', 'line-color', n ? '#3A3128' : '#45484D');
   }
   cielo3d();
   if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (!/[?&]ciudad=0\b/.test(location.search) ? '#3E434C' : '#2C2729') : (!/[?&]ciudad=0\b/.test(location.search) ? '#DCD7CC' : '#E6E2DA'));
@@ -180,9 +190,9 @@ function ciudad3d(map, feats, land, opts) {
     const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace;
     tex.anisotropy = 4; tex.minFilter = THREE.LinearMipmapLinearFilter;
     /* Paletas reales de Panamá: marcos claros (blanco, crema, gris) y vidrio azul grisáceo, verde, bronce u oscuro */
-    const MARCO = [[0.95, 0.94, 0.92], [0.93, 0.89, 0.83], [0.86, 0.86, 0.85], [0.79, 0.76, 0.72], [0.97, 0.97, 0.96], [0.36, 0.38, 0.40]];
-    const VIDRIO = [[0.37, 0.48, 0.57], [0.43, 0.54, 0.53], [0.48, 0.42, 0.35], [0.26, 0.30, 0.34], [0.50, 0.64, 0.75], [0.33, 0.43, 0.50]];
-    const PM = [0.26, 0.2, 0.18, 0.14, 0.17, 0.05], PV = [0.3, 0.16, 0.12, 0.16, 0.14, 0.12];
+    const MARCO = [[0.95, 0.94, 0.92], [0.93, 0.89, 0.83], [0.86, 0.86, 0.85], [0.79, 0.76, 0.72], [0.97, 0.97, 0.96], [0.36, 0.38, 0.40], [0.58, 0.55, 0.51], [0.22, 0.23, 0.25]];
+    const VIDRIO = [[0.37, 0.48, 0.57], [0.43, 0.54, 0.53], [0.48, 0.42, 0.35], [0.26, 0.30, 0.34], [0.50, 0.64, 0.75], [0.33, 0.43, 0.50], [0.18, 0.30, 0.50], [0.22, 0.40, 0.38], [0.46, 0.36, 0.24]];
+    const PM = [0.22, 0.16, 0.15, 0.12, 0.13, 0.08, 0.08, 0.06], PV = [0.2, 0.12, 0.08, 0.12, 0.1, 0.1, 0.14, 0.08, 0.06];  /* más variedad: concreto medio, grafito, vidrio azul profundo, verde y bronce */
     const elige = (w, r) => { let a = 0; for (let k = 0; k < w.length; k++) { a += w[k]; if (r < a) return k; } return w.length - 1; };
     /* Paredes y techos de todos los edificios de la zona en dos geometrías */
     const P = [], N = [], UV = [], C = [], R = [], RN = [], RC = [];
@@ -267,16 +277,18 @@ function ciudad3d(map, feats, land, opts) {
       const pts = ring.slice(0, n).map(q => new THREE.Vector2(q[0], q[1])); THREE.ShapeUtils.triangulateShape(pts, []).forEach(tt => tt.forEach(j => S.push(pts[j].x, pts[j].y, H))); });
     const geoS = new THREE.BufferGeometry(); geoS.setAttribute('position', new THREE.Float32BufferAttribute(S, 3)); geoS.computeVertexNormals();
     const sombraTero = new THREE.Mesh(geoS, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); sombraTero.castShadow = true;
-    const copa = new THREE.IcosahedronGeometry(1, 1); copa.translate(0, 0, 1.2); copa.scale(1, 1, 0.85);
+    const copa = new THREE.IcosahedronGeometry(1, 1); { const pa = copa.attributes.position; for (let i = 0; i < pa.count; i++) { const k = 0.82 + 0.3 * rnd(Math.round(pa.getX(i) * 50) * 7 + Math.round(pa.getY(i) * 50) * 131 + Math.round(pa.getZ(i) * 50) * 17);  /* por posición: los vértices repetidos se mueven igual (sin grietas) */ pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k, pa.getZ(i) * k); } copa.computeVertexNormals(); const nn = copa.attributes.normal, vv = new THREE.Vector3(); for (let i = 0; i < pa.count; i++) { vv.set(pa.getX(i), pa.getY(i), pa.getZ(i)).normalize(); nn.setXYZ(i, vv.x, vv.y, vv.z); } }  /* normales de esfera: copa redonda y suave */ copa.translate(0, 0, 1.2); copa.scale(1, 1, 0.85);
     const tronco = new THREE.CylinderGeometry(0.12, 0.16, 1.4, 5); tronco.rotateX(Math.PI / 2); tronco.translate(0, 0, 0.7);
-    const matA = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0x86A77F, roughness: 0.95, flatShading: true });
+    const matA = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xFFFFFF, roughness: 0.9, flatShading: false });
+    /* Follaje: la parte baja de la copa más oscura (sombra propia) y la alta con brillo de sol, como en los renders */
+    matA.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vZc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZc = position.z;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vZc;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.55 + 0.6 * smoothstep(0.4, 2.0, vZc);'); };
     const arboles = new THREE.InstancedMesh(copa, matA, arb.length);
     const m4 = new THREE.Matrix4(), qz = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color();
     arb.forEach((a, i) => { const s = a[2]; ps.set(a[0], a[1], 0); sc.set(s * 0.55, s * 0.55, s * 0.8); qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd(i) * 6.28);
-      m4.compose(ps, qz, sc); arboles.setMatrixAt(i, m4); col.setHSL(0.27 + rnd(i * 3) * 0.06, 0.22 + rnd(i * 5) * 0.12, 0.5 + rnd(i * 11) * 0.08); arboles.setColorAt(i, col); });
+      m4.compose(ps, qz, sc); arboles.setMatrixAt(i, m4); col.setHSL(0.25 + rnd(i * 3) * 0.07, 0.38 + rnd(i * 5) * 0.14, 0.30 + rnd(i * 11) * 0.08); arboles.setColorAt(i, col); });
 
     /* Materiales: fachada con reflejo (ambiente de cielo), techos mate */
-    const uNoche = { value: 0 }, uCam = { value: new THREE.Vector3() };
+    const uNoche = { value: 0 }, uCam = { value: new THREE.Vector3() }, uTiempo = { value: 0 };
     const CUARTO = `
 /* Cuarto detrás de cada ventana (técnica de «interior mapping»): el rayo de la cámara entra por el vidrio y choca con el piso, techo,
    paredes y muebles de un cuarto de W x H x D metros que no existe como geometría. Se ve en 3D y cambia con el ángulo, sin costo de modelos. */
@@ -316,15 +328,17 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
           /* Realismo (TJ, 12 dic 2026: «que se vea vida real, los edificios»): en Panamá la mayoría de las torres altas son de muro cortina.
              55 % de las torres de más de 15 pisos se vuelven vidrio casi completo (solo queda la losa), con vidrio más profundo. */
           float cw = step(0.45, hs(vec2(vCg.a, 3.3))) * step(15., vTp); glass = mix(glass, max(glass, 1. - slab * 0.9), cw);
-          vec3 gcol = vCg.rgb * mix(0.62 + 0.62 * grad, 0.48 + 0.42 * grad, cw);
+          vec3 gcol = mix(vCg.rgb, vec3(0.09, 0.16, 0.25), 0.55) * mix(0.55 + 0.45 * grad, 0.45 + 0.35 * grad, cw);  /* vidrio azul profundo como en los renders */  /* vidrio más profundo (como los renders): contraste con las losas claras */
           vec3 col = mix(vCf, gcol, glass); col = mix(col, mix(vCf * 0.84, vCg.rgb * 0.55 + 0.12, cw), slab * 0.85);
           if (remate) { col = vCf * 0.97; glass = 0.; }
           if (base) col = mix(col, vec3(0.20, 0.22, 0.24), glass * 0.75);
+          /* Oclusión de contacto: el pie de cada edificio se oscurece suave (como la luz rebotada en un render) */
+          col *= 0.6 + 0.4 * smoothstep(0., 2.2, vMapUv.y);
           col = mix(col, mix(vCf * 0.32, vec3(0.035, 0.07, 0.16), glass), uNoche);
           diffuseColor.rgb = col; vidr = glass; gradN = grad;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.9, mix(0.5, 0.18, uNoche), vidr);')
         /* Vidrio de la ciudad de día: reflejo de cielo azul que crece al mirar de lado (como en las fotos reales), sin volverse blanco */
-        .replace('#include <opaque_fragment>', 'if (abs(vNl.z) < 0.5) { float vdC = vidr * (1. - uNoche); float frC = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.); vec3 cieloC = mix(vec3(0.33, 0.46, 0.60), vec3(0.66, 0.77, 0.88), frC); outgoingLight = mix(outgoingLight, mix(outgoingLight * 0.85, cieloC, 0.25 + 0.4 * frC), vdC * 0.75); }\n#include <opaque_fragment>')
+        .replace('#include <opaque_fragment>', 'if (abs(vNl.z) < 0.5) { float vdC = vidr * (1. - uNoche); float frC = pow(1. - abs(dot(normalize(vNl), normalize(uCam - vPosL))), 2.); vec3 cieloC = mix(vec3(0.13, 0.25, 0.42), vec3(0.48, 0.64, 0.84), frC) * (0.8 + 0.35 * smoothstep(0., 170., vPosL.z)) * (0.94 + 0.12 * hs(floor(vPosL.xy / 6.) + floor(vPosL.z / 7.))); outgoingLight = mix(outgoingLight, mix(outgoingLight * 0.7, cieloC, 0.12 + 0.55 * frC), vdC * 0.85); }\n#include <opaque_fragment>')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float fw = fwidth(vMapUv.y), rr = hs(floor(vMapUv) + vCg.a);
           float on = step(0.6, rr) * (0.45 + 0.55 * hs(floor(vMapUv) * 3.1 + vCg.a)) * vidr * uNoche;
@@ -344,7 +358,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lc; varying vec4 vLc; varying vec3 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLc = vec4(pow(lc.rgb, vec3(2.2)), lc.a); vPl = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; uniform vec4 uFoco; uniform vec2 uSel; varying vec4 vLc; varying vec3 vPl;')
         .replace('#include <map_fragment>', 'diffuseColor.rgb = vLc.rgb * mix(1., 0.55, uNoche);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.86, 0.66) * 1.8 + cant * vec3(0.16, 0.17, 0.2));\nfloat fo = step(length(vPl.xy - uFoco.xy), uFoco.z); float sl = fo * step(uSel.x - 0.6, vPl.z) * step(vPl.z, uSel.y + 0.6); totalEmissiveRadiance += fo * step(vPl.z, uFoco.w) * cant * vec3(1.0, 0.55, 0.2) * 0.35 + sl * vec3(1.0, 0.72, 0.22) * 1.2;'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.80, 0.55) * 1.4 + cant * vec3(0.035, 0.04, 0.05));  /* de noche solo brillan los LED de algunos balcones, como en los renders */\nfloat fo = step(length(vPl.xy - uFoco.xy), uFoco.z); float sl = fo * step(uSel.x - 0.6, vPl.z) * step(vPl.z, uSel.y + 0.6); totalEmissiveRadiance += fo * step(vPl.z, uFoco.w) * cant * vec3(1.0, 0.55, 0.2) * 0.35 + sl * vec3(1.0, 0.72, 0.22) * 1.2;'); };
     const losasC = new THREE.Mesh(geoL, matL); losasC.castShadow = true; losasC.receiveShadow = true;
     const geoG = new THREE.BufferGeometry(); geoG.setAttribute('position', new THREE.Float32BufferAttribute(GS, 3)); geoG.setAttribute('normal', new THREE.Float32BufferAttribute(GN, 3));
     const matG = new THREE.MeshStandardMaterial({ color: 0x8CB3DA, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
@@ -353,10 +367,26 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
     [muros, techos, arboles].forEach(o => { o.castShadow = true; o.receiveShadow = true; });
     arboles.receiveShadow = false;
     /* Suelo que solo recibe sombra (el color del suelo sigue siendo el del mapa) */
-    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: 0.17, side: THREE.DoubleSide })); suelo.position.z = 0.15; suelo.receiveShadow = true;
+    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: 0.34, side: THREE.DoubleSide })); suelo.position.z = 0.15; suelo.receiveShadow = true;
 
     const escena = new THREE.Scene();
     escena.add(muros, techos, arboles, suelo, sombraTero, losasC, barandasC);
+    /* Mar con calidad de render (TJ, 12 dic 2026: «llevar el mapa al máximo nivel»): superficie que refleja el cielo (más al mirar de lado),
+       con oleaje fino que rompe el reflejo. Va sobre el agua del mapa; de noche refleja el cielo azul profundo. */
+    if (opts && opts.agua) { const WP = [];
+      opts.agua.features.forEach(f => { const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+        polys.forEach(pc => { try { const cont = pc[0].slice(0, -1).map(q => { const v = loc(q); return new THREE.Vector2(v[0], v[1]); }), hol = pc.slice(1).map(h => h.slice(0, -1).map(q => { const v = loc(q); return new THREE.Vector2(v[0], v[1]); }));
+          const all = cont.concat(...hol); THREE.ShapeUtils.triangulateShape(cont, hol).forEach(tt => tt.forEach(j => WP.push(all[j].x, all[j].y, 0.25))); } catch (e) {} }); });
+      const gW = new THREE.BufferGeometry(); gW.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); const nW = new Float32Array(WP.length); for (let i = 2; i < nW.length; i += 3) nW[i] = 1; gW.setAttribute('normal', new THREE.BufferAttribute(nW, 3));
+      const matW = new THREE.MeshStandardMaterial({ color: 0x1D5A74, roughness: 0.12, metalness: 0.0, envMapIntensity: 0.55 });
+      matW.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.uniforms.uT = uTiempo; sh.uniforms.uCam = uCam;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position.xy;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; uniform float uT; uniform vec3 uCam; varying vec2 vWp; vec3 nWg = vec3(0., 0., 1.);\nfloat hw(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat nw(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hw(i), hw(i+vec2(1,0)), f.x), mix(hw(i+vec2(0,1)), hw(i+vec2(1,1)), f.x), f.y); }')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 q = vWp * 0.018 + vec2(uT * 0.01, uT * 0.007); float e = 0.35; float h0 = nw(q) + 0.5 * nw(q * 2.3 + 7.1); float hx = nw(q + vec2(e, 0.)) + 0.5 * nw((q + vec2(e, 0.)) * 2.3 + 7.1); float hy = nw(q + vec2(0., e)) + 0.5 * nw((q + vec2(0., e)) * 2.3 + 7.1);\n  vec3 nW = normalize(vec3((h0 - hx) * 0.16, (h0 - hy) * 0.16, 1.)); nWg = nW; }')
+          /* Reflejo propio (la cámara de la capa no está en el origen): fresnel con la posición real de la cámara, cielo según la dirección reflejada y brillo de sol */
+          .replace('#include <opaque_fragment>', 'vec3 Vw = normalize(uCam - vec3(vWp, 0.25)); float cs = max(dot(nWg, Vw), 0.); float fr = 0.03 + 0.97 * pow(1. - cs, 5.); vec3 Rw = reflect(-Vw, nWg); float ez = clamp(Rw.z, 0., 1.);\nvec3 cieD = mix(vec3(0.28, 0.50, 0.70), vec3(0.16, 0.36, 0.62), pow(ez, 0.6)); vec3 cieN = mix(vec3(0.05, 0.08, 0.17), vec3(0.015, 0.035, 0.10), pow(ez, 0.5)); fr *= 0.6;\nvec3 prof = mix(vec3(0.015, 0.16, 0.24), vec3(0.006, 0.02, 0.045), uNoche); outgoingLight = mix(prof * (0.6 + 0.4 * cs) + outgoingLight * 0.25, mix(cieD, cieN, uNoche), fr);\nvec3 sd = normalize(vec3(-0.5, -0.86, 1.1)); outgoingLight += (1. - uNoche) * vec3(1.0, 0.95, 0.85) * pow(max(dot(Rw, sd), 0.), 180.) * 1.6;\n#include <opaque_fragment>')
+          .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(0.045, 0.20, 0.27), vec3(0.01, 0.03, 0.06), uNoche);'); };
+      const mar = new THREE.Mesh(gW, matW); mar.receiveShadow = true; escena.add(mar); }
     /* Montañas y cerros: malla de relieve (solo donde el terreno sube; el llano y el mar siguen siendo los del mapa). Verde de bosque según altura,
        más claro y azulado a lo lejos (perspectiva aérea), como se ven los cerros desde la ciudad */
     /* El relieve toma el color de la foto satelital donde la hay (bosque real, potreros, caminos) */
@@ -612,7 +642,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       onAdd(m, gl) {
         renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;  /* Neutral (Khronos PBR): contraste de render sin lavar los colores (AgX volvía gris el mar) */ renderer.outputColorSpace = THREE.SRGBColorSpace;
         /* Reflejo del cielo para el vidrio: gradiente de cielo convertido a mapa de ambiente */
         const pm = new THREE.PMREMGenerator(renderer), env = new THREE.Scene();
         const domo = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: {},
@@ -630,12 +660,15 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         const mat = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
         const base = new THREE.Matrix4().fromArray(mat), tr = new THREE.Matrix4().makeTranslation(O.x, O.y, O.z).scale(new THREE.Vector3(M, -M, M));
         camara.projectionMatrix = base.multiply(tr);
-        { const iv = camara.projectionMatrix.clone().invert(), c4 = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(iv); if (Math.abs(c4.w) > 1e-12) uCam.value.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w); }
-        const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; /* Día con más contraste (sol fuerte, cielo más suave, menos neblina): TJ pide «más calidad», la ciudad se veía lavada */ sol.intensity = n ? 0.0 : 2.1; cielo.intensity = n ? 0.55 : 0.55; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
-          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) opts.matH.userData.usa(n); if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 0.8; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
+        { /* Posición real de la cámara en metros locales (para reflejos y cuartos): se calcula desde la cámara de MapLibre */
+          const ce = map.getCenter(), zz = map.getZoom(), la = ce.lat * Math.PI / 180, mpp = 40075016.7 * Math.cos(la) / (512 * Math.pow(2, zz)), D = map.transform.cameraToCenterDistance * mpp,
+            pr = map.getPitch() * Math.PI / 180, br = map.getBearing() * Math.PI / 180, hd = D * Math.sin(pr), q = loc([ce.lng - hd * Math.sin(br) / (111320 * Math.cos(la)), ce.lat - hd * Math.cos(br) / 110570]);
+          uCam.value.set(q[0], q[1], D * Math.cos(pr)); }
+        const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; /* Día con más contraste (sol fuerte, cielo más suave, menos neblina): TJ pide «más calidad», la ciudad se veía lavada */ sol.intensity = n ? 0.0 : 3.0; cielo.intensity = n ? 0.3 : 0.36; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
+          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x3A3E46 : 0xDEDCD6); if (opts && opts.matH) opts.matH.userData.usa(n); if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.4 : 0.55; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.34; renderer.shadowMap.needsUpdate = true; }
         /* La sombra sigue al centro de la vista (la ciudad entera no cabe en un solo mapa de sombra con buena definición) */
         const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
-        renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
+        uTiempo.value = performance.now() / 1000; renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
       } };
     /* Niebla de foco en TODOS los materiales de la ciudad: fuera del radio de la torre elegida, color desaturado y aclarado según uApaga */
     const mats = new Set(); escena.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m)); });
@@ -844,7 +877,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
-    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', fBld); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
+    if (C3) ciudad3d(map, zona3, land, { agua: water, antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', fBld); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
@@ -1294,7 +1327,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Modo foto (TJ, 12 dic 2026, camino B): render fotográfico de Blender (Cycles) hecho con la MISMA cámara del vuelo (rumbo fijo, inclinación 76°,
        campo de visión de MapLibre). Fondo transparente: solo la torre. Se funde sobre el mapa cuando la cámara llega y se acomoda con dos puntos de
        anclaje en el suelo (sirve para cualquier tamaño de pantalla). Cualquier movimiento lo devuelve a la torre en vivo. */
-    const FOTOS = { dieci: { rumbo: 4, pitch: 80, dz: 0.3, dzPC: -0.15, av: 20 } };  /* de frente desde la avenida, casi a nivel de calle, como el render oficial */
+    const FOTOS = /[?&]foto=1\b/.test(location.search) ? { dieci: { rumbo: 4, pitch: 80, dz: 0.3, dzPC: -0.15, av: 20 } } : {};  /* TJ (12 dic 2026): no quiere «meterse en una foto»; queda solo como prueba con ?foto=1 */  /* de frente desde la avenida, casi a nivel de calle, como el render oficial */
     const datoURL = f => { const s = (document.querySelector('script[src*="teroliving-mapa@"][src*="tero-2080.js"]') || {}).src; return s ? s.replace(/tero-2080\.js.*$/, 'data/' + f) : 'data/' + f; };
     let fotoEl = null, fotoV = null, fotoT = 0;
     const fotoColoca = () => { if (!fotoEl || !fotoV || !fxP) return; const v = fotoV, A = map.project(v.A), B = map.project(v.B);
