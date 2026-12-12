@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.24.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.24.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -460,11 +460,11 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       /* Pisos tocables (TJ, 12 dic 2026, video de referencia): un bloque invisible por piso para tocarlo o pasar el cursor; el elegido se ilumina */
       /* Los bloques para tocar quedan apenas dentro de la torre (no tapan las franjas de luz); el piso elegido se dibuja un poco más grande para que brille por fuera */
       const aro = k => r.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]), hs = [], hl = [];
-      for (let i = 1; i <= n; i++) { hs.push({ type: 'Feature', properties: { i, b: (i - 1) * fh, h: i * fh }, geometry: { type: 'Polygon', coordinates: [aro(0.985)] } }); hl.push({ type: 'Feature', properties: { i, b: (i - 1) * fh + fh * 0.08, h: i * fh - fh * 0.08 }, geometry: { type: 'Polygon', coordinates: [aro(1.06)] } }); }
+      for (let i = 1; i <= n; i++) { hs.push({ type: 'Feature', properties: { i, b: (i - 1) * fh, h: i * fh }, geometry: { type: 'Polygon', coordinates: [aro(0.985)] } }); hl.push({ type: 'Feature', properties: { i, b: (i - 1.6) * fh, h: (i + 0.6) * fh }, geometry: { type: 'Polygon', coordinates: [aro(1.12)] } }); }
       map.addSource('pisosT', { type: 'geojson', data: { type: 'FeatureCollection', features: hs } }); map.addSource('pisoL', { type: 'geojson', data: { type: 'FeatureCollection', features: hl } });
       const antes = map.getLayer('bld') && tSig ? 'bld' : undefined;
       map.addLayer({ id: 'pisosT', type: 'fill-extrusion', source: 'pisosT', paint: { 'fill-extrusion-color': '#ffffff', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.01 } }, antes);
-      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : '#2E6B45', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, antes);
+      map.addLayer({ id: 'pisoSel', type: 'fill-extrusion', source: 'pisoL', filter: ['==', ['get', 'i'], -1], paint: { 'fill-extrusion-color': NOCHE ? '#FFD27A' : '#1F4D33', 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, antes);
       pisoN = n; pisoP = p;
       clearTimeout(tPA); tPA = setTimeout(() => { if (fx.classList.contains('on') && pisoK < 0) $('#pisoA').classList.add('on'); }, 3200);
       if (RM) return;
