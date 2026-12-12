@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.53.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.53.1 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -368,7 +368,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         cV.copy(bajo).lerp(medio, Math.min(1, h / 120)); if (h > 250) cV.lerp(alto, Math.min(1, (h - 250) / 400));
         const rr = Math.sin(j * 12.9898 + i * 78.233) * 43758.5453; cV.multiplyScalar(0.93 + 0.12 * (rr - Math.floor(rr)));
         const lo = J.lon0 + j * J.d, la = J.lat0 + i * J.d;
-        if (SI && lo >= -79.75 && lo <= -79.28 && la >= 8.85 && la <= 9.04) { const mx = (lo + 79.75) / 0.47, my0 = Math.log(Math.tan((90 + 9.04) * Math.PI / 360)), my1 = Math.log(Math.tan((90 + 8.85) * Math.PI / 360)), my = (my0 - Math.log(Math.tan((90 + la) * Math.PI / 360))) / (my0 - my1);
+        if (SI && lo >= -79.75 && lo <= -79.28 && la >= 8.85 && la <= 9.22) { const mx = (lo + 79.75) / 0.47, my0 = Math.log(Math.tan((90 + 9.22) * Math.PI / 360)), my1 = Math.log(Math.tan((90 + 8.85) * Math.PI / 360)), my = (my0 - Math.log(Math.tan((90 + la) * Math.PI / 360))) / (my0 - my1);
           const px = Math.min(SI.w - 1, Math.max(0, Math.round(mx * (SI.w - 1)))), py = Math.min(SI.h - 1, Math.max(0, Math.round(my * (SI.h - 1)))), o = (py * SI.w + px) * 4;
           cV.setRGB(SI.d[o] / 255, SI.d[o + 1] / 255, SI.d[o + 2] / 255, THREE.SRGBColorSpace); }
         cV.lerp(lejos, Math.min(0.55, Math.max(0, (Math.hypot(q[0], q[1]) - 12000) / 26000))); Cc[k * 3] = cV.r; Cc[k * 3 + 1] = cV.g; Cc[k * 3 + 2] = cV.b; }
@@ -794,7 +794,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Suelo y mar REALES (TJ eligió «A + B», 12 dic 2026): foto satelital propia hecha con Sentinel-2 de Copernicus (datos libres, uso comercial permitido
        con atribución), mediana de escenas de ene–mar 2026 sin nubes. Amplio ~25 m/px y núcleo de la ciudad ~9 m/px. Las calles, árboles y edificios van encima. */
     const DSAT = (typeof BASE !== 'undefined' ? BASE : '') + 'data/';
-    map.addSource('satA', { type: 'image', url: DSAT + 'sat-amplio.jpg', coordinates: [[-79.75, 9.04], [-79.28, 9.04], [-79.28, 8.85], [-79.75, 8.85]] });
+    map.addSource('satA', { type: 'image', url: DSAT + 'sat-amplio.jpg', coordinates: [[-79.75, 9.22], [-79.28, 9.22], [-79.28, 8.85], [-79.75, 8.85]] });
     map.addSource('satN', { type: 'image', url: DSAT + 'sat-nucleo.jpg', coordinates: [[-79.56, 9.04], [-79.43, 9.04], [-79.43, 8.95], [-79.56, 8.95]] });
     ['satA', 'satN'].forEach(id => map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, 'raster-saturation': -0.08, 'raster-contrast': 0.04, 'raster-brightness-max': 1, /* de muy cerca la foto (9 m/px) se ve borrosa: se mezcla con el suelo limpio */ 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 1, 16.8, 0.5] } }));
     /* Aceras: borde fino y un poco más oscuro bajo cada calle, para que las vías se lean como calles con acera (sutil) */
