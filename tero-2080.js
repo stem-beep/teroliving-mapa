@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.35.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.35.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -128,7 +128,9 @@ function inRing(p, r) { let s = false; for (let i = 0, j = r.length - 1; i < r.l
 Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'proyectos.json'].map(get).concat(get('hitos3d.geojson').catch(() => ({ type: 'FeatureCollection', features: [] })))).then(([land, water, roads, bj, pj, h3]) => {
   const U = pj.ubicaciones, bld = decode(bj), kx = 1 / (111320 * Math.cos(9 * Math.PI / 180)), ky = 1 / 110570;
   /* Alturas verificadas de torres vecinas (CTBUH / Wikipedia, 12 dic 2026): corrigen la altura de Overture del edificio que contiene el punto */
-  [[[-79.46723, 9.01029], 221, 'Ten Tower, 54 p (CTBUH)'], [[-79.46826, 9.01066], 214, 'The Paramount, 59 p (CTBUH)'], [[-79.466, 9.01046], 242, 'Pearl Tower, 70 p'],
+  /* Ten Tower: 0.35.1 (TJ, 12 dic 2026: con 54 pisos no puede ser más alta que la Torre Uno de Dieci, 56). Las listas (Wikipedia, SKYDB, scraperbase)
+     dicen 221 m, que daría 4,1 m por piso, fuera de lo normal; OpenStreetMap/Overture dice 160 m (≈ 3 m por piso, coherente con Dieci). Se usa 160 m, PENDIENTE de confirmar. */
+  [[[-79.46723, 9.01029], 160, 'Ten Tower, 54 p (OSM; listas dicen 221)'], [[-79.46826, 9.01066], 214, 'The Paramount, 59 p (CTBUH)'], [[-79.466, 9.01046], 242, 'Pearl Tower, 70 p'],
    [[-79.46425, 9.01069], 257, 'Ocean Two, 73 p (CTBUH)'], [[-79.46374, 9.01078], 260, 'Vitri, 74 p (CTBUH)']].forEach(([c, h]) => {
     const f = bld.features.find(f => inRing(c, f.geometry.coordinates[0])); if (f) f.properties.h = h; });
   const proj = PP.map(([id, n, z, e, f, url]) => ({ id, n, z, e, f, url, u: U[id] })).filter(p => p.u && p.u.ll);
