@@ -13,10 +13,11 @@ EXPORTAR = len(args) > 6 and args[6] == 'exportar'
 random.seed(10)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 FH = 2.8; EJE = math.radians(5)
-TORRES = [dict(cx=25.7, cy=-2, w=20, d=36, r=6, pisos=56, onda=False), dict(cx=-11, cy=-11.5, w=36, d=19, r=3.5, pisos=49, onda=True)]
+TORRES = [dict(cx=25.7, cy=-2, w=20, d=36, r=6, pisos=56, onda=False), dict(cx=-11, cy=-11.5, w=36, d=19, r=5.5, pisos=49, onda=False, chaflan=True)]
 def rot(x, y): return (x*math.cos(EJE) - y*math.sin(EJE), x*math.sin(EJE) + y*math.cos(EJE))
 def rr(t, o, fase=None, seg=8):
-    Wd, D = t['w']/2 + o, t['d']/2 + o; r = min(t['r'] + o, Wd, D); pts = []
+    if t.get('chaflan'): seg = 1
+    Wd, D = t['w']/2 + o, t['d']/2 + o; r = min(t['r'] + o*0.4, Wd, D); pts = []
     for (x, y, a0) in [(Wd-r, D-r, 0), (-Wd+r, D-r, 90), (-Wd+r, -D+r, 180), (Wd-r, -D+r, 270)]:
         for k in range(seg+1):
             a = math.radians(a0 + 90*k/seg); pts.append((t['cx'] + x + r*math.cos(a), t['cy'] + y + r*math.sin(a)))
@@ -56,7 +57,7 @@ def cortina(lit, fuerza, seed):
     cmb = nt.nodes.new('ShaderNodeCombineXYZ'); L(nt, cu, cmb.inputs[0]); L(nt, cv, cmb.inputs[1]); cmb.inputs[2].default_value = seed
     wn = nt.nodes.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '3D'; L(nt, cmb.outputs[0], wn.inputs['Vector'])
     on = M(nt, 'GREATER_THAN', wn.outputs['Value'], 1 - lit)
-    par = M(nt, 'MAXIMUM', M(nt, 'LESS_THAN', fu, 0.035), M(nt, 'GREATER_THAN', fu, 0.965))
+    par = M(nt, 'MAXIMUM', M(nt, 'LESS_THAN', fu, 0.06), M(nt, 'GREATER_THAN', fu, 0.94))
     techo = M(nt, 'POWER', fv, 3.0)
     uc = M(nt, 'FRACT', M(nt, 'DIVIDE', u, 3.0)); ctr = M(nt, 'SUBTRACT', 1.0, M(nt, 'MINIMUM', 1.0, M(nt, 'MULTIPLY', M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', uc, 0.5)), 2.2)))
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.5; cm2 = nt.nodes.new('ShaderNodeCombineXYZ'); L(nt, u, cm2.inputs[0]); L(nt, cv, cm2.inputs[1]); L(nt, cm2.outputs[0], nz.inputs['Vector'])
@@ -64,19 +65,21 @@ def cortina(lit, fuerza, seed):
     inten = M(nt, 'MULTIPLY', M(nt, 'ADD', M(nt, 'ADD', 0.15, M(nt, 'MULTIPLY', techo, 1.3)), M(nt, 'MULTIPLY', ctr, M(nt, 'MULTIPLY', techo, 2.5))), M(nt, 'SUBTRACT', 1.0, M(nt, 'MULTIPLY', mueble, 0.85)))
     st = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'ADD', M(nt, 'MULTIPLY', on, 1.0), 0.02), inten), fuerza)
     sep = nt.nodes.new('ShaderNodeSeparateColor'); L(nt, wn.outputs['Color'], sep.inputs[0])
-    ramp = nt.nodes.new('ShaderNodeValToRGB'); L(nt, sep.outputs[1], ramp.inputs[0]); ramp.color_ramp.elements[0].color = (1.0, 0.55, 0.25, 1); ramp.color_ramp.elements[1].color = (1.0, 0.82, 0.6, 1)
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); L(nt, sep.outputs[1], ramp.inputs[0]); ramp.color_ramp.elements[0].color = (1.0, 0.45, 0.16, 1); ramp.color_ramp.elements[1].color = (1.0, 0.68, 0.38, 1)
     em = nt.nodes.new('ShaderNodeEmission'); L(nt, ramp.outputs[0], em.inputs[0]); L(nt, st, em.inputs[1])
-    gl = nt.nodes.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (0.05, 0.10, 0.20, 1); gl.inputs['Roughness'].default_value = 0.02; gl.inputs['IOR'].default_value = 1.6
+    gl = nt.nodes.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (0.05, 0.14, 0.36, 1); gl.inputs['Roughness'].default_value = 0.02; gl.inputs['IOR'].default_value = 1.6
     ad = nt.nodes.new('ShaderNodeAddShader'); L(nt, gl.outputs[0], ad.inputs[0]); L(nt, em.outputs[0], ad.inputs[1])
+    eb = nt.nodes.new('ShaderNodeEmission'); eb.inputs[0].default_value = (0.10, 0.22, 0.55, 1); eb.inputs[1].default_value = (0.14 if NOCHE else 0.0)
+    ad2 = nt.nodes.new('ShaderNodeAddShader'); L(nt, ad.outputs[0], ad2.inputs[0]); L(nt, eb.outputs[0], ad2.inputs[1]); ad = ad2
     fr = nt.nodes.new('ShaderNodeBsdfPrincipled'); fr.inputs['Base Color'].default_value = (0.55, 0.56, 0.57, 1); fr.inputs['Roughness'].default_value = 0.35; fr.inputs['Metallic'].default_value = 0.8
     mx = nt.nodes.new('ShaderNodeMixShader'); L(nt, par, mx.inputs[0]); L(nt, ad.outputs[0], mx.inputs[1]); L(nt, fr.outputs[0], mx.inputs[2]); L(nt, mx.outputs[0], out.inputs[0])
     return m
 
-concreto = principled('concreto', (0.88, 0.87, 0.85), 0.4)
-led = principled('led', (1, 1, 1), 0.5, em=(1.0, 0.93, 0.82), emf=(14 if NOCHE else 0.5))
-baranda = principled('baranda', (0.85, 0.9, 0.95), 0.02, trans=1.0)
+concreto = principled('concreto', (0.84, 0.85, 0.87), 0.4)
+led = principled('led', (1, 1, 1), 0.5, em=(1.0, 0.86, 0.66), emf=(9 if NOCHE else 0.3))
+baranda = principled('baranda', (0.07, 0.19, 0.48), 0.08, trans=0.3, em=(0.08, 0.2, 0.5), emf=(0.25 if NOCHE else 0))
 marco = principled('marco', (0.35, 0.36, 0.38), 0.3, metal=0.9)
-planta = principled('planta', (0.06, 0.16, 0.05), 0.7)
+planta = principled('planta', (0.10, 0.26, 0.07), 0.6)
 maceta = principled('maceta', (0.55, 0.5, 0.45), 0.6)
 piedra = principled('piedra', (0.74, 0.70, 0.63), 0.5)
 lama = principled('lama', (0.80, 0.76, 0.68), 0.4, em=(1.0, 0.75, 0.45), emf=(1.4 if NOCHE else 0))
@@ -95,64 +98,136 @@ def anillo(bm, pa, pb, z0, z1):
         b = [bm.verts.new((x, y, zz0)) for x, y in A]; t = [bm.verts.new((x, y, zz1)) for x, y in A]
         for i in range(n):
             j = (i+1) % n; bm.faces.new((b[i], b[j], t[j], t[i]))
+def banda(bm, pa, pb, z0, z1):
+    # muro delgado entre el borde exterior pa y el interior pb (mismo número de puntos), con canto superior
+    n = len(pa); A0 = [bm.verts.new((x, y, z0)) for x, y in pa]; A1 = [bm.verts.new((x, y, z1)) for x, y in pa]
+    B0 = [bm.verts.new((x, y, z0)) for x, y in pb]; B1 = [bm.verts.new((x, y, z1)) for x, y in pb]
+    for i in range(n):
+        j = (i+1) % n
+        bm.faces.new((A0[i], A0[j], A1[j], A1[i])); bm.faces.new((B1[i], B1[j], B0[j], B0[i])); bm.faces.new((A1[i], A1[j], B1[j], B1[i]))
 def objeto(name, bm, mat):
     me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new(name, me); ob.data.materials.append(mat); sc.collection.objects.link(ob)
     for p in me.polygons: p.use_smooth = False
     return ob
 
-PODIO = 3
-bmL, bmB, bmC, bmP, bmLed, bmMac = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+PODIO = 3; PODIO_ALTO = 8
+bmL, bmB, bmC, bmP, bmLed, bmMac, bmM = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+bmPl = bmesh.new()
+RET = 2.8   # profundidad del balcón (vidrio retirado del canto)
 plantas = []
 for ti, t in enumerate(TORRES):
     Htot = t['pisos'] * FH
     # muro cortina (núcleo retirado 1,8 m del borde de losa)
-    prisma(bmC, rr(t, -1.8), PODIO*FH, Htot, top=False, bottom=False)
     for i in range(PODIO, t['pisos'] + 1):
         z = i * FH; fase = (i % 2) * 0.5 if t['onda'] else None
         borde = rr(t, 0.0, fase)
-        prisma(bmL, borde, z - 0.45, z)                       # losa
-        anillo(bmLed, rr(t, 0.02, fase), None, z - 0.24, z - 0.18)  # línea LED en el canto
-        if i < t['pisos']: anillo(bmB, rr(t, -0.12, fase), None, z, z + 1.05)   # baranda de vidrio
+        prisma(bmL, rr(t, -0.12, fase), z - 0.72, z - 0.62); prisma(bmL, borde, z - 0.62, z - 0.1); prisma(bmL, rr(t, -0.12, fase), z - 0.1, z)   # losa de canto redondeado
+        # Balcón del render oficial: losa gruesa de canto redondeado, baranda de vidrio AZUL a todo lo alto,
+        # balcón profundo con el vidrio retirado, y LED en el plafón que pasa del fondo al frente en diagonal (el «escalón»).
+        if i < t['pisos']:
+            base = rr(t, 0.0, fase); nns = []
+            for q in range(len(base)):
+                A = base[q]; B = base[(q+1) % len(base)]; nns.append(max(1, int(math.hypot(B[0]-A[0], B[1]-A[1])/1.2)))
+            def densa(off):
+                r0 = rr(t, off, fase); out_ = []
+                for q in range(len(r0)):
+                    A = r0[q]; B = r0[(q+1) % len(r0)]; nn = nns[q]
+                    out_ += [(A[0] + (B[0]-A[0])*u/nn, A[1] + (B[1]-A[1])*u/nn) for u in range(nn)]
+                return out_
+            fo, fi, bo_, bi = densa(-0.35), densa(-0.43), densa(-RET + 0.5), densa(-RET + 0.42)
+            n = len(fo); zs = z + FH - 0.73
+            MOD = 10   # módulo entre parantes (~12 m, 3 por cara)
+            for k in range(n):
+                k2 = (k+1) % n; m_ = k % MOD; sal = (i*3 + k//MOD) % 2
+                # en cada módulo: atrás en una mitad, adelante en la otra, con diagonal de 2 tramos
+                atrasA = (m_ < 5) == bool(sal); atrasB = (((m_+1) % MOD) < 5) == bool(sal)
+                if m_ == 4 or m_ == 9: atrasB = not atrasA
+                A0, A1 = (bo_[k], bi[k]) if atrasA else (fo[k], fi[k])
+                B0, B1 = (bo_[k2], bi[k2]) if atrasB else (fo[k2], fi[k2])
+                vs = [bmLed.verts.new((A0[0], A0[1], zs)), bmLed.verts.new((B0[0], B0[1], zs)), bmLed.verts.new((B1[0], B1[1], zs)), bmLed.verts.new((A1[0], A1[1], zs))]; bmLed.faces.new(vs)
+            anillo(bmB, rr(t, -0.18, fase), None, z, z + 1.12)   # baranda de vidrio azul
+            banda(bmPl, rr(t, -0.5, fase), rr(t, -RET + 0.05, fase), zs - 0.012, zs - 0.01)   # plafón cálido del balcón
+            for k in range(0, n, MOD):   # parantes delgados de losa a losa
+                x, y = densa(-0.6)[k]; prisma(bmM, [(x-0.14, y-0.14), (x+0.14, y-0.14), (x+0.14, y+0.14), (x-0.14, y+0.14)], z, z + FH - 0.72, False, False)
         # jardineras: tramos al borde de algunas losas (patrón del render)
-        for k, (x, y) in enumerate(borde[::5]):
-            if random.random() < 0.4: plantas.append((x, y, z, ti))
+        for k in range(len(borde)//3):
+            x, y = rr(t, -0.9, fase)[random.randrange(len(borde))]
+            if random.random() < 0.7: plantas.append((x, y, z, ti))
     # azotea: losa de piscina, marco abierto curvo, baranda, palmeras
     prisma(bmL, rr(t, 0), Htot, Htot + 0.9)
     anillo(bmB, rr(t, -0.15), None, Htot + 0.9, Htot + 2.0)
     prisma(bmMac, rr(t, -7), Htot + 0.9, Htot + 1.1)
-    prisma(bmL, rr(t, 0.6), Htot + 5.0, Htot + 5.5, True, True)
+    banda(bmL, rr(t, 0.6), rr(t, -0.4), Htot + 5.0, Htot + 5.5)   # marco abierto curvo (no techo)
     for (x, y) in rr(t, -0.6)[::6]: prisma(bmL, [(x-0.2, y-0.2), (x+0.2, y-0.2), (x+0.2, y+0.2), (x-0.2, y+0.2)], Htot + 0.9, Htot + 5.0)
     for k in range(16):
         a = random.random()*6.28; rx = math.cos(a)*(t['w']/2 - 5)*random.random(); ry = math.sin(a)*(t['d']/2 - 5)*random.random()
         plantas.append((*rot(t['cx'] + rx, t['cy'] + ry), Htot + 1.2, 9))
+t = TORRES[0]
+for sgn in (1, -1):
+    yy = t['cy'] + sgn*(t['d']/2 - 1.0); x = t['cx'] - t['w']/2 + t['r']
+    while x <= t['cx'] + t['w']/2 - t['r']:
+        pts = [rot(x - 0.07, yy - 0.3), rot(x + 0.07, yy - 0.3), rot(x + 0.07, yy + 0.3), rot(x - 0.07, yy + 0.3)]
+        prisma(bmL, pts, PODIO_ALTO*FH, t['pisos']*FH, False, False); x += 0.75
 # podio con lamas verticales iluminadas
 pod = [rot(x, y) for x, y in [(-35.5, -21), (35.5, -21), (35.5, 21), (-35.5, 21)]]
-prisma(bmP, [rot(x, y) for x, y in [(-35.2, -20.7), (35.2, -20.7), (35.2, 20.7), (-35.2, 20.7)]], 0, PODIO*FH, True, False)
+PODR = dict(cx=0, cy=0, w=71, d=41, r=1.5)
+for i in range(1, PODIO_ALTO + 1):
+    z = i*FH
+    if i == PODIO_ALTO: prisma(bmL, rr(PODR, 0), z - 0.6, z)
+    for (x, y) in rr(PODR, 0)[::3]:
+        if random.random() < 0.35: plantas.append((x, y, z, 0))
 bmLa = bmesh.new()
-for (a, b) in zip(pod, pod[1:] + pod[:1]):
-    Lg = math.hypot(b[0]-a[0], b[1]-a[1]); n = int(Lg/0.9)
+for (a, b) in [(pod[0], pod[3]), (pod[1], pod[2]), (rot(7.5, -21), rot(15.5, -21)), (pod[0], rot(-29, -21))]:
+    Lg = math.hypot(b[0]-a[0], b[1]-a[1]); n = int(Lg/0.7)
     for i in range(n):
         x = a[0] + (b[0]-a[0])*i/n; y = a[1] + (b[1]-a[1])*i/n
-        prisma(bmLa, [(x-0.12, y-0.12), (x+0.12, y-0.12), (x+0.12, y+0.12), (x-0.12, y+0.12)], 0, PODIO*FH)
-objeto('losas', bmL, concreto); objeto('barandas', bmB, baranda); objeto('led', bmLed, led); objeto('lamas', bmLa, lama); objeto('macetas', bmMac, planta)
+        prisma(bmLa, [(x-0.12, y-0.12), (x+0.12, y-0.12), (x+0.12, y+0.12), (x-0.12, y+0.12)], 0, PODIO_ALTO*FH)
+objeto('plafon', bmPl, principled('plafon', (0.12, 0.09, 0.07), 0.6, em=(1.0, 0.62, 0.35), emf=(0.06 if NOCHE else 0))); objeto('losas', bmL, concreto); objeto('parantes', bmM, marco); objeto('barandas', bmB, baranda); objeto('led', bmLed, led); objeto('lamas', bmLa, lama); objeto('macetas', bmMac, planta)
 for ti, t in enumerate(TORRES):
-    bm = bmesh.new(); prisma(bm, rr(t, -1.8), PODIO*FH, t['pisos']*FH, False, False); ob = objeto('cortina%d' % ti, bm, cortina(0.2 if NOCHE else 0.0, 2.2 if NOCHE else 0.4, 3+ti))
-bm = bmesh.new(); prisma(bm, [rot(x, y) for x, y in [(-35, -20.5), (35, -20.5), (35, 20.5), (-35, 20.5)]], 0, PODIO*FH, False, False); objeto('lobby', bm, cortina(0.95 if NOCHE else 0.0, 2.5, 9))
+    bm = bmesh.new(); prisma(bm, rr(t, -RET), PODIO*FH, t['pisos']*FH, False, False); ob = objeto('cortina%d' % ti, bm, cortina(0.3 if NOCHE else 0.0, 0.8 if NOCHE else 0.4, 3+ti))
+bm = bmesh.new(); prisma(bm, rr(PODR, -1.8), 0, PODIO_ALTO*FH, False, False); objeto('lobby', bm, cortina(0.3 if NOCHE else 0.0, 0.7, 9))
 
-# plantas: matas redondeadas (jardineras de balcón) y palmeras en la azotea
-bm = bmesh.new()
+# plantas: arbustos reales hechos de cientos de hojas (no manchas), jardinera clara debajo
+bm = bmesh.new(); bmJ = bmesh.new()
+NH = 18 if EXPORTAR else 70
 for (x, y, z, ti) in plantas:
-    r = 0.45 + random.random()*0.5 if ti != 9 else 1.0
-    res = bmesh.ops.create_icosphere(bm, subdivisions=(0 if EXPORTAR else 1), radius=r)
-    for v in res['verts']: v.co.x += x; v.co.y += y; v.co.z += z + r*0.6; v.co.x += (random.random()-0.5)*0.4
+    if ti == 9: continue
+    R = 0.8 + random.random()*0.7; alto = R*(1.7 + random.random()*1.0)
+    prisma(bmJ, [(x-0.5, y-0.5), (x+0.5, y-0.5), (x+0.5, y+0.5), (x-0.5, y+0.5)], z, z + 0.45)
+    for k in range(NH):
+        # punto dentro de un elipsoide, más hojas arriba y afuera
+        while True:
+            a, b, c = random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(0, 1)
+            if a*a + b*b + c*c <= 1: break
+        cx, cy, cz = x + a*R, y + b*R, z + 0.4 + c*alto
+        if random.random() < 0.25: cz -= random.random()*1.6  # hojas que cuelgan por el borde
+        th = random.random()*6.283; ph = random.uniform(-0.9, 0.9); s_ = 0.2 + random.random()*0.22
+        ux, uy, uz = math.cos(th)*s_, math.sin(th)*s_, math.sin(ph)*s_
+        vx, vy, vz = -math.sin(th)*s_*0.45, math.cos(th)*s_*0.45, 0.0
+        v = [bm.verts.new((cx-ux-vx, cy-uy-vy, cz-uz-vz)), bm.verts.new((cx+ux-vx, cy+uy-vy, cz+uz-vz)), bm.verts.new((cx+ux+vx, cy+uy+vy, cz+uz+vz)), bm.verts.new((cx-ux+vx, cy-uy+vy, cz-uz+vz))]
+        bm.faces.new(v)
+objeto('macetas_j', bmJ, maceta)
+# hoja: verde con variación (ruido por posición), algo translúcida para que brille con luz detrás
+m, nt, out = nodes_mat('hojas'); p_ = nt.nodes.new('ShaderNodeBsdfPrincipled')
+tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; L(nt, tc.outputs['Object'], nz.inputs['Vector'])
+wn = nt.nodes.new('ShaderNodeTexWhiteNoise'); L(nt, tc.outputs['Object'], wn.inputs['Vector'])
+mx_ = nt.nodes.new('ShaderNodeMath'); mx_.operation = 'MULTIPLY_ADD'; L(nt, wn.outputs['Value'], mx_.inputs[0]); mx_.inputs[1].default_value = 0.5; L(nt, nz.outputs['Fac'], mx_.inputs[2])
+rp = nt.nodes.new('ShaderNodeValToRGB'); L(nt, mx_.outputs[0], rp.inputs[0])
+rp.color_ramp.elements[0].position = 0.35; rp.color_ramp.elements[0].color = (0.05, 0.16, 0.04, 1); rp.color_ramp.elements[1].position = 0.95; rp.color_ramp.elements[1].color = (0.30, 0.52, 0.12, 1)
+L(nt, rp.outputs[0], p_.inputs['Base Color']); p_.inputs['Roughness'].default_value = 0.45
+p_.inputs['Subsurface Weight'].default_value = 0.0
+try: p_.inputs['Transmission Weight'].default_value = 0.0
+except Exception: pass
+p_.inputs['Emission Color'].default_value = (0.35, 0.5, 0.15, 1); p_.inputs['Emission Strength'].default_value = (0.12 if NOCHE else 0)
+L(nt, p_.outputs[0], out.inputs[0]); planta = m
 objeto('plantas', bm, planta)
 
 # Vecinas del mapa (contexto) y suelo
 D = json.load(open('/tmp/w/escena.json')); O = (-79.46749, 9.01161); kx = 111320*math.cos(math.radians(O[1])); ky = 110570
 loc = lambda p: ((p[0]-O[0])*kx, (p[1]-O[1])*ky)
 vec = principled('vecina', (0.55, 0.57, 0.6), 0.25, metal=0.2)
-vecL = cortina(0.3 if NOCHE else 0, 1.6, 21)
+vecL = cortina(0.18 if NOCHE else 0, 0.9, 21)
 bm = bmesh.new()
 for f in D['bld']:
     r = [loc(p) for p in f['geometry']['coordinates'][0][:-1]]
@@ -181,6 +256,11 @@ def palma(x, y, s):
             bm.faces.new((c, L1, R1) if prev is None else (prev[0], L1, R1, prev[1])); prev = (L1, R1)
     objeto('h', bm, hoja)
 for i in range(9): palma(-40 + i*11 + random.random()*3, -30 - random.random()*3, 0.9 + random.random()*0.3)
+for t in TORRES:
+    for k in range(7):
+        a = random.random()*6.28; rx, ry = rot(t['cx'] + math.cos(a)*(t['w']/2-5)*random.random(), t['cy'] + math.sin(a)*(t['d']/2-5)*random.random())
+        bpy.ops.object.select_all(action='DESELECT'); n0 = len(sc.objects); palma(rx, ry, 0.45 + random.random()*0.2)
+        for o in list(sc.objects)[n0:]: o.location.z += t['pisos']*FH + 1
 # faroles
 for i in range(8):
     x = -45 + i*14; ld = bpy.data.lights.new('f%d' % i, 'POINT'); ld.energy = 250 if NOCHE else 0; ld.color = (1, 0.8, 0.55); lo = bpy.data.objects.new('f', ld); lo.location = (x, -36, 7); sc.collection.objects.link(lo)
@@ -191,8 +271,8 @@ o = nt.nodes.new('ShaderNodeOutputWorld')
 if NOCHE:
     sky = nt.nodes.new('ShaderNodeBackground'); tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); L(nt, tc.outputs['Generated'], sp.inputs[0])
     ramp = nt.nodes.new('ShaderNodeValToRGB'); L(nt, sp.outputs[2], ramp.inputs[0]); el = ramp.color_ramp.elements
-    el[0].position = 0.5; el[0].color = (0.30, 0.34, 0.50, 1); el[1].position = 0.85; el[1].color = (0.04, 0.10, 0.32, 1)
-    e = el.new(0.56); e.color = (0.12, 0.20, 0.45, 1)
+    el[0].position = 0.0; el[0].color = (0.40, 0.38, 0.50, 1); el[1].position = 0.45; el[1].color = (0.02, 0.06, 0.26, 1)
+    e = el.new(0.05); e.color = (0.10, 0.20, 0.52, 1)
     L(nt, ramp.outputs[0], sky.inputs[0]); sky.inputs[1].default_value = 0.85; L(nt, sky.outputs[0], o.inputs[0])
 else:
     sk = nt.nodes.new('ShaderNodeTexSky'); bg = nt.nodes.new('ShaderNodeBackground'); L(nt, sk.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 0.35; L(nt, bg.outputs[0], o.inputs[0])
@@ -212,7 +292,7 @@ else:
     import struct, numpy as np
     vl = bpy.context.view_layer
     for o in sc.objects: o.select_set(False)
-    ops = [sc.objects[n] for n in ('losas', 'lamas', 'plantas', 'macetas')]
+    ops = [sc.objects[n] for n in ('losas', 'lamas', 'plantas', 'macetas', 'macetas_j', 'led', 'parantes', 'plafon')]
     for o in ops: o.select_set(True)
     vl.objects.active = ops[0]; bpy.ops.object.join(); op = vl.objects.active; op.name = 'opaco'
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.002)
@@ -237,12 +317,12 @@ else:
     # Rings del muro cortina, LED y barandas como polígonos (el mapa los levanta con sus materiales en vivo)
     salida = {'n': len(pos), 'i': len(idx), 'cortina': [], 'led': [], 'baranda': []}
     for ti, t in enumerate(TORRES):
-        salida['cortina'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, -1.8)], 'b': PODIO*FH, 'h': t['pisos']*FH})
-        for i in range(PODIO, t['pisos'] + 1):
+        salida['cortina'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, -RET)], 'b': PODIO*FH, 'h': t['pisos']*FH})
+        for i in range(PODIO, t['pisos']):
             z = i*FH; fase = (i % 2)*0.5 if t['onda'] else None
-            salida['led'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, 0.02, fase)], 'b': round(z - 0.24, 2), 'h': round(z - 0.18, 2)})
-            if i < t['pisos']: salida['baranda'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, -0.12, fase)], 'b': round(z, 2), 'h': round(z + 1.05, 2)})
-    salida['lobby'] = {'r': [list(map(lambda v: round(v, 2), rot(x, y))) for x, y in [(-35, -20.5), (35, -20.5), (35, 20.5), (-35, 20.5)]], 'b': 0, 'h': PODIO*FH}
+            salida['baranda'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(t, -0.18, fase)], 'b': round(z, 2), 'h': round(z + 1.12, 2)})
+    salida['lobby'] = {'r': [list(map(lambda v: round(v, 2), p)) for p in rr(PODR, -1.8)], 'b': 0, 'h': PODIO_ALTO*FH}
+    for i in []: salida['baranda'].append({'r': [list(map(lambda v: round(v, 2), p)) for p in rr(PODR, -0.12)], 'b': round(i*FH, 2), 'h': round(i*FH + 1.05, 2)})
     q = np.round(pos * 50).astype(np.int16)  # 2 cm
     quv = np.round(uv * 65535).astype(np.uint16)
     ii = np.array(idx, dtype=np.uint32)

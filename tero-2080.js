@@ -161,6 +161,7 @@ function ciudad3d(map, feats, land, opts) {
     /* Paredes y techos de todos los edificios de la zona en dos geometrías */
     const P = [], N = [], UV = [], C = [], R = [], RN = [], RC = [];
     const CG = [], TP = [], TG = [];
+    const LS = [], LN = [], LC = [], GS = [], GN = [];   // losas de balcón y barandas de vidrio de toda la ciudad
     feats.forEach((f, i) => {
       const H = f.properties.h, B = f.properties.b || 0, ring = f.geometry.coordinates[0].map(loc), n = ring.length - 1;
       if (n < 3) return;
@@ -175,6 +176,25 @@ function ciudad3d(map, feats, land, opts) {
         const q = [[a[0], a[1], B, u0, v0], [b[0], b[1], B, u1, v0], [b[0], b[1], H, u1, v1], [a[0], a[1], B, u0, v0], [b[0], b[1], H, u1, v1], [a[0], a[1], H, u0, v1]];
         q.forEach(v => { P.push(v[0], v[1], v[2]); N.push(nx, ny, 0); UV.push(v[3], v[4]); C.push(c[0], c[1], c[2]); CG.push(cgl[0], cgl[1], cgl[2], seed); TP.push(H / 3.5); TG.push((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0); });
         u += L;
+      }
+      /* Balcones de toda la ciudad (misma receta que Dieci): en torres de 30 m o más, losa clara que sobresale 0,8 m en cada piso
+         y, en la mitad de ellas (residenciales), baranda de vidrio azul. De noche, el canto de la losa lleva LED en parte de las torres. */
+      if (H >= 30 && n <= 40) {
+        const off = d => ring.slice(0, n).map((p0, k) => { const pa = ring[(k - 1 + n) % n], pb = ring[k + 1];
+          const e1 = [p0[0] - pa[0], p0[1] - pa[1]], e2 = [pb[0] - p0[0], pb[1] - p0[1]], l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1;
+          const n1 = [sg * e1[1] / l1, -sg * e1[0] / l1], n2 = [sg * e2[1] / l2, -sg * e2[0] / l2]; let mx = n1[0] + n2[0], my = n1[1] + n2[1]; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+          const k_ = Math.min(2.5, 1 / Math.max(0.4, mx * n1[0] + my * n1[1])); return [p0[0] + mx * d * k_, p0[1] + my * d * k_]; });
+        const R0 = off(0.0), R1 = off(0.8), Rg = off(0.7), balc = rnd(i * 29 + 5) < 0.55, led = rnd(i * 41 + 9) < 0.35 ? 1 : 0;
+        const lc = [Math.min(1, cf[0] * 1.03 + 0.04), Math.min(1, cf[1] * 1.03 + 0.04), Math.min(1, cf[2] * 1.03 + 0.04)];
+        for (let z = Math.max(B, 3.5) + 3.5; z < H - 1.5; z += 3.5) {
+          for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, a1 = R1[k], b1 = R1[k2], a0 = R0[k], b0 = R0[k2];
+            const L = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]); if (L < 0.3) continue; const nx = sg * (b1[1] - a1[1]) / L, ny = -sg * (b1[0] - a1[0]) / L;
+            [[a1, z - 0.38], [b1, z - 0.38], [b1, z], [a1, z - 0.38], [b1, z], [a1, z]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(nx, ny, 0); LC.push(lc[0], lc[1], lc[2], led); });
+            [[a0, z], [b0, z], [b1, z], [a0, z], [b1, z], [a1, z]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(0, 0, 1); LC.push(lc[0], lc[1], lc[2], 0); });
+            [[a0, z - 0.38], [b1, z - 0.38], [b0, z - 0.38], [a0, z - 0.38], [a1, z - 0.38], [b1, z - 0.38]].forEach(v => { LS.push(v[0][0], v[0][1], v[1]); LN.push(0, 0, -1); LC.push(lc[0] * 0.8, lc[1] * 0.8, lc[2] * 0.8, led * 0.5); });
+            if (balc) { const ag = Rg[k], bg = Rg[k2]; [[ag, z], [bg, z], [bg, z + 1.1], [ag, z], [bg, z + 1.1], [ag, z + 1.1]].forEach(v => { GS.push(v[0][0], v[0][1], v[1]); GN.push(nx, ny, 0); }); }
+          }
+        }
       }
       /* Techo: triangulación del polígono (sirve para formas cóncavas) */
       const pts = ring.slice(0, n).map(p => new THREE.Vector2(p[0], p[1])), tri = THREE.ShapeUtils.triangulateShape(pts, []);
@@ -272,28 +292,41 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
           vec3 col = mix(vCf, gcol, glass); col = mix(col, vCf * 0.84, slab * 0.85);
           if (remate) { col = vCf * 0.97; glass = 0.; }
           if (base) col = mix(col, vec3(0.20, 0.22, 0.24), glass * 0.75);
-          col = mix(col, mix(vCf * 0.32, vec3(0.03, 0.045, 0.08), glass), uNoche);
+          col = mix(col, mix(vCf * 0.32, vec3(0.035, 0.07, 0.16), glass), uNoche);
           diffuseColor.rgb = col; vidr = glass; gradN = grad;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.9, mix(0.5, 0.18, uNoche), vidr);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float fw = fwidth(vMapUv.y), rr = hs(floor(vMapUv) + vCg.a);
           float on = step(0.6, rr) * (0.45 + 0.55 * hs(floor(vMapUv) * 3.1 + vCg.a)) * vidr * uNoche;
           vec3 calido = mix(vec3(1.0, 0.55, 0.26), vec3(1.0, 0.78, 0.55), hs(floor(vMapUv) * 1.7 + vCg.a));
-          float litR = uNoche > 0.5 ? step(0.72, rr) : 1.;
+          float litR = uNoche > 0.5 ? step(0.82, rr) : 1.;
           vec3 room = cuartoC(vMapUv, vPosL, vNl, vTg, 3., 3.5, 4.5, floor(vMapUv.x) * 7.1 + floor(vMapUv.y) * 13.7 + vCg.a, litR);
-          float lejos = smoothstep(0.12, 0.45, fw); room = mix(room, vec3(0.55, 0.48, 0.40) * (litR * 0.75 + 0.03), lejos);
+          float lejos = smoothstep(0.12, 0.45, fw); room = mix(room, vec3(0.55, 0.48, 0.40) * (litR * 0.75 + 0.01), lejos);
           vec3 tinte = mix(calido, vec3(1.0, 0.85, 0.7), 0.3) * (0.7 + 0.3 * hs(floor(vMapUv) * 3.1 + vCg.a));
           if (abs(vNl.z) < 0.5) totalEmissiveRadiance += vidr * room * mix(vec3(0.16), tinte * 0.95, uNoche);`);
     };
     const matR = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 });
     const muros = new THREE.Mesh(geo, matF), techos = new THREE.Mesh(geoR, matR);
+    /* Losas y barandas de la ciudad */
+    const geoL = new THREE.BufferGeometry(); geoL.setAttribute('position', new THREE.Float32BufferAttribute(LS, 3)); geoL.setAttribute('normal', new THREE.Float32BufferAttribute(LN, 3)); geoL.setAttribute('lc', new THREE.Float32BufferAttribute(LC, 4));
+    const matL = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide });
+    matL.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lc; varying vec4 vLc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLc = vec4(pow(lc.rgb, vec3(2.2)), lc.a);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec4 vLc;')
+        .replace('#include <map_fragment>', 'diffuseColor.rgb = vLc.rgb * mix(1., 0.55, uNoche);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.86, 0.66) * 1.8 + cant * vec3(0.16, 0.17, 0.2));'); };
+    const losasC = new THREE.Mesh(geoL, matL); losasC.castShadow = true; losasC.receiveShadow = true;
+    const geoG = new THREE.BufferGeometry(); geoG.setAttribute('position', new THREE.Float32BufferAttribute(GS, 3)); geoG.setAttribute('normal', new THREE.Float32BufferAttribute(GN, 3));
+    const matG = new THREE.MeshStandardMaterial({ color: 0x2F5C9C, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+    matG.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uNoche * vec3(0.04, 0.09, 0.2);'); };
+    const barandasC = new THREE.Mesh(geoG, matG);
     [muros, techos, arboles].forEach(o => { o.castShadow = true; o.receiveShadow = true; });
     arboles.receiveShadow = false;
     /* Suelo que solo recibe sombra (el color del suelo sigue siendo el del mapa) */
     const suelo = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: 0.17, side: THREE.DoubleSide })); suelo.position.z = 0.15; suelo.receiveShadow = true;
 
     const escena = new THREE.Scene();
-    escena.add(muros, techos, arboles, suelo, sombraTero);
+    escena.add(muros, techos, arboles, suelo, sombraTero, losasC, barandasC);
     /* Torres con modelo propio (Dieci): cada pieza del modelo se levanta aquí con su material. Núcleo = vidrio de piso a techo con
        interiores (luz cálida de techo, muebles en silueta, cortinas), losas de balcón crema que de noche reciben la luz de los
        departamentos, corona dorada iluminada y piscina azul en la azotea. Ventanas de 1,6 m y piso del modelo (2,8 m). */
@@ -457,13 +490,13 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         camara.projectionMatrix = base.multiply(tr);
         { const iv = camara.projectionMatrix.clone().invert(), c4 = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(iv); if (Math.abs(c4.w) > 1e-12) uCam.value.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w); }
         const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; sol.intensity = n ? 0.0 : 1.5; cielo.intensity = n ? 0.55 : 0.75; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
-          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x7A808A : 0xFFFFFF); if (opts && opts.matH) { opts.matH.map = opts.matH.userData.tex[n ? 0 : 1]; opts.matH.needsUpdate = true; } if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
+          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) { opts.matH.map = opts.matH.userData.tex[n ? 0 : 1]; opts.matH.needsUpdate = true; } if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
         /* La sombra sigue al centro de la vista (la ciudad entera no cabe en un solo mapa de sombra con buena definición) */
         const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
         renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
       } };
     map.addLayer(capa, opts && opts.antes);
-    window.__ciudad3d = { n: feats.length, arboles: arb.length, palmas: arbP.length, faroles: far.length, dieci: dieci.length, ms: Math.round(performance.now() - T0), tri: (P.length + R.length) / 9 };
+    window.__ciudad3d = { n: feats.length, arboles: arb.length, palmas: arbP.length, faroles: far.length, dieci: dieci.length, ms: Math.round(performance.now() - T0), tri: (P.length + R.length) / 9, losas: LS.length / 9, barandas: GS.length / 9 };
     return window.__ciudad3d;
   });
 }
