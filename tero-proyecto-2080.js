@@ -157,19 +157,21 @@
       if (!ring) { var dx = 16 * kx, dy = 16 * ky; ring = [[ll[0] - dx, ll[1] - dy], [ll[0] + dx, ll[1] - dy], [ll[0] + dx, ll[1] + dy], [ll[0] - dx, ll[1] + dy], [ll[0] - dx, ll[1] - dy]]; }
       var H = Math.round(u.alto || (u.pisos ? u.pisos * 3.25 : 90)), n = Math.max(4, Math.min(95, Math.round(u.pisos || H / 3.25))), fh = H / n;
       var cx = 0, cy = 0, n0 = ring.length - 1; for (var k = 0; k < n0; k++) { cx += ring[k][0]; cy += ring[k][1]; } cx /= n0; cy /= n0;
-      var an = ring.map(function (q) { return [cx + (q[0] - cx) * 1.03, cy + (q[1] - cy) * 1.03]; }), pisos = [];
-      for (var p = 1; p < n; p++) { pisos.push({ type: 'Feature', properties: { i: p, b: p * fh - fh * 0.16, h: p * fh + fh * 0.16 }, geometry: { type: 'Polygon', coordinates: [an] } }); }
+      var an = ring.map(function (q) { return [cx + (q[0] - cx) * 1.015, cy + (q[1] - cy) * 1.015]; }), pisos = [];
+      for (var p = 1; p < n; p++) { pisos.push({ type: 'Feature', properties: { i: p, b: p * fh - fh * 0.07, h: p * fh + fh * 0.07 }, geometry: { type: 'Polygon', coordinates: [an] } }); }
       var C = NOCHE ? { bg: '#1E1A1B', v: '#3A3537', t: '#3FA463', l: '#FFE3A3' } : { bg: '#F3F1EC', v: '#E4E1DB', t: '#54B772', l: '#F4FFF6' };
       var map = new gl.Map({ container: caja, interactive: false, attributionControl: false, fadeDuration: 0, center: [cx, cy], zoom: 16, pitch: 62, bearing: 20,
         style: { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': C.bg } }] } });
       window.__p2map = map;
       var pc = function () { return innerWidth >= 900; }, rumbo = 20, vivo = true, t0 = 0;
       function cam(b) {
-        var W = caja.clientWidth, Hh = caja.clientHeight, th = 62 * Math.PI / 180, lat = cy * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
-        var meta = Hh * (pc() ? 0.7 : 0.5), z = Math.max(14.6, Math.min(18, Math.log2(meta / (H * Math.sin(th) * ppm0))));
-        var fac = pc() ? 0.45 : 0.33, d = H * fac * Math.tan(th), br = b * Math.PI / 180;
-        var c = [cx + d * Math.sin(br) * kx, cy + d * Math.cos(br) * ky];
-        map.jumpTo({ center: c, zoom: z, pitch: 62, bearing: b, padding: { left: pc() ? Math.round(W * 0.42) : 0, right: 0, top: 0, bottom: 0 } });
+        /* Mismo cálculo de perspectiva que el mapa (distancia al centro = 1,5 × alto): la punta de la torre queda en «arriba» y la base en «abajo» */
+        var W = caja.clientWidth, Hh = caja.clientHeight, P = pc(), th = 62 * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), lat = cy * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
+        var arriba = P ? 96 : 86, abajo = P ? Hh - 56 : Hh * 0.56, f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * 0.9;
+        var g = -oy * f / (f * cs + oy * sn), T = A - oy, hp = (T * (g * sn + f) - f * g * cs) / (f * sn + T * cs);
+        var z = Math.max(14.4, Math.min(18.2, Math.log2(Math.max(hp, 1) / (H * ppm0))));
+        var dd = -g / (ppm0 * Math.pow(2, z)), br = b * Math.PI / 180;
+        map.jumpTo({ center: [cx + dd * Math.sin(br) * kx, cy + dd * Math.cos(br) * ky], zoom: z, pitch: 62, bearing: b, padding: { left: P ? Math.round(W * 0.42) : 0, right: 0, top: 0, bottom: 0 } });
       }
       return new Promise(function (ok) {
         map.on('load', function () {
