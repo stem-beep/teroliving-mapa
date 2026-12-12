@@ -328,7 +328,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const esPC = () => innerWidth >= 900;
     const fx = $('#fx'), fxHo = fx.querySelector('.ho');
     window.__m2080 = map; /* para revisar la cámara desde la consola */
-    let fxP = null, orbita = false, tOrb = 0; const SIN_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
+    let fxP = null, orbita = false, tOrb = 0, bldOp; const SIN_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
     function encuadre(p, rumbo) {
       /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de pantalla. Se calcula el zoom con el que la punta de la torre
          ocupa la altura pedida (perspectiva incluida) y se corre el centro hacia adelante para que la base quede abajo del espacio libre.
@@ -340,7 +340,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       const g = -oy * f / (f * c + oy * s), T = A - oy;
       const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
       const lat = p.u.ll[1] * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
-      const z = Math.max(14.6, Math.min(18.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
+      const z = Math.max(14.6, Math.min(17.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
       const d = -g / (ppm0 * Math.pow(2, z)), b = (rumbo == null ? map.getBearing() : rumbo) * Math.PI / 180;
       const centro = [p.u.ll[0] + d * Math.sin(b) / (111320 * Math.cos(lat)), p.u.ll[1] + d * Math.cos(b) / 110540];
       return { center: centro, zoom: z, pitch, bearing: rumbo == null ? map.getBearing() : rumbo, padding: { top: 0, bottom: 0, left: 0, right: Math.round(panel) } };
@@ -403,11 +403,13 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     }
     function abreFx(p) {
       fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
+      /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
+      if (bldOp === undefined) bldOp = map.getPaintProperty('bld', 'fill-extrusion-opacity'); map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.38);
       map.easeTo(Object.assign(encuadre(p, map.getBearing() + 24), { duration: RM ? 0 : 1700, easing: t => 1 - Math.pow(1 - t, 3) }));
       gira2(p);
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
     }
-    function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); fxP = null; fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
+    function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); fxP = null; if (bldOp !== undefined) { map.setPaintProperty('bld', 'fill-extrusion-opacity', bldOp); bldOp = undefined; } fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
       if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { padding: SIN_PAD, duration: RM ? 0 : 1400 })); return true; }
     const cierraFx = () => { if (!fx.classList.contains('on')) return false; atras(cierraFxR); return true; };
     fx.querySelector('.x').onclick = cierraFx;
