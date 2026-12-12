@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.55.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.56.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -85,6 +85,60 @@ function aviones() {
   const t0 = performance.now() - 60000;
   setInterval(() => { if (document.hidden) return; const s = map.getSource('aviones'); if (s) s.setData(datos(performance.now() - t0)); }, 120);
 }
+/* ===== Piso real de la zona (TJ, 12 dic 2026: «el piso más que todo; cómo son las calles en Costa del Este») =====
+   Datos: data/piso-cde.json, sacado de Overture/OpenStreetMap con /mnt/project-files/prototipos/mapa-3d/piso/piso.py. Guía de cómo es cada zona:
+   /mnt/project-files/mapa/guia-piso-zonas-2026-12-12.md. Costa del Este según Street View (dic 2026): calzada de CONCRETO claro con juntas,
+   avenidas de dos calzadas con mediana de césped y palmeras, bordillo pintado de amarillo, franja de césped con palmeras entre calle y acera,
+   acera de concreto, pocas rayas pintadas (raya discontinua al centro) y pasos de cebra en los cruces. Anchos por carril ESTIMADO (3,4 m). */
+const PISO_K = ['via', 'av', 'ter', 'res', 'serv'];
+const metros = e => ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', e, 0.0529], 22, ['*', e, 54.2]];  /* px por metro reales a 9° N (tesela de 512) */
+const PISO_COL = n => ({ conc: n ? '#3B3833' : '#BDBAB2', asf: n ? '#2E2C2B' : '#6A6C70', acera: n ? '#3A3D43' : '#D3CEC3', verde: n ? '#1C2A20' : '#668A4C', amarillo: n ? '#6E5B2C' : '#E2B53E', bord: n ? '#4A4741' : '#E4E0D8', raya: n ? '#8E877A' : '#F4F2EC',
+  cesped: n ? '#1D2D23' : '#79994F', cancha: n ? '#1F3326' : '#5E9447', tierra: n ? '#3A3127' : '#B39C7B', plaza: n ? '#3C3B39' : '#D9D3C7', parqueo: n ? '#34353A' : '#A7A6A1', pea: n ? '#45423D' : '#D8D1C2' });
+function pintaPiso(n) {
+  if (!map.getLayer('pCalle')) return; const C = PISO_COL(n);
+  /* Pasto con matices (manchas grandes y pequeñas), dibujado una vez en un lienzo y repetido por MapLibre */
+  const pasto = (nm, base, va, sem) => { nm += n ? 'N' : 'D'; if (map.hasImage(nm)) return nm; const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), im = g.createImageData(W, W);
+    const h = (x, y) => { let v = (x * 374761393 + y * 668265263 + sem * 1013) | 0; v = (v ^ (v >>> 13)) * 1274126177; return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
+    const nz = (x, y, f) => { const X = x / f, Y = y / f, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, w = t => t * t * (3 - 2 * t), q = W / f, a = h(i % q, j % q), b = h((i + 1) % q, j % q), cc = h(i % q, (j + 1) % q), d = h((i + 1) % q, (j + 1) % q); return a + (b - a) * w(u) + (cc - a) * w(v) + (a - b - cc + d) * w(u) * w(v); };
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4, m = 1 + va * ((nz(x, y, 64) - 0.5) * 1.3 + (nz(x, y, 16) - 0.5) * 0.7 + (h(x, y) - 0.5) * 0.5);
+      im.data[k] = Math.min(255, base[0] * m * (n ? 0.3 : 1)); im.data[k + 1] = Math.min(255, base[1] * m * (n ? 0.3 : 1)); im.data[k + 2] = Math.min(255, base[2] * m * (n ? 0.34 : 1)); im.data[k + 3] = 255; }
+    g.putImageData(im, 0, 0); map.addImage(nm, g.getImageData(0, 0, W, W)); return nm; };
+  map.setPaintProperty('pBase', 'fill-pattern', pasto('jardin', [118, 140, 88], 0.2, 11));
+  map.setPaintProperty('pUso', 'fill-pattern', ['match', ['get', 'k'], 'cancha', pasto('cancha', [86, 138, 70], 0.07, 5), 'tierra', pasto('tierra', [176, 156, 124], 0.12, 9), 'plaza', pasto('plaza', [214, 208, 196], 0.04, 3), 'parqueo', pasto('parqueo', [160, 159, 154], 0.05, 4), pasto('cesped', [100, 136, 74], 0.16, 7)]);
+  map.setPaintProperty('pAcera', 'line-color', C.acera); map.setPaintProperty('pVerde', 'line-color', C.verde);
+  map.setPaintProperty('pBord', 'line-color', ['case', ['all', ['==', ['get', 'm'], 'c'], ['in', ['get', 'k'], ['literal', ['via', 'av', 'ter']]]], C.amarillo, C.bord]);
+  map.setPaintProperty('pCalle', 'line-color', ['case', ['==', ['get', 'm'], 'c'], C.conc, C.asf]);
+  map.setPaintProperty('pRaya', 'line-color', C.raya); map.setPaintProperty('pCebra', 'line-color', C.raya); map.setPaintProperty('pPea', 'line-color', C.pea);
+  /* juntas del concreto: losas de ~4,5 m a lo largo, en una textura que MapLibre repite sobre la calle */
+  const pat = (nm, col, juntas) => { if (map.hasImage(nm)) return nm; const c = document.createElement('canvas'); c.width = 24; c.height = 32; const g = c.getContext('2d');
+    g.fillStyle = col; g.fillRect(0, 0, 24, 32); const im = g.getImageData(0, 0, 24, 32); let k = 7;
+    for (let i = 0; i < im.data.length; i += 4) { k = (k * 16807) % 2147483647; const v = 1 + ((k / 2147483647) - 0.5) * (juntas ? 0.05 : 0.09); im.data[i] *= v; im.data[i + 1] *= v; im.data[i + 2] *= v; } g.putImageData(im, 0, 0);
+    if (juntas) { g.fillStyle = n ? 'rgba(0,0,0,0.35)' : 'rgba(70,66,60,0.30)'; g.fillRect(0, 0, 1, 32); g.fillRect(0, 15.5, 24, 1); } map.addImage(nm, g.getImageData(0, 0, 24, 32)); return nm; };
+  map.setPaintProperty('pCalle', 'line-pattern', ['case', ['==', ['get', 'm'], 'c'], pat('junta' + (n ? 'N' : 'D'), C.conc, true), pat('asfalto' + (n ? 'N' : 'D'), C.asf, false)]);
+}
+function ponPiso(piso) {
+  const [a, b, c, d] = piso.caja, caja = { type: 'Polygon', coordinates: [[[a, b], [c, b], [c, d], [a, d], [a, b]]] };
+  /* Dentro de la zona, las calles generales se apagan: manda el piso detallado */
+  ['roads', 'aceras'].forEach(id => map.getLayer(id) && map.setFilter(id, ['!', ['within', caja]]));
+  map.addSource('piso', { type: 'geojson', data: piso, maxzoom: 16, buffer: 64, tolerance: 0.2 });
+  const Z = 13.2, op = ['interpolate', ['linear'], ['zoom'], Z, 0, Z + 0.8, 1], esCalle = ['in', ['get', 'k'], ['literal', PISO_K]];
+  const VER = ['match', ['get', 'k'], 'via', 4, 'av', 3.5, 'ter', 3, 'res', 1.6, 0], ACE = ['match', ['get', 'k'], 'via', 2.5, 'av', 2.4, 'ter', 2, 'res', 1.6, 0.6];
+  const L = { 'line-cap': 'butt', 'line-join': 'round' };
+  map.addLayer({ id: 'pBase', type: 'fill', source: 'piso', minzoom: Z - 2, filter: ['==', ['get', 'k'], 'base'], paint: { 'fill-opacity': ['interpolate', ['linear'], ['zoom'], Z - 2, 0, Z - 1, 1] } }, 'aceras');
+  map.addLayer({ id: 'pUso', type: 'fill', source: 'piso', minzoom: Z - 1, filter: ['in', ['get', 'k'], ['literal', ['cesped', 'cancha', 'tierra', 'plaza', 'parqueo']]], paint: { 'fill-opacity': ['interpolate', ['linear'], ['zoom'], Z - 1, 0, Z, 1] } }, 'aceras');
+  map.addLayer({ id: 'pAcera', type: 'line', source: 'piso', minzoom: Z, filter: esCalle, layout: L, paint: { 'line-opacity': op, 'line-width': metros(['+', ['get', 'w'], ['*', 2, ['+', VER, ACE]]]) } });
+  map.addLayer({ id: 'pVerde', type: 'line', source: 'piso', minzoom: Z, filter: ['all', esCalle, ['>', VER, 0]], layout: L, paint: { 'line-opacity': op, 'line-width': metros(['+', ['get', 'w'], ['*', 2, VER]]) } });
+  map.addLayer({ id: 'pPea', type: 'line', source: 'piso', minzoom: Z + 1, filter: ['==', ['get', 'k'], 'pea'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-opacity': op, 'line-width': metros(['get', 'w']) } });
+  map.addLayer({ id: 'pBord', type: 'line', source: 'piso', minzoom: Z, filter: esCalle, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-opacity': op, 'line-width': metros(['+', ['get', 'w'], 0.7]) } });
+  map.addLayer({ id: 'pCalle', type: 'line', source: 'piso', minzoom: Z, filter: esCalle, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-opacity': op, 'line-width': metros(['get', 'w']) } });
+  /* Raya discontinua: al centro en calles de doble sentido; entre carriles en calzadas de un sentido (avenidas y vías) */
+  map.addLayer({ id: 'pRaya', type: 'line', source: 'piso', minzoom: 15.2, filter: ['all', ['in', ['get', 'k'], ['literal', ['via', 'av', 'ter']]], ['!=', ['get', 'p'], 1]], layout: { 'line-cap': 'butt' },
+    paint: { 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.2, 0, 16, 0.85], 'line-width': metros(0.15), 'line-dasharray': [20, 40] } });
+  /* Pasos de cebra: franjas de 0,5 m paralelas a la calle (la línea cruza la calle y se pinta a trozos) */
+  map.addLayer({ id: 'pCebra', type: 'line', source: 'piso', minzoom: 15.4, filter: ['==', ['get', 'k'], 'cebra'], layout: { 'line-cap': 'butt' },
+    paint: { 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.4, 0, 16.2, 0.9], 'line-width': metros(3.2), 'line-dasharray': [0.16, 0.16] } });
+  pintaPiso(NOCHE);
+}
 function pintaTema() {
   if (window.__fotoTema) setTimeout(window.__fotoTema, 0);
   const lu = $('#luna'); if (lu) lu.setAttribute('aria-checked', NOCHE ? 'true' : 'false');
@@ -114,6 +168,7 @@ function pintaTema() {
     if (!/[?&]ciudad=0\b/.test(location.search)) { try {
       map.setPaintProperty('land', 'fill-pattern', ['match', ['get', 's'], ['forest', 'tree', 'grass', 'shrub', 'wetland'], tx('sueloV', n ? [27, 42, 33] : [92, 136, 72], 0.22, 3.1), tx('sueloC', n ? [38, 44, 53] : [164, 163, 158], 0.06, 7.7)]); } catch (e) {} }
     map.setPaintProperty('roads', 'line-color', n ? '#3A3128' : '#45484D');
+    pintaPiso(n);
   }
   cielo3d();
   if (map.getLayer('aceras')) map.setPaintProperty('aceras', 'line-color', n ? (!/[?&]ciudad=0\b/.test(location.search) ? '#3E434C' : '#2C2729') : (!/[?&]ciudad=0\b/.test(location.search) ? '#DCD7CC' : '#E6E2DA'));
@@ -260,14 +315,20 @@ function ciudad3d(map, feats, land, opts) {
     });
     /* Árboles de calle: uno cada ~14 m a ambos lados de avenidas y calles principales (aceras arboladas, como en Costa del Este) */
     const arbP = [];
-    if (opts && opts.calles) porCercania(opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk'].includes(f.properties.c))).forEach((f, fi) => {
-      const ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
-      const off = f.properties.c === 'trunk' ? 17 : f.properties.c === 'primary' ? 12 : 9, dest = ['trunk', 'primary'].includes(f.properties.c) ? arbP : arb;
+    /* Calles para árboles y faroles: donde hay piso detallado (Costa del Este) se usan sus calles reales, con ancho por carril y medianas;
+       en el resto, las calles generales. Costa del Este (Street View, dic 2026): palmeras altas en franjas de césped a ambos lados y en las medianas. */
+    const PZ = opts && opts.piso && opts.piso.caja, enPZ = c => PZ && c[0] > PZ[0] && c[0] < PZ[2] && c[1] > PZ[1] && c[1] < PZ[3];
+    const KC = { via: 'trunk', av: 'primary', ter: 'tertiary', res: 'residential' }, VERJA = { via: 4, av: 3.5, ter: 3, res: 1.6 };
+    const callesA = opts && opts.calles ? opts.calles.features.filter(f => !enPZ(primero(f.geometry))).map(f => ({ f, c: f.properties.c, off: null, palma: ['trunk', 'primary'].includes(f.properties.c) }))
+      .concat(PZ ? opts.piso.features.filter(f => KC[f.properties.k]).map(f => ({ f, c: KC[f.properties.k], off: f.properties.w / 2 + VERJA[f.properties.k] / 2, offF: f.properties.w / 2 + 0.7, palma: f.properties.m === 'c', u: f.properties.u })) : []) : [];
+    if (opts && opts.calles) porCercania(callesA.filter(o => ['primary', 'secondary', 'tertiary', 'trunk'].includes(o.c)).map(o => Object.assign(o.f, { _o: o }))).forEach((f, fi) => {
+      const o = f._o, ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
+      const off = o.off != null ? o.off : f.properties.c === 'trunk' ? 17 : f.properties.c === 'primary' ? 12 : 9, dest = o.palma ? arbP : arb;
       ls.forEach(l => { let resto = 0; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1];
         if ((a[0] < x0 || a[0] > x1 || a[1] < y0 || a[1] > y1)) continue;
         const A = loc(a), B = loc(b), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1) continue; const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-        for (let d = resto; d < L; d += 14) { [1, -1].forEach(sd => { if (dest.length < 18000) dest.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd, 3.5 + rnd(fi * 31 + d) * 2.5]); }); }
-        resto = (resto + 14 - (L % 14)) % 14; } });
+        for (let d = resto; d < L; d += 12) { [1, -1].forEach(sd => { if (dest.length < 18000) dest.push([A[0] + ux * d - uy * off * sd, A[1] + uy * d + ux * off * sd, 3.5 + rnd(fi * 31 + d) * 2.5]); }); }
+        resto = (resto + 12 - (L % 12)) % 12; } });
     });
     /* Sombras de las torres TERO y de Dieci: piezas invisibles que solo proyectan sombra (las torres se siguen viendo como siempre) */
     const S = [];
@@ -598,9 +659,9 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       escena.add(jm); }
     /* Faroles de calle: de noche, luz cálida y su charco de luz en el pavimento (como calle recién mojada) */
     const far = [];
-    if (opts && opts.calles) porCercania(opts.calles.features.filter(f => ['primary', 'secondary', 'tertiary', 'trunk', 'residential'].includes(f.properties.c))).forEach((f, fi) => {
-      const ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
-      const off = f.properties.c === 'trunk' ? 13 : f.properties.c === 'primary' ? 9 : f.properties.c === 'residential' ? 5 : 7;
+    if (opts && opts.calles) porCercania(callesA.filter(o => ['primary', 'secondary', 'tertiary', 'trunk', 'residential'].includes(o.c)).map(o => Object.assign(o.f, { _o: o }))).forEach((f, fi) => {
+      const o = f._o, ls = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
+      const off = o.offF != null ? o.offF : f.properties.c === 'trunk' ? 13 : f.properties.c === 'primary' ? 9 : f.properties.c === 'residential' ? 5 : 7;
       ls.forEach(l => { let resto = 0; for (let k = 0; k < l.length - 1; k++) { const a = l[k], b = l[k + 1];
         if ((a[0] < x0 || a[0] > x1 || a[1] < y0 || a[1] > y1)) continue;
         const A = loc(a), B = loc(b), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1) continue; const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
@@ -701,7 +762,7 @@ function decode(b) {
 }
 function inRing(p, r) { let s = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) s = !s; } return s; }
 
-Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'proyectos.json'].map(get).concat(get('hitos3d.geojson').catch(() => ({ type: 'FeatureCollection', features: [] })))).then(([land, water, roads, bj, pj, h3]) => {
+Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'proyectos.json'].map(get).concat(get('hitos3d.geojson').catch(() => ({ type: 'FeatureCollection', features: [] }))).concat(/[?&]ciudad=0\b/.test(location.search) ? Promise.resolve(null) : get('piso-cde.json').catch(() => null))).then(([land, water, roads, bj, pj, h3, piso]) => {
   const U = pj.ubicaciones, bld = decode(bj), kx = 1 / (111320 * Math.cos(9 * Math.PI / 180)), ky = 1 / 110570;
   /* Alturas verificadas de torres vecinas (CTBUH / Wikipedia, 12 dic 2026): corrigen la altura de Overture del edificio que contiene el punto */
   /* Ten Tower: 0.35.1 (TJ, 12 dic 2026: con 54 pisos no puede ser más alta que la Torre Uno de Dieci, 56). Las listas (Wikipedia, SKYDB, scraperbase)
@@ -839,6 +900,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       'line-width': anchoCalle(13, 2.4, 1, 5) } });
     map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FBFAF7',
       'line-width': anchoCalle(11, 1.2, 0.3, 0) } });
+    if (piso && piso.caja) ponPiso(piso);
     map.addLayer({ id: 'halo', type: 'circle', source: 'halo', paint: { 'circle-color': '#54B772', 'circle-blur': 1, 'circle-opacity': 0.0,
       'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 5, 16, 70] } });
     map.addSource('h3', { type: 'geojson', data: h3, maxzoom: 15 });
@@ -877,7 +939,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
-    if (C3) ciudad3d(map, zona3, land, { agua: water, antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', fBld); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
+    if (C3) ciudad3d(map, zona3, land, { agua: water, antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, piso, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', fBld); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
