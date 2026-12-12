@@ -134,11 +134,12 @@ function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !/[?&]ciud
    Misma receta que Dieci, aplicada con parámetros (escala a cualquier proyecto nuevo con solo agregar su ficha aquí).
    Medidas de planta, podio y colores: ESTIMADO por lectura de renders; pisos: los de data/proyectos.json. */
 const ESTILOS_TERO = {
-  madero: { vol: [{ w: 36, d: 16, r: 1 }, { w: 16, d: 20, r: 1, dy: -17 }], losa: '#E6DCC8', bar: 'vidrio', acento: '#C8946A', corona: '#2B2B2B', podio: { pisos: 4, w: 44, d: 44, color: '#6E4E3A' }, plantas: 0.1 },
-  aurum: { vol: [{ w: 48, d: 16, r: 8, onda: true }], losa: '#F2F0EC', bar: 'vidrio', corona: '#9A5A30', podio: { pisos: 5, w: 56, d: 30, color: '#B59A7A' }, plantas: 0.05 },
-  'generation-tower': { vol: [{ w: 16, d: 40, r: 1, dx: -8, dy: 10, hf: 0.86 }, { w: 38, d: 16, r: 1, dx: 12, dy: -12 }], losa: '#1F2C44', bar: 'no', vuelo: 0.3, podio: { pisos: 5, w: 60, d: 56, color: '#3A3D42' }, plantas: 0 },
-  ipanema: { vol: [{ w: 18, d: 31, r: 9, dx: -16, dy: -3, hf: 0.86 }, { w: 18, d: 31, r: 9, dx: 16, dy: 3 }], losa: '#ECE6DA', bar: 'vidrio', podio: { pisos: 3, w: 64, d: 44, color: '#E8E2D6' }, plantas: 0.15 },
-  bioma: { vol: [{ w: 22, d: 60, r: 11 }], losa: '#F1EEE8', bar: 'vidrio', vuelo: 2.2, corona: '#F1EEE8', podio: { pisos: 6, w: 70, d: 50, color: '#8A6A4E' }, plantas: 0.4 }
+  madero: { vol: [{ w: 36, d: 16, r: 1 }, { w: 16, d: 20, r: 1, dy: -17 }], losa: '#E6DCC8', bar: 'vidrio', acento: '#C8946A', corona: '#2B2B2B', remate: { techo: 'pergola' }, podio: { pisos: 4, w: 44, d: 44, color: '#6E4E3A' }, plantas: 0.1 },
+  aurum: { vol: [{ w: 48, d: 16, r: 8, onda: true }], losa: '#F2F0EC', bar: 'vidrio', corona: '#9A5A30', remate: { techo: 'alero' }, podio: { pisos: 5, w: 56, d: 30, color: '#B59A7A' }, plantas: 0.05 },
+  'generation-tower': { vol: [{ w: 16, d: 40, r: 1, dx: -10, dy: 12, hf: 0.86 }, { w: 16, d: 38, r: 1, dx: 8, dy: -12, rot: -37 }], losa: '#1F2C44', bar: 'no', vuelo: 0.3, corona: '#2A3A55', remate: { tipo: 'lado', pisos: 6, paso: 3, alto: 2 }, podio: { pisos: 5, w: 60, d: 56, color: '#3A3D42' }, plantas: 0 },
+  /* Ipanema: 2 torres (Directorio de plantas p. 2, Mallol Arquitectos, nota de prensa); Torre 1 al ESTE hasta nivel 20, Torre 2 hasta 23; podio PB+100+200 */
+  ipanema: { vol: [{ w: 16, d: 32, r: 8, dx: 20, dy: 2, hf: 0.87 }, { w: 16, d: 32, r: 8, dx: -20, dy: -2 }], losa: '#ECE6DA', bar: 'vidrio', remate: { tipo: 'arco', pisos: 4, paso: 2.2 }, podio: { pisos: 3, w: 64, d: 44, color: '#E8E2D6' }, plantas: 0.15 },
+  bioma: { vol: [{ w: 22, d: 60, r: 11 }], losa: '#F1EEE8', bar: 'vidrio', vuelo: 2.2, zigzag: 1.2, anillos: 7, remate: { tipo: 'lado', pisos: 6, paso: 5, techo: 'pergola' }, corona: '#F1EEE8', podio: { pisos: 6, w: 70, d: 50, color: '#8A6A4E' }, plantas: 0.4 }
 };
 const CIUDAD3D = { caja: [-79.62, 8.88, -79.30, 9.12], origen: [-79.4595, 9.02] };
 function ciudad3d(map, feats, land, opts) {
@@ -457,17 +458,34 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         if (P0.pisos) { const rp = rrJ(cx, cy, P0.w, P0.d, 3, 0); muro(GV, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), 0, zP, 4.2, true); const cp = hex(P0.color);
           for (let k = 1; k <= P0.pisos; k++) losaJ(rp, rrJ(cx, cy, P0.w, P0.d, 3, -0.8), k * 4.2, k === P0.pisos ? 0.9 : 0.45, cp, 0);
           if (E.plantas) for (let k = 0; k < 40; k++) { const q = rp[Math.floor(rnd(ti * 97 + k) * rp.length)]; PL.push([q[0] + (cx - q[0]) * 0.06, q[1] + (cy - q[1]) * 0.06, zP]); } }
-        E.vol.forEach((v, vi) => { const vx = cx + (v.dx || 0), vy = cy + (v.dy || 0), Hv = zP + (H - zP) * (v.hf || 1), seed = ti * 31 + vi * 7;
-          muro(GV, rrJ(vx, vy, v.w, v.d, v.r, -ret), zP, Hv, fh, true);
-          let led = 0;
-          for (let z = zP + fh, k = 0; z <= Hv + 0.01; z += fh, k++) { const fase = v.onda ? (k % 2) * 0.5 : undefined;
-            const rO = rrJ(vx, vy, v.w, v.d, v.r, 0, fase), rI = rrJ(vx, vy, v.w, v.d, v.r, -ret, fase);
-            const cc = E.acento && k % 3 === 0 ? hex(E.acento) : cL; losaJ(rO, rI, z, E.bar === 'maciza' ? 0.5 : 0.38, cc, rnd(seed + k) < 0.3 ? 1 : 0);
-            if (z < Hv - 0.5) { if (E.bar === 'vidrio') muro(GB, rrJ(vx, vy, v.w, v.d, v.r, -0.2, fase), z, z + 1.1, fh, false);
-              else if (E.bar === 'maciza') { const rb = rrJ(vx, vy, v.w, v.d, v.r, -0.15, fase); muro(GL.__m || (GL.__m = { P: [], N: [] }), rb, z, z + 0.95, fh, false); }
-              if (E.plantas) rO.forEach((q, qi) => { if (rnd(seed * 13 + k * 101 + qi) < E.plantas * 0.18) PL.push([q[0] + (vx - q[0]) * 0.05, q[1] + (vy - q[1]) * 0.05, z]); }); } }
-          if (E.corona) { const rc = rrJ(vx, vy, v.w, v.d, v.r, 0.3); losaJ(rc, rrJ(vx, vy, v.w, v.d, v.r, -0.6), Hv + 4.5, 1.4, hex(E.corona), 0); }
-          losaJ(rrJ(vx, vy, v.w, v.d, v.r, -ret), rrJ(vx, vy, v.w, v.d, v.r, -ret - 40), Hv + 0.4, 0.4, cL, 0); }); });
+        E.vol.forEach((v, vi) => { const Hv = zP + (H - zP) * (v.hf || 1), seed = ti * 31 + vi * 7, nk = Math.round((Hv - zP) / fh);
+          /* Giro del volumen (ala en ángulo de Generation) alrededor del centro del lote */
+          const rot = (v.rot || 0) * Math.PI / 180, cr = Math.cos(rot), sr = Math.sin(rot), gira = pts => rot ? pts.map(q => [cx + (q[0] - cx) * cr - (q[1] - cy) * sr, cy + (q[0] - cx) * sr + (q[1] - cy) * cr]) : pts;
+          /* Forma del piso k: remate (arco = se cierra por los dos lados; lado = se escalona desde un extremo), zigzag de balcones (Bioma) */
+          const forma = (k, o, fase) => { let w = v.w, d = v.d, ox = v.dx || 0, oy = v.dy || 0; const R = E.remate || {}, t = k - (nk - (R.pisos || 0));
+            if (t > 0 && R.tipo === 'arco') { w -= 2 * R.paso * t * 0.6; d -= 2 * R.paso * t; }
+            if (t > 0 && R.tipo === 'lado') { d -= R.paso * t; oy -= R.paso * t / 2; }
+            if (E.zigzag && o >= -0.01) ox += (Math.floor(k / 2) % 2 ? 1 : -1) * E.zigzag;
+            return gira(rrJ(cx + ox, cy + oy, Math.max(4, w), Math.max(4, d), Math.min(v.r, Math.max(4, w) / 2, Math.max(4, d) / 2), o, fase)); };
+          let z = zP;
+          for (let k = 0; k < nk; k++) { z = zP + (k + 1) * fh; const fase = v.onda ? (k % 2) * 0.5 : undefined;
+            const rO = forma(k, 0, fase), rI = forma(k, -ret, fase), rC = forma(k, -ret - 0.01);
+            muro(GV, rC, z - fh, z - 0.38, fh, true);   /* vidrio de este piso (sigue la forma del piso: sirve para remates escalonados) */
+            const anillo = E.anillos && k > 0 && k % E.anillos === 0;
+            const cc = E.acento && k % 3 === 0 ? hex(E.acento) : cL; losaJ(anillo ? forma(k, 0.6) : rO, rI, z, anillo ? 1.3 : E.bar === 'maciza' ? 0.5 : 0.38, cc, rnd(seed + k) < 0.3 ? 1 : 0);
+            if (k < nk - 1) { if (E.bar === 'vidrio') muro(GB, forma(k, -0.2, fase), z, z + 1.1, fh, false);
+              else if (E.bar === 'maciza') muro(GL.__m || (GL.__m = { P: [], N: [] }), forma(k, -0.15, fase), z, z + 0.95, fh, false);
+              if (E.plantas) rO.forEach((q, qi) => { if (rnd(seed * 13 + k * 101 + qi) < E.plantas * 0.18) PL.push([q[0] + (cx - q[0]) * 0.04, q[1] + (cy - q[1]) * 0.04, z]); }); } }
+          /* Techo según el render: losa cerrada; corona = pretil pegado al borde; pérgola = marco abierto con vigas, plantas y piscina; alero = losa que vuela */
+          const R = E.remate || {}, rT = forma(nk - 1, 0), zT = z + 0.05, tri = (ring, zz, c) => { const pts = ring.map(q => new THREE.Vector2(q[0], q[1])); THREE.ShapeUtils.triangulateShape(pts, []).forEach(tt => tt.forEach(j => { GL.P.push(pts[j].x, pts[j].y, zz); GL.N.push(0, 0, 1); GL.C.push(c[0], c[1], c[2], 0); })); };
+          tri(rT, zT, cL.map(x => x * 0.9));
+          const cT = E.corona ? hex(E.corona) : cL;
+          if (R.techo === 'pergola' || R.techo === 'alero') { const rM = forma(nk - 1, R.techo === 'alero' ? 1.8 : 0.3), rM2 = forma(nk - 1, R.techo === 'alero' ? -1.5 : -0.5);
+            losaJ(rM, rM2, z + 4.6, R.techo === 'alero' ? 0.9 : 0.5, cT, 0);
+            rM.forEach((q, qi) => { if (qi % 5 === 0) { const a = [q[0] + (cx - q[0]) * 0.02, q[1] + (cy - q[1]) * 0.02]; losaJ([[a[0] - 0.2, a[1] - 0.2], [a[0] + 0.2, a[1] - 0.2], [a[0] + 0.2, a[1] + 0.2], [a[0] - 0.2, a[1] + 0.2]], [[a[0], a[1]], [a[0], a[1]], [a[0], a[1]], [a[0], a[1]]], z + 4.6, 4.6, cT, 0); } });
+            tri(forma(nk - 1, -Math.min(v.w, v.d) * 0.3), zT + 0.25, [0.36, 0.66, 0.80]);   /* piscina */
+            for (let k = 0; k < 14; k++) { const q = rT[Math.floor(rnd(seed * 7 + k) * rT.length)]; PL.push([q[0] + (cx - q[0]) * 0.25, q[1] + (cy - q[1]) * 0.25, zT]); } }
+          else if (E.corona) losaJ(forma(nk - 1, 0.2), forma(nk - 1, -0.7), z + (R.alto || 3.5), R.alto || 3.5, cT, 0); }); });
       const mk = (g, mat, conUV) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.N, 3));
         if (conUV) { b.setAttribute('du', new THREE.Float32BufferAttribute(g.U, 2)); b.setAttribute('tg', new THREE.Float32BufferAttribute(g.T, 3)); }
         if (g.C) b.setAttribute('lc', new THREE.Float32BufferAttribute(g.C, 4)); const m = new THREE.Mesh(b, mat); m.castShadow = true; m.receiveShadow = true; escena.add(m); dieci.push(m); return m; };
@@ -561,7 +579,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
 
 const map = new maplibregl.Map({ container: 't2080map', attributionControl: false,
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#DCE5E4' } }] },
-  center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 75, antialias: true });
+  center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 80, antialias: true });
 
 /* Se anota cuándo el mapa terminó de arrancar: con los datos precargados pueden llegar antes o después, y map.loaded() puede dar falso aunque ya haya arrancado */
 let arrancó = false; map.once('load', () => { arrancó = true; });
@@ -926,7 +944,8 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de pantalla. Se calcula el zoom con el que la punta de la torre
          ocupa la altura pedida (perspectiva incluida) y se corre el centro hacia adelante para que la base quede abajo del espacio libre.
          Lo vertical no usa «offset» (MapLibre lo calcula con la cámara de partida) ni «padding» alto (deja de dibujar los edificios). */
-      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pc ? 58 : 60, th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
+      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = 74,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
+      th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
       const panel = pc ? (fx.getBoundingClientRect().width || Math.min(500, W * 0.4)) + 20 : 0;
       const arriba = pc ? 100 : 76, abajo = pc ? Hh - 70 : Hh * 0.42 - 14;
       const f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (pc ? 0.78 : 0.78);
@@ -1131,7 +1150,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.26);
       /* La torre se dibuja antes que los vecinos: así se ve a través de ellos aunque quede detrás */
       if (!tSig) { const ls = map.getStyle().layers.map(l => l.id), i = ls.indexOf('t'); tSig = { sig: ls[i + 1] }; if (map.getLayer('bld')) map.moveLayer('t', 'bld'); }
-      const b0 = rumboLibre(p, map.getBearing() + 20, esPC() ? 58 : 60); fxB0 = b0;
+      const b0 = rumboLibre(p, map.getBearing() + 20, 74); fxB0 = b0;
       map.easeTo(Object.assign(encuadre(p, b0), { duration: RM ? 0 : 1900, easing: t => 1 - Math.pow(1 - t, 3) }));
       gira2(p); pisos(p);
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
