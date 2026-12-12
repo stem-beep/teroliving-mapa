@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.26.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.27.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -100,6 +100,7 @@ function pintaTema() {
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
   if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
+  if (map.getLayer('modelo')) map.setPaintProperty('modelo', 'fill-extrusion-color', ['match', ['get', 'k'], 'n', '#54B772', 'p', n ? '#4A4442' : '#E4E0D8', 'v', n ? '#3F5A44' : '#7FA77F', n ? '#D9D2C6' : '#F4F2EE']);
   if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
@@ -131,24 +132,35 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
      Dieci by Pininfarina: dos torres gemelas con balcones curvos que se alternan piso a piso, como en los renders del proyecto.
      Medidas y orientación ESTIMADAS a partir de los renders (núcleo ~28 × 20 m, 12 m entre torres, eje a 20°); pisos según data/proyectos.json. */
   const MODELOS = {
+    /* Dieci (Pininfarina, Costa del Este). Forma leída de los renders oficiales de la ficha (12 dic 2026): dos torres casi pegadas
+       sobre un podio común, la alta (47 pisos) angosta con puntas redondeadas y la baja (42 pisos) casi cuadrada, losas de balcón
+       blancas en cada piso (en la baja con onda) y remate abierto con jardín. Pisos 47 y 42: foro SkyscraperCity (ESTIMADO).
+       Medidas en metros ESTIMADO por proporción en los renders; exactas solo con planos de la promotora. */
     dieci: {
-      eje: 20, largo: 28, fondo: 20, sep: 12,
+      eje: 20, podio: 7,
+      /* x a lo largo de la línea entre torres. 0 = alta (la que se toca), 1 = baja */
+      torres: [{ cx: 16.5, w: 30, d: 18, r: 8, pisos: 47 }, { cx: -16.5, w: 28, d: 26, r: 3.5, pisos: 42, onda: 1 }],
       punto(p, x, y) { const a = this.eje * Math.PI / 180, kx = 1 / (111320 * Math.cos(p.u.ll[1] * Math.PI / 180)), ky = 1 / 110570;
         return [p.u.ll[0] + (x * Math.cos(a) - y * Math.sin(a)) * kx, p.u.ll[1] + (x * Math.sin(a) + y * Math.cos(a)) * ky]; },
-      centros() { const d = (this.largo + this.sep) / 2; return [-d, d]; },
-      nucleos(p) { return this.centros().map(cx => { const L = this.largo / 2, F = this.fondo / 2; return [[cx - L, -F], [cx + L, -F], [cx + L, F], [cx - L, F], [cx - L, -F]].map(q => this.punto(p, q[0], q[1])); }); },
-      /* Losa de balcón: rectángulo del núcleo con los lados largos ondulados (sale hasta 2,6 m); la onda cambia de fase en cada piso */
-      losa(p, cx, fase) { const L = this.largo / 2, F = this.fondo / 2, pts = [], N = 22;
-        for (let i = 0; i <= N; i++) { const x = cx - L + 2 * L * i / N, t = i / N; pts.push([x, -F - 0.6 - 2 * Math.max(0, Math.sin(Math.PI * (2 * t + fase)))]); }
-        pts.push([cx + L + 0.8, 0]);
-        for (let i = N; i >= 0; i--) { const x = cx - L + 2 * L * i / N, t = i / N; pts.push([x, F + 0.6 + 2 * Math.max(0, Math.sin(Math.PI * (2 * t + fase + 0.5)))]); }
-        pts.push([cx - L - 0.8, 0]); pts.push(pts[0]);
-        return pts.map(q => this.punto(p, q[0], q[1])); },
-      piezas(p) { const n = p.u.pisos || Math.round(p.h / 3.25), fh = p.h / n, out = [], cs = this.centros();
-        /* Núcleo de la segunda torre (la primera es la torre TERO que se toca) */
-        out.push({ type: 'Feature', properties: { b: 0, h: p.h, k: 'n' }, geometry: { type: 'Polygon', coordinates: [this.nucleos(p)[1]] } });
-        cs.forEach(cx => { for (let i = 2; i < n; i++) out.push({ type: 'Feature', properties: { b: i * fh - 0.45, h: i * fh, k: 'b' }, geometry: { type: 'Polygon', coordinates: [this.losa(p, cx, (i % 2) * 0.5)] } });
-          out.push({ type: 'Feature', properties: { b: p.h, h: p.h + 4, k: 'c' }, geometry: { type: 'Polygon', coordinates: [this.losa(p, cx, 0.25)] } }); });
+      /* Rectángulo de esquinas redondeadas, crecido "o" metros; "onda" saca los lados largos en olas que cambian de fase por piso */
+      rr(t, o, fase) { const W = t.w / 2 + o, D = t.d / 2 + o, r = Math.min(t.r + o, Math.min(W, D)), pts = [], C = [[W - r, D - r, 0], [-W + r, D - r, 90], [-W + r, -D + r, 180], [W - r, -D + r, 270]];
+        C.forEach(([x, y, a0]) => { for (let k = 0; k <= 6; k++) { const a = (a0 + 15 * k) * Math.PI / 180; pts.push([t.cx + x + r * Math.cos(a), y + r * Math.sin(a)]); }
+          if (fase != null && (a0 === 0 || a0 === 180)) { const s = a0 === 0 ? 1 : -1; for (let i = 1; i < 12; i++) { const u = i / 12, x2 = s * (W - r - 2 * (W - r) * u);
+            pts.push([t.cx + x2, s * (D + 1.1 * Math.max(0, Math.sin(Math.PI * (2 * u + fase))))]); } } });
+        pts.push(pts[0]); return pts; },
+      anillo(p, pts) { return pts.map(q => this.punto(p, q[0], q[1])); },
+      nucleos(p) { return this.torres.map(t => this.anillo(p, this.rr(t, 0))); },
+      piezas(p) { const n = p.u.pisos || 47, fh = p.h / n, out = [], f = (b, h, k, ring, hoyo) => out.push({ type: 'Feature', properties: { b, h, k }, geometry: { type: 'Polygon', coordinates: hoyo ? [ring, hoyo] : [ring] } });
+        const P = this.podio * fh;
+        /* Podio común con jardín en la cubierta */
+        f(0, P, 'p', this.anillo(p, [[-34, -15], [34, -15], [34, 15], [-34, 15], [-34, -15]]));
+        f(P, P + 0.6, 'v', this.anillo(p, [[-33, -14], [33, -14], [33, 14], [-33, 14], [-33, -14]]));
+        this.torres.forEach((t, j) => { const H = j === 0 ? p.h : Math.round(t.pisos * fh);
+          if (j) f(0, H, 'n', this.anillo(p, this.rr(t, 0)));
+          for (let i = 1; i < t.pisos; i++) { if (i < this.podio) continue; f(i * fh - 0.4, i * fh, 'b', this.anillo(p, this.rr(t, 1.5, t.onda ? (i % 2) * 0.5 : null))); }
+          /* Remate: marco abierto sobre la azotea y jardín */
+          f(H, H + 1.2, 'v', this.anillo(p, this.rr(t, -3)));
+          f(H + 4.6, H + 5.2, 'c', this.anillo(p, this.rr(t, 1.5)), this.anillo(p, this.rr(t, 0.2)).reverse()); });
         return out; }
     }
   };
@@ -185,7 +197,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Torres modeladas: núcleo de la gemela y balcones (ver MODELOS) */
     const piezas = []; proj.forEach(p => { if (MODELOS[p.id]) piezas.push(...MODELOS[p.id].piezas(p)); });
     map.addSource('modelo', { type: 'geojson', data: { type: 'FeatureCollection', features: piezas } });
-    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#54B772', '#F4F2EE'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    map.addLayer({ id: 'modelo', type: 'fill-extrusion', source: 'modelo', minzoom: 13.5, paint: { 'fill-extrusion-color': ['match', ['get', 'k'], 'n', '#54B772', 'p', '#E4E0D8', 'v', '#7FA77F', '#F4F2EE'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
