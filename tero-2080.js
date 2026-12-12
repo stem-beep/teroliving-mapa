@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.37.0 (12 dic 2026). Ciudad 3D propia con ?ciudad=3d (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.46.0 (12 dic 2026). Ciudad 3D propia con ?ciudad=3d (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -151,7 +151,9 @@ function ciudad3d(map, feats, land, opts) {
   return Promise.all([import(THREE_URL), pide]).then(([THREE, HD]) => {
     if (HD && opts) { const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous'); const base = (document.querySelector('script[src*="teroliving-mapa@"]') || {}).src;
       const url = f => base ? base.replace(/tero-2080\.js.*$/, 'data/' + f) : 'data/' + f;
-      opts.horneado = { ll: [-79.46749, 9.01161], j: HD[0], bin: HD[1], tex: [tl.load(url('dieci-tarde.jpg')), tl.load(url('dieci-dia.jpg'))] }; }
+      /* 0.46.0: se baja solo la textura del tema actual (antes las dos juntas, 3,6 MB) y la otra cuando se pide; mientras llega, Dieci no se ve negra */
+      const texP = [null, null], pideTex = k => texP[k] || (texP[k] = new Promise(res => tl.load(url(k ? 'dieci-dia.jpg' : 'dieci-tarde.jpg'), res, undefined, () => { texP[k] = null; res(null); })));
+      opts.horneado = { ll: [-79.46749, 9.01161], j: HD[0], bin: HD[1], pideTex }; }
     const O = maplibregl.MercatorCoordinate.fromLngLat(CIUDAD3D.origen, 0), M = O.meterInMercatorCoordinateUnits();
     const kx = 111320 * Math.cos(CIUDAD3D.origen[1] * Math.PI / 180), ky = 110570;
     const loc = p => [(p[0] - CIUDAD3D.origen[0]) * kx, (p[1] - CIUDAD3D.origen[1]) * ky];
@@ -363,8 +365,16 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       const nV = H3.j.n, nI = H3.j.i, b = H3.bin, q = new Int16Array(b, 0, nV * 3), uv = new Uint16Array(b, nV * 6, nV * 2), ix = new Uint32Array(b.slice(nV * 10), 0, nI);
       const P = new Float32Array(nV * 3); for (let i = 0; i < nV; i++) { P[i * 3] = q[i * 3] / 50 + off[0]; P[i * 3 + 1] = q[i * 3 + 1] / 50 + off[1]; P[i * 3 + 2] = q[i * 3 + 2] / 50; }
       const gH = new THREE.BufferGeometry(); gH.setAttribute('position', new THREE.BufferAttribute(P, 3)); gH.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); gH.setIndex(new THREE.BufferAttribute(ix, 1));
-      H3.tex.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; /* Sin mipmaps: el atlas horneado tiene islas pequeñas y al promediar de lejos se mezclaban con texeles oscuros (Dieci se veía negra) */ t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; });
-      /* Textura según el tema ACTUAL (antes arrancaba siempre con la de tarde y de día Dieci se veía azul oscuro / negra) */ const matH = new THREE.MeshBasicMaterial({ map: H3.tex[uNoche.value > 0.5 ? 0 : 1], side: THREE.DoubleSide }); matH.userData.tex = H3.tex;
+      const prepT = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; /* Sin mipmaps: el atlas horneado tiene islas pequeñas y al promediar de lejos se mezclaban con texeles oscuros (Dieci se veía negra) */ t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+      /* Textura según el tema ACTUAL. 0.46.0 (TJ, 12 dic 2026: «el color de DH sigue negro»): un material con textura que todavía no llegó se dibuja NEGRO
+         (eran 3,6 MB y en el teléfono tardaban). Ahora, mientras baja, Dieci se ve en el tono de sus losas (crema de día, gris azulado de noche) y se cambia sola */
+      const nocheYa = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0;
+      const matH = new THREE.MeshBasicMaterial({ color: nocheYa ? 0x4A5262 : 0xE6E1D8, side: THREE.DoubleSide });
+      const cacheT = [null, null], ponT = (k, t) => { if (!t.userData.listo) { prepT(t); t.userData.listo = 1; } matH.map = t; matH.color.set(0xFFFFFF); matH.needsUpdate = true; map.triggerRepaint(); /* sin esto, con el mapa quieto el cambio no se veía hasta mover la cámara */ };
+      matH.userData.usa = n => { const k = n ? 0 : 1; matH.userData.k = k; if (cacheT[k]) { if (matH.map !== cacheT[k]) ponT(k, cacheT[k]); return; }
+        if (matH.map) { matH.map = null; matH.needsUpdate = true; } matH.color.set(n ? 0x4A5262 : 0xE6E1D8);
+        H3.pideTex(k).then(t => { if (!t) return; cacheT[k] = t; if (matH.userData.k === k) ponT(k, t); }); };
+      matH.userData.usa(nocheYa); uNoche.value = -1; /* fuerza que el primer cuadro aplique el tema (luz, cielo) con la textura correcta */
       const mH = new THREE.Mesh(gH, matH); mH.castShadow = true; dieci.push(mH); escena.add(mH); opts.matH = matH;
     }
     /* Vidrio de Dieci: muro cortina con cuartos detrás (sirve al modelo horneado y al plano) */
@@ -575,7 +585,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         camara.projectionMatrix = base.multiply(tr);
         { const iv = camara.projectionMatrix.clone().invert(), c4 = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(iv); if (Math.abs(c4.w) > 1e-12) uCam.value.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w); }
         const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; sol.intensity = n ? 0.0 : 1.5; cielo.intensity = n ? 0.55 : 0.75; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
-          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) { opts.matH.map = opts.matH.userData.tex[n ? 0 : 1]; opts.matH.needsUpdate = true; } if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
+          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) opts.matH.userData.usa(n); if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
         /* La sombra sigue al centro de la vista (la ciudad entera no cabe en un solo mapa de sombra con buena definición) */
         const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
         renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
@@ -738,9 +748,20 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 5, 16, 70] } });
     map.addSource('h3', { type: 'geojson', data: h3, maxzoom: 15 });
     map.addLayer({ id: 'pistas', type: 'fill', source: 'h3', filter: ['==', ['get', 't'], 'pista'], paint: { 'fill-color': '#D9D5CE' } });
-    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: ['all', ['!=', ['get', 'z3'], 1], ['any', ['>=', ['get', 'h'], 9], ['==', ['get', 'c'], 1]]], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
+    /* 0.46.0 (TJ: «los edificios tardan en aparecer»): mientras la ciudad 3D baja y se arma, sus edificios se ven aquí como volúmenes simples; al estar lista se esconden y quedan los de la ciudad 3D */
+    const fBld = ['any', ['>=', ['get', 'h'], 9], ['==', ['get', 'c'], 1]];
+    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: fBld, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
       'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } });
     map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': '#CDE6D4', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    /* 0.46.0 (TJ: «haciendo zoom no me deja seleccionar DH»): las torres que dibuja la ciudad 3D (Dieci y las TERO con forma propia) dejaban su prisma verde
+       a ras de piso y solo se podían tocar en la base. Esta capa invisible tiene la altura completa de cada torre y solo sirve para tocarla. */
+    /* Dieci son dos torres sobre un podio: se puede tocar cualquiera de las dos (antes solo respondía la huella de una) */
+    const hits = []; towers.forEach(t => { const id = t.properties.id, M = MODELOS[id], p = proj.find(q => q.id === id);
+      if (!M || !p || !M.nucleos) { hits.push(t); return; } const fh = p.h / (p.u.pisos || 56);
+      M.nucleos(p).forEach((r, j) => hits.push({ type: 'Feature', properties: { id, h: j === 0 ? p.h : Math.round(M.torres[j].pisos * fh) }, geometry: { type: 'Polygon', coordinates: [r] } }));
+      hits.push({ type: 'Feature', properties: { id, h: (M.podio || 3) * fh }, geometry: { type: 'Polygon', coordinates: [M.anillo(p, [[-35.5, -21], [35.5, -21], [35.5, 21], [-35.5, 21], [-35.5, -21]])] } }); });
+    map.addSource('tHit', { type: 'geojson', data: { type: 'FeatureCollection', features: hits } });
+    map.addLayer({ id: 'tHit', type: 'fill-extrusion', source: 'tHit', paint: { 'fill-extrusion-color': '#000000', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 } });
     /* Torres modeladas: núcleo de la gemela y balcones (ver MODELOS) */
     const piezas = []; proj.forEach(p => { if (MODELOS[p.id]) piezas.push(...MODELOS[p.id].piezas(p)); });
     /* Mismo formato para todas las torres (TJ, 12 dic 2026: «todo proporcional, como en la realidad»):
@@ -762,7 +783,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
     map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
-    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
+    if (C3) ciudad3d(map, zona3, land, { antes: 't', torres: towers.filter(t => !MODELOS[t.properties.id] && !ESTILOS_TERO[t.properties.id]), torresEstilo: towers.filter(t => ESTILOS_TERO[t.properties.id]), calles: roads, modelo: piezas, fh: MODELOS.dieci.fh }).then(r => { map.setFilter('bld', ['all', ['!=', ['get', 'z3'], 1], fBld]); if (piezas.length) { map.setLayoutProperty('modelo', 'visibility', 'none'); /* La torre de Dieci la dibuja la ciudad 3D: el prisma verde queda a ras de piso (se sigue pudiendo tocar en su base) */ map.setPaintProperty('t', 'fill-extrusion-height', ['case', ['in', ['get', 'id'], ['literal', Object.keys(MODELOS).concat(Object.keys(ESTILOS_TERO))]], 0.5, ['get', 'h']]); } cielo3d(); console.log('ciudad3d', JSON.stringify(r)); }).catch(e => console.warn('ciudad3d no cargó', e));
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
@@ -864,13 +885,20 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       btns.forEach((b, i) => { const r = b.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < d) { d = dd; best = i; } });
       if (Z[best][0] !== actual) { para(); zona(best); } }, 140); }, { passive: true });
     addEventListener('keydown', e => { const i = Z.findIndex(z => z[0] === actual); if (e.key === 'ArrowRight' && i < Z.length - 1) zona(i + 1); if (e.key === 'ArrowLeft' && i > 0) zona(i - 1); if (e.key === 'Escape' && !salirInm() && !cierraFx()) cerrar(); });
-    map.on('click', 't', e => { const id = e.features[0].properties.id; if (pisoP && pisoP.id === id) return; const p = proj.find(q => q.id === id); if (p) ficha(p); });
+    /* Torre bajo el dedo o el cursor: altura completa (tHit) y un margen de unos píxeles en el teléfono, para que sea fácil acertarle aunque se vea delgada */
+    const torreEn = (pt, tacto) => { const r = tacto ? 10 : 2, fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ['tHit', 't'].filter(l => map.getLayer(l)) });
+      return fs.length ? fs[0].properties.id : null; };
+    map.on('click', e => { if (e.originalEvent && e.originalEvent.__piso) return; const id = torreEn(e.point, e.originalEvent && (e.originalEvent.pointerType === 'touch' || /^touch/.test(e.originalEvent.type) || matchMedia('(pointer: coarse)').matches)); if (!id) return;
+      if (pisoP && pisoP.id === id) return; const p = proj.find(q => q.id === id); if (p) ficha(p); });
     /* Al pasar el cursor, la torre se ilumina y crece un poco; su nombre se ve aunque estuviera escondido */
     map.addLayer({ id: 'tH', type: 'fill-extrusion', source: 't', filter: ['==', ['get', 'id'], ''], paint: { 'fill-extrusion-color': '#3FA463', 'fill-extrusion-height': ['*', ['get', 'h'], 1.05], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     let hov = '';
-    map.on('mousemove', 't', e => { const id = e.features[0].properties.id; if (id === hov) return; hov = id; map.getCanvas().style.cursor = 'pointer'; map.setFilter('tH', ['==', ['get', 'id'], id]);
-      labels.forEach(L => L.el.classList.toggle('foco', L.ps.some(p => p.id === id))); });
-    map.on('mouseleave', 't', () => { hov = ''; map.getCanvas().style.cursor = ''; map.setFilter('tH', ['==', ['get', 'id'], '']); labels.forEach(L => L.el.classList.remove('foco')); });
+    /* Las torres con modelo propio no se tapan con el prisma verde al pasar el cursor (se veía un bloque encima del modelo): solo cursor y nombre */
+    const conModelo = id => /[?&]ciudad=3d\b/.test(location.search) && !!(MODELOS[id] || ESTILOS_TERO[id]);
+    map.on('mousemove', e => { if (map.isMoving()) return; const id = torreEn(e.point, false) || ''; if (id === hov) return; hov = id; map.getCanvas().style.cursor = id ? 'pointer' : '';
+      map.setFilter('tH', ['==', ['get', 'id'], id && !conModelo(id) ? id : '']);
+      labels.forEach(L => L.el.classList.toggle('foco', !!id && L.ps.some(p => p.id === id))); });
+    map.getCanvas().addEventListener('mouseleave', () => { if (!hov) return; hov = ''; map.getCanvas().style.cursor = ''; map.setFilter('tH', ['==', ['get', 'id'], '']); labels.forEach(L => L.el.classList.remove('foco')); });
 
     /* Fotos del proyecto: se leen de su página (misma web), en la versión optimizada de Webflow más cercana al ancho de la pantalla */
     const cacheF = {};
@@ -992,18 +1020,40 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     let fxB0 = 0;
     /* Zoom que se endereza (TJ, 12 dic 2026): al acercarse con la rueda o pellizcando, la cámara va bajando hacia una vista frontal
        (55° lejos → 80° de cerca) y, ya cerca, encuadra la torre TERO más próxima de frente para que se vea imponente. */
-    let zrId = null, zrT = 0, zU = false; const usaZoom = e => !!e.originalEvent || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
+    let zrId = null, zrT = 0, zU = false, zFoco = null, zCand = null, zCandT = 0; const usaZoom = e => !!e.originalEvent || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
     const pitchZoom = z => Math.max(50, Math.min(80, 55 + (z - 14.6) * 9));
+    /* 0.46.0 Zoom inteligente (TJ, 12 dic 2026: «tienes que ser inteligente en cómo enfocar los edificios, ellos son los protagonistas»):
+       antes se encuadraba la torre TERO más cercana al CENTRO del mapa, que con la cámara inclinada no es donde la persona mira (apuntando a Dieci
+       se iba a Aurum). Ahora se elige la torre hacia la que la persona acerca: la que está bajo el cursor con la rueda o entre los dos dedos al pellizcar,
+       contando toda la torre en pantalla (de la base a la punta). Si no hay ninguna cerca de ese punto, no se mueve la cámara (se puede pasear libre). */
+    const cont = map.getCanvasContainer(), enCont = (x, y) => { const r = cont.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
+    cont.addEventListener('wheel', e => { zFoco = enCont(e.clientX, e.clientY); clearTimeout(zrT); }, { passive: true });
+    cont.addEventListener('touchstart', e => { clearTimeout(zrT); if (e.touches.length === 1) zFoco = null; }, { passive: true });
+    cont.addEventListener('touchmove', e => { if (e.touches.length === 2) zFoco = enCont((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); }, { passive: true });
+    const suelta = () => { zrId = window.__zr2080 = null; zCand = null; clearTimeout(zrT); map.setMaxZoom(18.3); map.scrollZoom.enable(); map.touchZoomRotate.enable(); };
+    /* Al arrastrar hacia otro lado se suelta la torre encuadrada: el tope de acercamiento se quita y acercar vuelve a ir hacia el dedo o el cursor */
+    map.on('dragstart', () => { zCand = null; if (zrId) suelta(); });
+    const torreHacia = f => { const W = map.getCanvas().clientWidth, Hh = map.getCanvas().clientHeight, c = map.getCenter(), ppm = 512 * Math.pow(2, map.getZoom()) / (40075016.7 * Math.cos(c.lat * Math.PI / 180)), sp = Math.sin(map.getPitch() * Math.PI / 180);
+      let best = null, bd = Infinity;
+      proj.forEach(p => { const b = map.project(p.u.ll), top = b.y - (p.h || 60) * ppm * sp; if (b.x < -40 || b.x > W + 40 || b.y < 40 || top > Hh) return;
+        const dy = f.y > b.y ? f.y - b.y : f.y < top ? top - f.y : 0, d = Math.max(0, Math.hypot(f.x - b.x, dy) - 18 * ppm);
+        /* Si el punto cae sobre varias torres (una detrás de otra), gana la de adelante, la que se ve más grande */
+        const sc = d < 1 ? -1e6 + (Hh - b.y) : d; if (sc < bd) { bd = sc; best = p; } });
+      return best && bd < Math.max(120, Math.min(W, Hh) * 0.3) ? best : null; };
     map.on('zoom', e => { if (!usaZoom(e) || fx.classList.contains('on')) return; zU = true; const z = map.getZoom(), pt = pitchZoom(z);
       if (Math.abs(map.getPitch() - pt) > 0.5) map.setPitch(pt);
-      if (z < 15.6 && zrId) { zrId = window.__zr2080 = null; map.setMaxZoom(18.3); map.scrollZoom.enable(); map.touchZoomRotate.enable(); } });
-    map.on('zoomend', e => { const u = zU; zU = false; if (!u || fx.classList.contains('on')) return; const z = map.getZoom(); if (z < 16.2) return;
-      const c = map.getCenter(), km = 111320 * Math.cos(c.lat * Math.PI / 180); let best = null, bd = 450;
-      proj.forEach(p => { const d = Math.hypot((p.u.ll[0] - c.lng) * km, (p.u.ll[1] - c.lat) * 110570); if (d < bd) { bd = d; best = p; } });
-      if (!best || best.id === zrId) return; zrId = window.__zr2080 = best.id; clearTimeout(zrT); /* Ya encuadrada la torre, seguir acercando va hacia ella (al centro), no hacia el puntero */ map.scrollZoom.enable({ around: 'center' }); map.touchZoomRotate.enable({ around: 'center' });
-      zrT = setTimeout(() => { if (fx.classList.contains('on')) return; const b = rumboLibre(best, map.getBearing(), 78), en = encuadre(best, b, true, 78);
+      if (z < 15.6 && zrId) suelta(); if (z < 15.2) zCand = null;
+      /* La torre a la que se va acercando se decide mientras se acerca (de muy cerca su base ya salió de la pantalla) */
+      if (!zrId && z >= 15.2 && z < 17 && performance.now() - zCandT > 90) { zCandT = performance.now(); zCand = torreHacia(zFoco || { x: map.getCanvas().clientWidth / 2, y: map.getCanvas().clientHeight * 0.55 }) || zCand; } });
+    map.on('zoomend', e => { const u = zU; zU = false; if (!u || fx.classList.contains('on')) return; if (map.getZoom() < 15.9) return; clearTimeout(zrT);
+      /* Se espera a que termine el gesto (la rueda llega en ráfagas) */
+      const listo = () => { if (fx.classList.contains('on')) return; if (map.isMoving()) { zrT = setTimeout(listo, 150); return; }
+        const best = zCand || torreHacia(zFoco || { x: map.getCanvas().clientWidth / 2, y: map.getCanvas().clientHeight * 0.55 }); zCand = null; if (!best || best.id === zrId) return;
+        zrId = window.__zr2080 = best.id; /* Ya encuadrada la torre, seguir acercando va hacia ella (al centro), no hacia el puntero */ map.scrollZoom.enable({ around: 'center' }); map.touchZoomRotate.enable({ around: 'center' });
+        const b = rumboLibre(best, map.getBearing(), 76), en = encuadre(best, b, true, 76);
         /* Tope de acercamiento con la torre encuadrada: la cámara no entra en la torre ni en el podio (de adentro se veía negro) */ map.setMaxZoom(en.zoom + 0.5);
-        map.easeTo({ center: en.center, zoom: en.zoom, pitch: 78, bearing: b, duration: RM ? 0 : 1600, easing: t => 1 - Math.pow(1 - t, 3) }); }, 250); });
+        map.easeTo({ center: en.center, zoom: en.zoom, pitch: 76, bearing: b, duration: RM ? 0 : 1500, easing: t => 1 - Math.pow(1 - t, 3) }); };
+      zrT = setTimeout(listo, 320); });
     function gira2(p) { orbita = true; clearTimeout(tOrb); if (RM) return; let lado = 1;
       const paso = () => { if (!orbita || fxP !== p || !fx.classList.contains('on')) return; lado = -lado; map.easeTo(Object.assign(encuadre(p, fxB0 + lado * 9), { duration: 9000, easing: t => (1 - Math.cos(Math.PI * t)) / 2 })); tOrb = setTimeout(paso, 9000); };
       tOrb = setTimeout(paso, 2000); }
