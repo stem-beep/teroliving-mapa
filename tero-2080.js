@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.13.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.14.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -35,6 +35,28 @@ let NOCHE = false; try { NOCHE = localStorage.getItem('tm3dTema') === 'noche'; }
 document.documentElement.classList.toggle('n2080', NOCHE);
 const SOL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const LUNA_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+/* Barcos en la entrada del Canal y en el fondeadero de la bahía (TJ, 12 dic 2026).
+   Ruta y posiciones aproximadas (ESTIMADO); el movimiento es ilustrativo, no es tráfico real. Tamaño exagerado para que se vean de lejos. */
+const RUTA = [[-79.528, 8.860], [-79.538, 8.895], [-79.550, 8.925], [-79.5585, 8.9395], [-79.566, 8.955], [-79.578, 8.975], [-79.591, 8.997]];
+const FONDEO = [[-79.505, 8.872, 40], [-79.488, 8.880, 75], [-79.470, 8.868, 20], [-79.515, 8.888, 120], [-79.478, 8.892, 160]];
+function barcos() {
+  if (map.getSource('barcos')) return;
+  const R = 111320, mx = (a, b) => { const k = Math.cos(a[1] * Math.PI / 180); return Math.hypot((b[0] - a[0]) * R * k, (b[1] - a[1]) * R); };
+  const acum = [0]; for (let i = 1; i < RUTA.length; i++) acum.push(acum[i - 1] + mx(RUTA[i - 1], RUTA[i]));
+  const total = acum[acum.length - 1];
+  const en = d => { let i = 1; while (i < acum.length - 1 && acum[i] < d) i++; const a = RUTA[i - 1], b = RUTA[i], f = (d - acum[i - 1]) / (acum[i] - acum[i - 1]); const k = Math.cos(a[1] * Math.PI / 180); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2((b[0] - a[0]) * k, b[1] - a[1])]; };
+  const casco = (lon, lat, rumbo, L, W) => { const k = Math.cos(lat * Math.PI / 180), s = Math.sin(rumbo), c = Math.cos(rumbo);
+    const p = (x, y) => [lon + (x * c + y * s) / (R * k), lat + (-x * s + y * c) / R];
+    return [[p(-W / 2, -L / 2), p(W / 2, -L / 2), p(W / 2, L * 0.3), p(0, L / 2), p(-W / 2, L * 0.3), p(-W / 2, -L / 2)]]; };
+  const flota = [{ f: 0.05, v: 1 }, { f: 0.45, v: 1 }, { f: 0.7, v: -1 }];
+  const datos = t => ({ type: 'FeatureCollection', features: flota.map(b => { let d = ((b.f + t / 150000 * b.v) % 1 + 1) % 1 * total; const q = en(d); return { type: 'Feature', properties: { h: 24 }, geometry: { type: 'Polygon', coordinates: casco(q[0], q[1], q[2] + (b.v < 0 ? Math.PI : 0), 420, 62) } }; })
+    .concat(FONDEO.map((a, i) => ({ type: 'Feature', properties: { h: 20 }, geometry: { type: 'Polygon', coordinates: casco(a[0], a[1], (a[2] + 6 * Math.sin(t / 9000 + i)) * Math.PI / 180, 330, 52) } }))) });
+  map.addSource('barcos', { type: 'geojson', data: datos(0) });
+  map.addLayer({ id: 'barcos', type: 'fill-extrusion', source: 'barcos', paint: { 'fill-extrusion-color': '#6A6562', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95 } }, 'bld');
+  if (RM) return;
+  const t0 = performance.now();
+  setInterval(() => { if (document.hidden || map.getZoom() > 14.5) return; const s = map.getSource('barcos'); if (s) s.setData(datos(performance.now() - t0)); }, 140);
+}
 function pintaTema() {
   const lu = $('#luna'); if (lu) lu.setAttribute('aria-checked', NOCHE ? 'true' : 'false');
   const lb = $('#lunab'); if (lb) { lb.innerHTML = NOCHE ? SOL_IC : LUNA_IC; lb.setAttribute('aria-label', NOCHE ? 'Ver el mapa de día' : 'Ver el mapa de noche'); }
@@ -46,6 +68,7 @@ function pintaTema() {
   map.setPaintProperty('roads', 'line-color', n ? '#3A3436' : '#FBFAF7');
   map.setPaintProperty('bld', 'fill-extrusion-color', ['interpolate', ['linear'], ['get', 'h'], 9, n ? '#3A3537' : '#F1EFEA', 60, n ? '#45403F' : '#E7E4DE', 180, n ? '#524C4A' : '#DAD7D0']);
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: n ? '#C9D4E6' : '#FFF8EE', intensity: n ? 0.42 : 0.55 });
+  if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
 }
 pintaTema();
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,6 +114,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } });
     map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': '#CDE6D4', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
+    barcos();
     pintaTema();
 
     /* Nombres de proyecto (solo en la zona elegida), nombres de zona (solo en la vista de ciudad), lugares conocidos */
@@ -152,7 +176,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       Z.slice(1).forEach(q => q.el.classList.toggle('oculto', i !== 0));
       hitos.forEach(h => h.classList.toggle('oculto', i !== 0));
       cerrar(); girando = false;
-      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : { center: [-79.49, 8.998], zoom: 11.98, pitch: 54, bearing: -12 })
+      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : { center: [-79.49, 8.998], zoom: 11.9, pitch: 54, bearing: -12, offset: [innerWidth > 900 ? Math.round(Math.min(innerWidth * 0.3, 508) / 2) : 0, 0] })
         : enc(z[0]);
       const my = ++ver;
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela');
