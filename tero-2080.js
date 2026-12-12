@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.23.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.23.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -325,7 +325,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, despierta, { passive: true, capture: true }));
     setInterval(() => { if (document.hidden || Date.now() - ultimo < 6000) return;
       const ocupado = ['#fx', '#inm', '#bh', '#mn'].some(q => { const e = $(q); return e && e.classList.contains('on'); }) || (guia && guia.classList.contains('paso2'));
-      if (ocupado) { ultimo = Date.now(); return; }
+      if (ocupado) { ultimo = Date.now(); ayuda.classList.remove('on'); return; }
       ayuda.classList.add('on'); if (!girando && !RM) gira(); }, 1000);
     const vib = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
     function ficha(p) { vib(12);
