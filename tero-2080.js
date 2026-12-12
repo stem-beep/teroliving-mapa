@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.49.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.50.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -128,7 +128,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
    Rapidez: toda la ciudad de la zona va en 3 piezas (paredes, techos, árboles), una sola textura dibujada en el teléfono (sin descargas). */
 /* Cielo de la ciudad 3D: celeste de día, azul noche con horizonte más claro de noche (solo con ?ciudad=3d) */
 function cielo3d() { const m = window.__m2080; if (!m || !m.setSky || !!/[?&]ciudad=0\b/.test(location.search)) return; const n = typeof NOCHE !== 'undefined' && NOCHE;
-  try { m.setSky({ 'sky-color': n ? '#0F2350' : '#4F93D6', 'horizon-color': n ? '#4A6496' : '#D4E5F2', 'fog-color': n ? '#172440' : '#D9E4EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }); } catch (e) {} }
+  try { m.setSky({ 'sky-color': n ? '#0F2350' : '#4F93D6', 'horizon-color': n ? '#4A6496' : '#D4E5F2', 'fog-color': n ? '#172440' : '#D9E4EC', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': n ? 0.7 : 0.45, 'fog-ground-blend': n ? 1 : 0.3, 'atmosphere-blend': 0 }); } catch (e) {} }
 /* 0.38.0 (TJ, 12 dic 2026: «no es solo a las torres, es al mapa entero»): la caja cubre toda la ciudad */
 /* Torres TERO de Costa del Este con su forma y materiales según los renders oficiales (Drive «Proyectos NEW», 12 dic 2026).
    Misma receta que Dieci, aplicada con parámetros (escala a cualquier proyecto nuevo con solo agregar su ficha aquí).
@@ -599,8 +599,8 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         const base = new THREE.Matrix4().fromArray(mat), tr = new THREE.Matrix4().makeTranslation(O.x, O.y, O.z).scale(new THREE.Vector3(M, -M, M));
         camara.projectionMatrix = base.multiply(tr);
         { const iv = camara.projectionMatrix.clone().invert(), c4 = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(iv); if (Math.abs(c4.w) > 1e-12) uCam.value.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w); }
-        const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; sol.intensity = n ? 0.0 : 1.5; cielo.intensity = n ? 0.55 : 0.75; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
-          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) opts.matH.userData.usa(n); if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 1; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
+        const n = typeof NOCHE !== 'undefined' && NOCHE ? 1 : 0; if (n !== uNoche.value) { uNoche.value = n; /* Día con más contraste (sol fuerte, cielo más suave, menos neblina): TJ pide «más calidad», la ciudad se veía lavada */ sol.intensity = n ? 0.0 : 2.1; cielo.intensity = n ? 0.55 : 0.55; cielo.color.set(n ? 0x7F9BD0 : 0xEAF2FA); cielo.groundColor.set(n ? 0x2A2E38 : 0xBFB6A6);
+          escena.environment = n ? envNoche : envDia; matR.color.set(n ? 0x4A4E56 : 0xFFFFFF); if (opts && opts.matH) opts.matH.userData.usa(n); if (opts && opts.ledM) opts.ledM.color.set(n ? 0xFFF1DC : 0xE8E6E2); escena.environmentIntensity = n ? 0.7 : 0.8; noche.forEach(o => o.visible = !!n); suelo.material.opacity = n ? 0.05 : 0.17; renderer.shadowMap.needsUpdate = true; }
         /* La sombra sigue al centro de la vista (la ciudad entera no cabe en un solo mapa de sombra con buena definición) */
         const cc = loc(map.getCenter().toArray()); if (!solC || Math.hypot(cc[0] - solC[0], cc[1] - solC[1]) > 700) { solC = cc; sol.target.position.set(cc[0], cc[1], 0); sol.position.set(cc[0] + solDir.x, cc[1] + solDir.y, solDir.z); sol.target.updateMatrixWorld(); sol.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
         renderer.resetState(); renderer.render(escena, camara); map.triggerRepaint && 0;
@@ -1009,9 +1009,9 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
          Lo vertical no usa «offset» (MapLibre lo calcula con la cámara de partida) ni «padding» alto (deja de dibujar los edificios). */
       const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pitchL || 74,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
       th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
-      const panel = pc && !libre ? (fx.getBoundingClientRect().width || Math.min(500, W * 0.4)) + 20 : 0;
+      const panel = pc && !libre ? (fx.getBoundingClientRect().width || Math.min(420, W * 0.32)) + 20 : 0;
       /* libre = sin ficha abierta (zoom que se endereza): la torre usa toda la pantalla entre el título y la barra de búsqueda */
-      const arriba = libre ? (pc ? 90 : 175) : pc ? 100 : 76, abajo = libre ? Hh - (pc ? 60 : 150) : pc ? Hh - 70 : Hh * 0.42 - 14;
+      const arriba = libre ? (pc ? 90 : 175) : pc ? 100 : 76, abajo = libre ? Hh - (pc ? 60 : 150) : pc ? Hh - 70 : Hh * 0.66 - 18;
       const f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (pc ? 0.78 : 0.78);
       const g = -oy * f / (f * c + oy * s), T = A - oy;
       const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
