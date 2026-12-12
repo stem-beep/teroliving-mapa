@@ -330,7 +330,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat cant = step(abs(normal.z), 0.5); totalEmissiveRadiance += uNoche * (vLc.a * vec3(1.0, 0.86, 0.66) * 1.8 + cant * vec3(0.16, 0.17, 0.2));'); };
     const losasC = new THREE.Mesh(geoL, matL); losasC.castShadow = true; losasC.receiveShadow = true;
     const geoG = new THREE.BufferGeometry(); geoG.setAttribute('position', new THREE.Float32BufferAttribute(GS, 3)); geoG.setAttribute('normal', new THREE.Float32BufferAttribute(GN, 3));
-    const matG = new THREE.MeshStandardMaterial({ color: 0x2F5C9C, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+    const matG = new THREE.MeshStandardMaterial({ color: 0x8CB3DA, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
     matG.onBeforeCompile = sh => { sh.uniforms.uNoche = uNoche; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uNoche * vec3(0.04, 0.09, 0.2);'); };
     const barandasC = new THREE.Mesh(geoG, matG);
     [muros, techos, arboles].forEach(o => { o.castShadow = true; o.receiveShadow = true; });
@@ -363,8 +363,8 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       const nV = H3.j.n, nI = H3.j.i, b = H3.bin, q = new Int16Array(b, 0, nV * 3), uv = new Uint16Array(b, nV * 6, nV * 2), ix = new Uint32Array(b.slice(nV * 10), 0, nI);
       const P = new Float32Array(nV * 3); for (let i = 0; i < nV; i++) { P[i * 3] = q[i * 3] / 50 + off[0]; P[i * 3 + 1] = q[i * 3 + 1] / 50 + off[1]; P[i * 3 + 2] = q[i * 3 + 2] / 50; }
       const gH = new THREE.BufferGeometry(); gH.setAttribute('position', new THREE.BufferAttribute(P, 3)); gH.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); gH.setIndex(new THREE.BufferAttribute(ix, 1));
-      H3.tex.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; });
-      const matH = new THREE.MeshBasicMaterial({ map: H3.tex[0], side: THREE.DoubleSide }); matH.userData.tex = H3.tex;
+      H3.tex.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; /* Sin mipmaps: el atlas horneado tiene islas pequeñas y al promediar de lejos se mezclaban con texeles oscuros (Dieci se veía negra) */ t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; });
+      /* Textura según el tema ACTUAL (antes arrancaba siempre con la de tarde y de día Dieci se veía azul oscuro / negra) */ const matH = new THREE.MeshBasicMaterial({ map: H3.tex[uNoche.value > 0.5 ? 0 : 1], side: THREE.DoubleSide }); matH.userData.tex = H3.tex;
       const mH = new THREE.Mesh(gH, matH); mH.castShadow = true; dieci.push(mH); escena.add(mH); opts.matH = matH;
     }
     /* Vidrio de Dieci: muro cortina con cuartos detrás (sirve al modelo horneado y al plano) */
@@ -395,7 +395,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
             float cortina = step(0.72, hs(vec2(id.x * 0.9 + 4., id.y))) * 0.55;
             vec3 room = cuartoC(vec2(vDu.x / 3., vDu.y), vPosL, vNl, vTg, 4.8, 2.8, 5.5, cuarto * 3.7 + id.y * 11.3, uNoche > 0.5 ? prende : 1.);
             vec3 interior = room * mix(vec3(0.16 / 0.8), mix(luz, vec3(1.0, 0.85, 0.7), 0.3) * 1.1, uNoche) * (1. - cortina * 0.3);
-            vec3 dia = mix(vec3(0.30, 0.36, 0.41), vec3(0.52, 0.47, 0.40) * (0.6 + 0.5 * techo) * (1. - 0.6 * mueble), 0.32);
+            vec3 dia = mix(vec3(0.50, 0.60, 0.70), vec3(0.52, 0.47, 0.40) * (0.6 + 0.5 * techo) * (1. - 0.6 * mueble), 0.32);
             if (vVt.x + vVt.y + vVt.z > 0.01) dia = mix(dia, vVt, 0.75);
             vec3 col = mix(dia, vec3(0.03, 0.05, 0.10), uNoche);
             col = mix(col, mix(vec3(0.80, 0.80, 0.78), vec3(0.06, 0.06, 0.07), uNoche), mullon);
@@ -427,7 +427,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
     if (opts && opts.modeloVivo) { const G = opts.modeloVivo;
       const vid2 = dieci.length ? null : null;
       const ledM = new THREE.MeshBasicMaterial({ color: 0xFFF1DC, toneMapped: false });
-      const barM = new THREE.MeshStandardMaterial({ color: 0x2F5C9C, transparent: true, opacity: 0.6, roughness: 0.06, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+      const barM = new THREE.MeshStandardMaterial({ color: 0x8CB3DA, transparent: true, opacity: 0.4, roughness: 0.06, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
       Object.keys(G).forEach(k => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G[k].P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G[k].N, 3));
         g.setAttribute('du', new THREE.Float32BufferAttribute(G[k].U, 2)); g.setAttribute('tg', new THREE.Float32BufferAttribute(G[k].T, 3));
         const m = new THREE.Mesh(g, k === 'e' ? ledM : k === 'g' ? barM : opts.vidMat); if (k !== 'g') m.castShadow = true; m.receiveShadow = k === 'n' || k === 'l'; dieci.push(m); escena.add(m); });
@@ -588,7 +588,7 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
 
 const map = new maplibregl.Map({ container: 't2080map', attributionControl: false,
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#DCE5E4' } }] },
-  center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 80, antialias: true });
+  center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 80, maxZoom: 18.3, antialias: true });
 
 /* Se anota cuándo el mapa terminó de arrancar: con los datos precargados pueden llegar antes o después, y map.loaded() puede dar falso aunque ya haya arrancado */
 let arrancó = false; map.once('load', () => { arrancó = true; });
@@ -928,7 +928,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const despierta = () => { ultimo = Date.now(); ayuda.classList.remove('on'); if (girando) { girando = false; map.stop(); } };
     ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, despierta, { passive: true, capture: true }));
     setInterval(() => { if (document.hidden || Date.now() - ultimo < 6000) return;
-      const ocupado = ['#fx', '#inm', '#bh', '#mn'].some(q => { const e = $(q); return e && e.classList.contains('on'); }) || (guia && guia.classList.contains('paso2'));
+      const ocupado = ['#fx', '#inm', '#bh', '#mn'].some(q => { const e = $(q); return e && e.classList.contains('on'); }) || (guia && guia.classList.contains('paso2')) || window.__zr2080;
       if (ocupado) { ultimo = Date.now(); ayuda.classList.remove('on'); return; }
       ayuda.classList.add('on'); if (!girando && !RM) gira(); }, 1000);
     const vib = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
@@ -953,14 +953,15 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const fx = $('#fx'), fxHo = fx.querySelector('.ho');
     window.__m2080 = map; /* para revisar la cámara desde la consola */
     let fxP = null, orbita = false, tOrb = 0, bldOp, tSig; const SIN_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
-    function encuadre(p, rumbo) {
+    function encuadre(p, rumbo, libre, pitchL) {
       /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de pantalla. Se calcula el zoom con el que la punta de la torre
          ocupa la altura pedida (perspectiva incluida) y se corre el centro hacia adelante para que la base quede abajo del espacio libre.
          Lo vertical no usa «offset» (MapLibre lo calcula con la cámara de partida) ni «padding» alto (deja de dibujar los edificios). */
-      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = 74,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
+      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pitchL || 74,   /* TJ (12 dic 2026): al acercarse, cámara «recta» casi a nivel de calle: la torre protagonista */
       th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
-      const panel = pc ? (fx.getBoundingClientRect().width || Math.min(500, W * 0.4)) + 20 : 0;
-      const arriba = pc ? 100 : 76, abajo = pc ? Hh - 70 : Hh * 0.42 - 14;
+      const panel = pc && !libre ? (fx.getBoundingClientRect().width || Math.min(500, W * 0.4)) + 20 : 0;
+      /* libre = sin ficha abierta (zoom que se endereza): la torre usa toda la pantalla entre el título y la barra de búsqueda */
+      const arriba = libre ? (pc ? 90 : 175) : pc ? 100 : 76, abajo = libre ? Hh - (pc ? 60 : 150) : pc ? Hh - 70 : Hh * 0.42 - 14;
       const f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (pc ? 0.78 : 0.78);
       const g = -oy * f / (f * c + oy * s), T = A - oy;
       const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
@@ -989,6 +990,20 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       return mejor;
     }
     let fxB0 = 0;
+    /* Zoom que se endereza (TJ, 12 dic 2026): al acercarse con la rueda o pellizcando, la cámara va bajando hacia una vista frontal
+       (55° lejos → 80° de cerca) y, ya cerca, encuadra la torre TERO más próxima de frente para que se vea imponente. */
+    let zrId = null, zrT = 0, zU = false; const usaZoom = e => !!e.originalEvent || map.scrollZoom.isActive() || map.touchZoomRotate.isActive();
+    const pitchZoom = z => Math.max(50, Math.min(80, 55 + (z - 14.6) * 9));
+    map.on('zoom', e => { if (!usaZoom(e) || fx.classList.contains('on')) return; zU = true; const z = map.getZoom(), pt = pitchZoom(z);
+      if (Math.abs(map.getPitch() - pt) > 0.5) map.setPitch(pt);
+      if (z < 15.6 && zrId) { zrId = window.__zr2080 = null; map.setMaxZoom(18.3); map.scrollZoom.enable(); map.touchZoomRotate.enable(); } });
+    map.on('zoomend', e => { const u = zU; zU = false; if (!u || fx.classList.contains('on')) return; const z = map.getZoom(); if (z < 16.2) return;
+      const c = map.getCenter(), km = 111320 * Math.cos(c.lat * Math.PI / 180); let best = null, bd = 450;
+      proj.forEach(p => { const d = Math.hypot((p.u.ll[0] - c.lng) * km, (p.u.ll[1] - c.lat) * 110570); if (d < bd) { bd = d; best = p; } });
+      if (!best || best.id === zrId) return; zrId = window.__zr2080 = best.id; clearTimeout(zrT); /* Ya encuadrada la torre, seguir acercando va hacia ella (al centro), no hacia el puntero */ map.scrollZoom.enable({ around: 'center' }); map.touchZoomRotate.enable({ around: 'center' });
+      zrT = setTimeout(() => { if (fx.classList.contains('on')) return; const b = rumboLibre(best, map.getBearing(), 78), en = encuadre(best, b, true, 78);
+        /* Tope de acercamiento con la torre encuadrada: la cámara no entra en la torre ni en el podio (de adentro se veía negro) */ map.setMaxZoom(en.zoom + 0.5);
+        map.easeTo({ center: en.center, zoom: en.zoom, pitch: 78, bearing: b, duration: RM ? 0 : 1600, easing: t => 1 - Math.pow(1 - t, 3) }); }, 250); });
     function gira2(p) { orbita = true; clearTimeout(tOrb); if (RM) return; let lado = 1;
       const paso = () => { if (!orbita || fxP !== p || !fx.classList.contains('on')) return; lado = -lado; map.easeTo(Object.assign(encuadre(p, fxB0 + lado * 9), { duration: 9000, easing: t => (1 - Math.cos(Math.PI * t)) / 2 })); tOrb = setTimeout(paso, 9000); };
       tOrb = setTimeout(paso, 2000); }
@@ -1158,6 +1173,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     addEventListener('keydown', e => { if (e.key === 'Escape' && $('#plano').classList.contains('on')) { e.stopImmediatePropagation(); cierraPlano(); } }, true);
     if (tarjeta.querySelector('.ad')) tarjeta.querySelector('.ad').onclick = () => { const p = pisoP; if (!p) return; const r = tarjeta.getBoundingClientRect(); cierraPiso(); inmersiva(p, fxFotos, p.url || info(p).url || '', 0, r.left + r.width / 2, r.top + r.height / 2); };
     function abreFx(p) {
+      map.setMaxZoom(18.3);
       fichaFx(p); document.documentElement.classList.add('fx2080'); fx.classList.add('on'); capa();
       /* Los edificios vecinos se aclaran para que la torre elegida se lea sola */
       if (!bldOp) bldOp = { v: map.getPaintProperty('bld', 'fill-extrusion-opacity') }; map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.26);
