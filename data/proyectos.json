@@ -1,5 +1,5 @@
 {
- "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa es la publicada (alto, VERIFICADO) o, si no hay, pisos x 3,25 m (ESTIMADO). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id).",
+ "_nota": "Ubicación de cada proyecto [longitud, latitud] y pisos. Investigado el 11 dic 2026 (pedido de TJ). ll = ficha del lugar en Google Maps con el nombre del proyecto (VERIFICADO en Google Maps; confirmar con la promotora). pisos = fuente indicada (ESTIMADO: anuncios de corredores, no la promotora). La altura en el mapa es la publicada (alto, VERIFICADO) o, si no hay, pisos x 3,25 m (ESTIMADO). Si el punto cae dentro de un edificio de los datos públicos se usa esa huella; si no (proyecto en construcción), se dibuja una huella cuadrada de 32 m (ESTIMADO). Sin pisos = solo pin. La clave es el id del proyecto en Inicio (window.PROJECTS[].id). Revisión del 12 dic 2026: cada proyecto lleva 'ubicacion' y 'pisos_etiqueta' (VERIFICADO / ESTIMADO / PENDIENTE). Huella: ningún proyecto en construcción tiene huella pública; sigue el cuadrado de 32 m (ESTIMADO). Tabla en /mnt/project-files/mapa/ubicaciones-alturas-2026-12-12.md.",
  "ubicaciones": {
   "maison": {
    "ll": [
@@ -7,8 +7,11 @@
     9.0272204
    ],
    "pisos": 69,
-   "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent. Pisos: CTBUH Skyscraper Center (69 pisos, 235 m)",
-   "alto": 235
+   "fuente": "Google Maps: La Maison Interior Design by Fendi Casa, Calle The Crescent; coincide a ~10 m con SkyscraperPage (b105479). Altura y pisos: CTBUH Skyscraper Center (69 pisos, 235 m, terminada 2023). Ojo: SkyscraperPage dice 62 pisos y la ficha de TERO 61; se usa CTBUH.",
+   "alto": 235,
+   "ubicacion": "VERIFICADO (dos fuentes)",
+   "pisos_etiqueta": "VERIFICADO (CTBUH)",
+   "revisado": "12 dic 2026"
   },
   "bosco-di-santa-maria": {
    "ll": [
@@ -16,14 +19,19 @@
     9.0338221
    ],
    "fuente": "Google Maps: Bosco Di Santa Maria, Blvd. Sta. María. Pisos: panamaequity.com: dos torres, 13 y 17 niveles (se usa la más alta) (12 dic 2026)",
-   "pisos": 17
+   "pisos": 17,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "casa-bosco": {
    "ll": [
     -79.4542621,
     9.0338221
    ],
-   "fuente": "Google Maps devuelve Bosco Di Santa Maria (mismo desarrollo, casas). Ubicación ESTIMADO"
+   "fuente": "Google Maps devuelve Bosco Di Santa Maria (mismo desarrollo, casas). Ubicación ESTIMADO",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "revisado": "12 dic 2026"
   },
   "celeste": {
    "ll": [
@@ -31,7 +39,10 @@
     9.0249707
    ],
    "pisos": 42,
-   "fuente": "Google Maps: PH CELESTE, Santa Maria & Country Club. Pisos: panama-real-estate.com (42 niveles)"
+   "fuente": "Google Maps: PH CELESTE, Santa Maria & Country Club. Pisos: panama-real-estate.com (42 niveles)",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "corotu": {
    "ll": [
@@ -39,7 +50,10 @@
     9.0255817
    ],
    "pisos": 47,
-   "fuente": "Google Maps: PH Corotú Santa María, lote HD. Pisos: panamaequity.com (47 pisos)"
+   "fuente": "Google Maps: PH Corotú Santa María, lote HD. Pisos: panamaequity.com (47 pisos)",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "guayacan": {
    "ll": [
@@ -47,7 +61,10 @@
     9.0306186
    ],
    "pisos": 47,
-   "fuente": "Google Maps: PH GUAYACÁN. Pisos: panamaequity.com (47 pisos)"
+   "fuente": "Google Maps: PH GUAYACÁN. Pisos: panamaequity.com (47 pisos)",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "oceana": {
    "ll": [
@@ -55,7 +72,10 @@
     9.0252832
    ],
    "pisos": 29,
-   "fuente": "Google Maps: Oceana Residences & Skyhomes. Pisos: panamaequity.com (29 pisos)"
+   "fuente": "Google Maps: Oceana Residences & Skyhomes. Pisos: panamaequity.com (29 pisos)",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "the-ivy": {
    "ll": [
@@ -63,21 +83,28 @@
     9.0258125
    ],
    "pisos": 46,
-   "fuente": "Google Maps: PH The Ivy. Pisos: Engel & Völkers (46 pisos)"
+   "fuente": "Google Maps: PH The Ivy. Pisos: Engel & Völkers (46 pisos)",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "the-woods": {
    "ll": [
     -79.4461479,
     9.0243528
    ],
-   "fuente": "Google Maps: PH The Woods | Sta. Maria. Son casas: solo pin"
+   "fuente": "Google Maps: PH The Woods | Sta. Maria. Son casas: solo pin",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "revisado": "12 dic 2026"
   },
   "puerto-ladera": {
    "ll": [
     -79.5063905,
     9.0360115
    ],
-   "fuente": "Google Maps: PH PUERTO LADERA, Av. Boyd Roosevelt, San Miguelito"
+   "fuente": "Google Maps: PH PUERTO LADERA, Av. Boyd Roosevelt, San Miguelito",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "revisado": "12 dic 2026"
   },
   "dieci": {
    "ll": [
@@ -85,7 +112,10 @@
     9.011403
    ],
    "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar. Pisos: avanzar.boutique (corredor): «42 unidades en 47 pisos» (12 dic 2026)",
-   "pisos": 47
+   "pisos": 47,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "awa": {
    "ll": [
@@ -93,7 +123,10 @@
     8.9740903
    ],
    "fuente": "Google Maps: AWA byLIVING - Marjalizo. Pisos: ficha de TERO en el CMS («22 plantas»)",
-   "pisos": 22
+   "pisos": 22,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "aurum": {
    "ll": [
@@ -101,7 +134,10 @@
     9.0140625
    ],
    "fuente": "Google Maps: Aurum Costa del Este. Pisos: realtypanama.com (corredor): «Un proyecto de 32 niveles» (12 dic 2026)",
-   "pisos": 32
+   "pisos": 32,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "be-living": {
    "ll": [
@@ -109,15 +145,21 @@
     8.992703
    ],
    "fuente": "Google Maps: P.H. beLiving - Marjalizo, C. 67 Este. Pisos: ficha de TERO en el CMS («torre de 15 pisos»)",
-   "pisos": 15
+   "pisos": 15,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "bioma": {
    "ll": [
-    -79.4663306,
-    9.014204
+    -79.4662507,
+    9.0151282
    ],
-   "fuente": "Google Maps: Bioma. Pisos: skyscraperpage.com/b190732 (60)",
-   "pisos": 60
+   "fuente": "Ubicación corregida 12 dic 2026: el punto anterior (9.014204,-79.4663306) era una ficha de Google Maps «Bioma, cerrado permanentemente» dentro del edificio de Café Unido. Google Maps tiene otra ficha «Bioma» (plus code 2G8M+4H2) que coincide a <5 m con SkyscraperPage (b190732: 9.015122,-79.466232). Pisos: SkyscraperPage (60). SkyscraperPage marca la obra «On hold» (en pausa): confirmar con la promotora.",
+   "pisos": 60,
+   "ubicacion": "VERIFICADO (dos fuentes independientes)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "euphoria": {
    "ll": [
@@ -125,23 +167,32 @@
     8.9841317
    ],
    "fuente": "Google Maps: Euphoria ART DISTRIC - Marjalizo, Av. B Sur. Pisos: offshorecircle.com (corredor): «40 Floors» (12 dic 2026)",
-   "pisos": 40
+   "pisos": 40,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "generation-tower": {
    "ll": [
     -79.4646547,
     9.0114088
    ],
-   "fuente": "Google Maps: Generation Tower, Costa del Este. Pisos: skyscraperpage.com/b190731 (44)",
-   "pisos": 44
+   "fuente": "Google Maps: Generation Tower, Costa del Este (2G6P+G4M). SkyscraperPage (b190731) lo pone ~70 m al este (9.011414,-79.464020): confirmar el lote con la promotora. Pisos: SkyscraperPage (44, en construcción, entrega 2027).",
+   "pisos": 44,
+   "ubicacion": "PENDIENTE DE CONFIRMAR (Google y SkyscraperPage difieren ~70 m)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "ipanema": {
    "ll": [
     -79.4808224,
     9.0080991
    ],
-   "fuente": "Google Maps: Ipanema Oceanfront Residences. Pisos: Engel & Völkers («20-story Tower 1»)",
-   "pisos": 20
+   "fuente": "Google Maps: Ipanema Oceanfront Residences, Costa del Mar. Pisos: Mallol Arquitectos (arquitecto del proyecto): «dos torres de 23 niveles» (12 dic 2026). Antes 20 (Engel & Völkers). Promotora: GLP. Se dibuja una torre.",
+   "pisos": 23,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO (arquitecto)",
+   "revisado": "12 dic 2026"
   },
   "madero": {
    "ll": [
@@ -149,7 +200,10 @@
     9.0150791
    ],
    "fuente": "Google Maps: PH MADERO. Pisos: panamaequity.com (47)",
-   "pisos": 47
+   "pisos": 47,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "mova": {
    "ll": [
@@ -157,7 +211,10 @@
     8.9858769
    ],
    "fuente": "Google Maps: MOVA by B&B Italia, Calle 56 y 57. Pisos: panamaequity.com: 19 pisos (MOVA tiene tres torres) (12 dic 2026)",
-   "pisos": 19
+   "pisos": 19,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "the-hub": {
    "ll": [
@@ -165,22 +222,30 @@
     8.9935051
    ],
    "fuente": "Google Maps: THE HUB · Pisos: 27 (panamaequity.com/buildings-in-panama/the-hub-panama)",
-   "pisos": 27
+   "pisos": 27,
+   "ubicacion": "VERIFICADO (Google y Overture a 26 m)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "the-well-panama": {
    "ll": [
     -79.5192382,
     8.9852244
    ],
-   "fuente": "Google Maps: The Well, Calle San Gabriel"
+   "fuente": "Google Maps: The Well, Calle San Gabriel",
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "revisado": "12 dic 2026"
   },
   "wanders": {
    "ll": [
     -79.5169344,
     8.9806805
    ],
-   "fuente": "Google Maps: Wanders and Yoo. Pisos: ficha de TERO en el CMS («dos torres de 33 pisos»); se dibuja una",
-   "pisos": 33
+   "fuente": "Google Maps: Wanders and Yoo; SkyscraperPage (b133733) lo ubica a ~60 m (8.980208,-79.517288). Pisos: SkyscraperPage: dos torres de 35 pisos (Aire y Tierra), terminadas 2021. La ficha de TERO dice 33: confirmar. Se dibuja una torre.",
+   "pisos": 35,
+   "ubicacion": "ESTIMADO (Google y SkyscraperPage difieren ~60 m)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "vibe": {
    "ll": [
@@ -188,14 +253,20 @@
     8.9728035
    ],
    "fuente": "Google Maps: Vibe - Cinta Costera. Pisos: panamaequity.com: «19 Floors», Calle 41, Bella Vista (12 dic 2026)",
-   "pisos": 19
+   "pisos": 19,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "nuovo-by-armani-casa": {
    "ll": [
     -79.530038,
     8.9738456
    ],
-   "fuente": "Google Maps: Nuovo - Armani/Casa. El edificio ya existe en los datos públicos con 109 m: solo pin"
+   "fuente": "Google Maps: Nuovo - Armani/Casa. Edificio terminado: OpenStreetMap lo registra como «P.H. Nuovo», 34 pisos, huella de ~2.000 m², exactamente en el punto. Se usa ese edificio (109 m en los datos públicos).",
+   "ubicacion": "VERIFICADO (Google y OpenStreetMap)",
+   "pisos_etiqueta": "ESTIMADO (OpenStreetMap)",
+   "revisado": "12 dic 2026"
   },
   "armonia": {
    "ll": [
@@ -203,7 +274,10 @@
     8.9729984
    ],
    "fuente": "Google Maps: PH Armonía Bella Vista, C. 41 Este. Pisos: panamaequity.com: «dos torres modernas, cada una con 14 pisos» (12 dic 2026)",
-   "pisos": 14
+   "pisos": 14,
+   "ubicacion": "VERIFICADO (Google y Overture a 12 m)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   },
   "kyte": {
    "ll": [
@@ -211,7 +285,10 @@
     8.9879769
    ],
    "fuente": "Google Maps: Kyte byLiving - Marjalizo, Calle Juan Ramón Poll. Pisos: epkproperties.com (corredor): «El edificio se desarrolla en 14 niveles» (12 dic 2026)",
-   "pisos": 14
+   "pisos": 14,
+   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "pisos_etiqueta": "ESTIMADO",
+   "revisado": "12 dic 2026"
   }
  }
 }
