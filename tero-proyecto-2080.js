@@ -1,5 +1,5 @@
 /*!
- * TERO Living · Página de proyecto «2080» (/proyectos/slug) 0.2.1 (12 dic 2026). EN PRUEBA, sin aprobar.
+ * TERO Living · Página de proyecto «2080» (/proyectos/slug) 0.2.2 (12 dic 2026). EN PRUEBA, sin aprobar.
  * Solo se activa en modo 2080 (la pestaña vino del Mapa 2080: sessionStorage tero2080modo, o ?mapa=2080 / ?ficha=2080).
  * Sin el modo no hace nada y la página sigue con TeroProyecto 1 (tero-proyecto.js).
  * Capítulos: portada con la torre en 3D girando y sus pisos encendiéndose → cifras y relato → una foto a pantalla completa
@@ -128,7 +128,7 @@
      (inspirado en los videos de referencia de TJ: vuelo al edificio, pisos que se iluminan, capítulos a pantalla completa, poca interfaz).
      Después: cifras y relato → capítulos de fotos a pantalla completa (la vista, adentro, amenidades…) → tu cuota y plan → cierre.
      Barra fija abajo con «Hablar con un asesor» y «Agendar visita». Datos 3D: data/proyectos.json y data/bld9.json del mapa. */
-  var DATA = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@a234b82c6f475fcd1c25a0bd56bdb0fbd7f99179/data/';
+  var DATA = 'https://cdn.jsdelivr.net/gh/stem-beep/teroliving-mapa@41a0d5e1d1484a3d4856913594f2a3b986664d64/data/';
   var CAP = { vista: 'La vista', interior: 'Adentro', amenidad: 'Amenidades', exterior: 'Por fuera', renders: 'El proyecto', planos: 'Planos' };
   var NOCHE = false; try { NOCHE = localStorage.getItem('tm3dTema') === 'noche'; } catch (e) {}
   function cargaLib() {
