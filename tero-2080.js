@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.27.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.28.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -264,8 +264,8 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     /* Computador: toda la ciudad (de la entrada del Canal a Santa María) en el espacio libre a la derecha del panel y bajo el título */
     function vistaPC() {
       const g = $('#guia').getBoundingClientRect(), izq = innerWidth > 900 ? Math.round(g.right + 40) : 40;
-      const c = map.cameraForBounds([[-79.566, 8.93], [-79.38, 9.07]], { padding: { left: izq, right: 50, top: Math.round(innerHeight * 0.24), bottom: 40 }, bearing: -12 });
-      return c ? { center: c.center, zoom: Math.min(c.zoom + 0.35, 11.95), pitch: 54, bearing: -12 } : { center: [-79.5, 8.99], zoom: 11.6, pitch: 54, bearing: -12 };
+      const c = map.cameraForBounds([[-79.528, 8.968], [-79.438, 9.034]], { padding: { left: izq, right: 50, top: Math.round(innerHeight * 0.24), bottom: 40 }, bearing: -12 });
+      return c ? { center: c.center, zoom: Math.min(c.zoom + 0.45, 13), pitch: 58, bearing: -12 } : { center: [-79.5, 8.99], zoom: 11.6, pitch: 54, bearing: -12 };
     }
     function zona(i, suave, enTour) {
       const z = Z[i]; actual = z[0];
@@ -281,7 +281,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       Z.slice(1).forEach(q => q.el.classList.toggle('oculto', i !== 0));
       hitos.forEach(h => h.classList.toggle('oculto', i !== 0));
       cerrar(); girando = false;
-      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.492, 8.992], zoom: 11.7, pitch: 58, bearing: 72 } : vistaPC())
+      const cam = i === 0 ? (innerWidth < 700 ? { center: [-79.487, 9.003], zoom: 12.45, pitch: 60, bearing: 72 } : vistaPC())
         : enc(z[0]);
       const my = ++ver;
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela');

@@ -108,12 +108,12 @@
   },
   "dieci": {
    "ll": [
-    -79.4670494,
-    9.011403
+    -79.465805,
+    9.01405
    ],
-   "fuente": "Google Maps: P.H. Dieci By Pininfarina, Av. Costa del Mar. Pisos: avanzar.boutique (corredor): «42 unidades en 47 pisos» (12 dic 2026)",
+   "fuente": "RE/MAX (ficha 003033436050, coordenadas 9.014050, -79.465805): terreno libre, coincide con los renders oficiales (TJ: «al lado tiene torres más pequeñas»). Antes Google Maps 9.011403, -79.4670494, entre torres de 160 a 242 m. Pisos: SkyscraperCity «47p 42p» (12 dic 2026)",
    "pisos": 47,
-   "ubicacion": "ESTIMADO (solo Google Maps)",
+   "ubicacion": "ESTIMADO (RE/MAX; confirmar con Marjalizo)",
    "pisos_etiqueta": "ESTIMADO",
    "revisado": "12 dic 2026"
   },
