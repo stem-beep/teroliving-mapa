@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.51.1 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.52.0 (12 dic 2026). Ciudad 3D propia (por defecto; ?ciudad=0 la apaga) (Costa del Este y Santa María: fachadas, vidrio, sombras, palmeras, faroles, noche con interiores encendidos). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -148,6 +148,8 @@ function ciudad3d(map, feats, land, opts) {
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
   const hor = f => fetch(BASE + 'data/' + f);
   const pide = Promise.all([hor('dieci-horneado.json').then(r => r.json()), hor('dieci-horneado.bin').then(r => r.arrayBuffer())]).catch(() => null);
+  /* Relieve real (TJ, 12 dic 2026: «las montañas, que se vea real todo»): SRTM de la NASA (AWS Terrain Tiles), cuadrícula de ~120 m, con la ciudad aplanada */
+  const pideRel = Promise.all([hor('relieve.json').then(r => r.json()), hor('relieve.bin').then(r => r.arrayBuffer())]).catch(() => null);
   return Promise.all([import(THREE_URL), pide]).then(([THREE, HD]) => {
     if (HD && opts) { const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous'); const base = (/* El script de ESTE mapa (no el de TeroMapa3D, que también viene del repo): con el otro las texturas de Dieci no cargaban y se veía negra */ document.querySelector('script[src*="teroliving-mapa@"][src*="tero-2080.js"]') || {}).src;
       const url = f => base ? base.replace(/tero-2080\.js.*$/, 'data/' + f) : 'data/' + f;
@@ -309,13 +311,18 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoche; varying vec3 vCf; varying vec4 vCg; varying float vTp; varying vec3 vPosL; varying vec3 vNl; varying vec3 vTg; float vidr = 0., gradN = 0.;\nfloat hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }' + CUARTO)
         .replace('#include <map_fragment>', `vec4 mk = texture2D(map, vMapUv); float glass = mk.r, grad = mk.g, slab = mk.b;
           bool remate = vMapUv.y > vTp - 0.8 && vTp > 6.; bool base = vMapUv.y < 1.;
-          vec3 gcol = vCg.rgb * (0.62 + 0.62 * grad);
-          vec3 col = mix(vCf, gcol, glass); col = mix(col, vCf * 0.84, slab * 0.85);
+          /* Realismo (TJ, 12 dic 2026: «que se vea vida real, los edificios»): en Panamá la mayoría de las torres altas son de muro cortina.
+             55 % de las torres de más de 15 pisos se vuelven vidrio casi completo (solo queda la losa), con vidrio más profundo. */
+          float cw = step(0.45, hs(vec2(vCg.a, 3.3))) * step(15., vTp); glass = mix(glass, max(glass, 1. - slab * 0.9), cw);
+          vec3 gcol = vCg.rgb * mix(0.62 + 0.62 * grad, 0.48 + 0.42 * grad, cw);
+          vec3 col = mix(vCf, gcol, glass); col = mix(col, mix(vCf * 0.84, vCg.rgb * 0.55 + 0.12, cw), slab * 0.85);
           if (remate) { col = vCf * 0.97; glass = 0.; }
           if (base) col = mix(col, vec3(0.20, 0.22, 0.24), glass * 0.75);
           col = mix(col, mix(vCf * 0.32, vec3(0.035, 0.07, 0.16), glass), uNoche);
           diffuseColor.rgb = col; vidr = glass; gradN = grad;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.9, mix(0.5, 0.18, uNoche), vidr);')
+        /* Vidrio de la ciudad de día: reflejo de cielo azul que crece al mirar de lado (como en las fotos reales), sin volverse blanco */
+        .replace('#include <opaque_fragment>', 'if (abs(vNl.z) < 0.5) { float vdC = vidr * (1. - uNoche); float frC = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.); vec3 cieloC = mix(vec3(0.33, 0.46, 0.60), vec3(0.66, 0.77, 0.88), frC); outgoingLight = mix(outgoingLight, mix(outgoingLight * 0.85, cieloC, 0.25 + 0.4 * frC), vdC * 0.75); }\n#include <opaque_fragment>')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float fw = fwidth(vMapUv.y), rr = hs(floor(vMapUv) + vCg.a);
           float on = step(0.6, rr) * (0.45 + 0.55 * hs(floor(vMapUv) * 3.1 + vCg.a)) * vidr * uNoche;
@@ -348,6 +355,20 @@ vec3 cuartoC(vec2 uvc, vec3 P, vec3 N, vec3 T, float W, float H, float D, float 
 
     const escena = new THREE.Scene();
     escena.add(muros, techos, arboles, suelo, sombraTero, losasC, barandasC);
+    /* Montañas y cerros: malla de relieve (solo donde el terreno sube; el llano y el mar siguen siendo los del mapa). Verde de bosque según altura,
+       más claro y azulado a lo lejos (perspectiva aérea), como se ven los cerros desde la ciudad */
+    pideRel.then(R => { if (!R) return; const J = R[0], E = new Uint16Array(R[1]), nx = J.nx, ny = J.ny, P = new Float32Array(nx * ny * 3), Cc = new Float32Array(nx * ny * 3), ix = [];
+      const cV = new THREE.Color(), bajo = new THREE.Color(0x7E9F68), medio = new THREE.Color(0x4C7444), alto = new THREE.Color(0x3B5E3C), lejos = new THREE.Color(0xA9BCC6);
+      for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, h = E[k] * J.esc, q = loc([J.lon0 + j * J.d, J.lat0 + i * J.d]);
+        P[k * 3] = q[0]; P[k * 3 + 1] = q[1]; P[k * 3 + 2] = h > 0.3 ? h : -2;
+        cV.copy(bajo).lerp(medio, Math.min(1, h / 120)); if (h > 250) cV.lerp(alto, Math.min(1, (h - 250) / 400));
+        const rr = Math.sin(j * 12.9898 + i * 78.233) * 43758.5453; cV.multiplyScalar(0.93 + 0.12 * (rr - Math.floor(rr)));
+        cV.lerp(lejos, Math.min(0.7, Math.max(0, (Math.hypot(q[0], q[1]) - 7000) / 22000))); Cc[k * 3] = cV.r; Cc[k * 3 + 1] = cV.g; Cc[k * 3 + 2] = cV.b; }
+      for (let i = 0; i < ny - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, d = c + 1;
+        if (E[a] > 3 || E[b] > 3 || E[c] > 3 || E[d] > 3) ix.push(a, b, d, a, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const mR = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })); mR.receiveShadow = true; mR.name = 'relieve';
+      escena.add(mR); map.triggerRepaint(); });
     /* Torres con modelo propio (Dieci): cada pieza del modelo se levanta aquí con su material. Núcleo = vidrio de piso a techo con
        interiores (luz cálida de techo, muebles en silueta, cortinas), losas de balcón crema que de noche reciben la luz de los
        departamentos, corona dorada iluminada y piscina azul en la azotea. Ventanas de 1,6 m y piso del modelo (2,8 m). */
