@@ -329,14 +329,17 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const fx = $('#fx'), fxHo = fx.querySelector('.ho');
     let fxP = null, orbita = false, tOrb = 0;
     function encuadre(p) {
-      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = 60;
+      /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de la pantalla. Se busca el zoom con el que la base
+         queda donde se quiere y la punta de la torre ocupa la altura pedida (perspectiva incluida). */
+      const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pc ? 58 : 60, th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
       const panel = pc ? fx.getBoundingClientRect().width || Math.min(500, W * 0.4) : 0;
-      const libre = pc ? Hh - 80 : Hh * 0.42;
-      const meta = libre * (pc ? 0.66 : 0.62);
+      const arriba = pc ? 96 : 76, abajo = pc ? Hh - 64 : Hh * 0.42 - 18;
+      const yb = abajo, A = (abajo - arriba) * (pc ? 0.8 : 0.86);
+      const f = 1.5 * Hh, oy = yb - Hh / 2, g = -oy * f / (f * c + oy * s), T = -oy + A;
+      const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
       const ppm0 = 512 / (40075016.7 * Math.cos(p.u.ll[1] * Math.PI / 180));
-      const z = Math.max(15.2, Math.min(18.4, Math.log2(meta / (Math.max(p.h || 60, 30) * Math.sin(pitch * Math.PI / 180) * ppm0))));
-      const base = pc ? Hh * 0.8 : 60 + (libre - 60) * 0.94;
-      return { center: p.u.ll, zoom: z, pitch, offset: [pc ? -(panel + 20) / 2 : 0, base - Hh / 2] };
+      const z = Math.max(14.6, Math.min(18.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
+      return { center: p.u.ll, zoom: z, pitch, offset: [pc ? -(panel + 20) / 2 : 0, oy] };
     }
     function gira2(p, cam) { orbita = true; clearTimeout(tOrb); if (RM) return;
       const paso = () => { if (!orbita || fxP !== p || !fx.classList.contains('on')) return; map.easeTo(Object.assign({}, cam, { bearing: map.getBearing() + 10, duration: 14000, easing: t => t })); tOrb = setTimeout(paso, 13900); };
