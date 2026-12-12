@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.20.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.20.2 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -315,7 +315,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       sel = p.id; map.setPaintProperty('t', 'fill-extrusion-color', ['case', ['==', ['get', 'id'], sel], '#2E6B45', ['==', ['get', 'z'], actual], '#54B772', '#D3E3D7']);
       abreFx(p);
     }
-    function cerrar() { $('#ficha').classList.remove('on'); $('#fx').classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); $('#cielo').style.opacity = 1; $('#zona').classList.remove('tapado'); if (sel) { sel = null; if (map.getLayer('t')) map.setPaintProperty('t', 'fill-extrusion-color', ['case', ['==', ['get', 'z'], actual], '#54B772', actual === 'ciudad' ? '#7FC495' : '#D3E3D7']); } }
+    function cerrar() { $('#ficha').classList.remove('on'); if ($('#fx').classList.contains('on')) map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); $('#fx').classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); $('#cielo').style.opacity = 1; $('#zona').classList.remove('tapado'); if (sel) { sel = null; if (map.getLayer('t')) map.setPaintProperty('t', 'fill-extrusion-color', ['case', ['==', ['get', 'z'], actual], '#54B772', actual === 'ciudad' ? '#7FC495' : '#D3E3D7']); } }
     $('#ficha .x').onclick = cerrar;
     /* Ficha 2080 (TJ, 12 dic 2026): la cámara deja la torre a la vista y la ficha se abre en el espacio libre
        (computador: torre a la izquierda y ficha a la derecha; teléfono: torre arriba y ficha abajo).
@@ -327,22 +327,23 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
     const pagoMes = (monto, tasa) => { const i = tasa / 100 / 12, n = FIN.years * 12; return monto * i / (1 - Math.pow(1 + i, -n)); };
     const esPC = () => innerWidth >= 900;
     const fx = $('#fx'), fxHo = fx.querySelector('.ho');
-    let fxP = null, orbita = false, tOrb = 0;
+    let fxP = null, orbita = false, tOrb = 0; const SIN_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
     function encuadre(p) {
-      /* Cámara de MapLibre: distancia al centro = foco = 1,5 × alto de la pantalla. Se busca el zoom con el que la base
-         queda donde se quiere y la punta de la torre ocupa la altura pedida (perspectiva incluida). */
+      /* Se usa «padding» (no «offset»): MapLibre calcula el offset con la cámara de partida y falla al cambiar inclinación.
+         Con padding, la base de la torre queda en el centro del espacio libre. Distancia de la cámara = foco = 1,5 × alto de pantalla;
+         se busca el zoom con el que la punta de la torre ocupa la altura pedida (perspectiva incluida). */
       const W = innerWidth, Hh = innerHeight, pc = esPC(), pitch = pc ? 58 : 60, th = pitch * Math.PI / 180, s = Math.sin(th), c = Math.cos(th);
-      const panel = pc ? fx.getBoundingClientRect().width || Math.min(500, W * 0.4) : 0;
-      const arriba = pc ? 96 : 76, abajo = pc ? Hh - 64 : Hh * 0.42 - 18;
-      const yb = abajo, A = (abajo - arriba) * (pc ? 0.8 : 0.86);
-      const f = 1.5 * Hh, oy = yb - Hh / 2, g = -oy * f / (f * c + oy * s), T = -oy + A;
-      const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
+      const panel = pc ? (fx.getBoundingClientRect().width || Math.min(500, W * 0.4)) + 20 : 0;
+      const arriba = pc ? 96 : 76, abajo = pc ? Hh - 56 : Hh * 0.42 - 14;
+      const yb = abajo, A = (abajo - arriba) * (pc ? 0.8 : 0.84), f = 1.5 * Hh;
+      const hp = A * f / (f * s + A * c);
       const ppm0 = 512 / (40075016.7 * Math.cos(p.u.ll[1] * Math.PI / 180));
-      const z = Math.max(14.6, Math.min(18.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
-      return { center: p.u.ll, zoom: z, pitch, offset: [pc ? -(panel + 20) / 2 : 0, oy] };
+      const z = Math.max(14.6, Math.min(18.6, Math.log2(hp / (Math.max(p.h || 60, 30) * ppm0))));
+      const pad = yb > Hh / 2 ? { top: Math.round(2 * yb - Hh), bottom: 0 } : { top: 0, bottom: Math.round(Hh - 2 * yb) };
+      return { center: p.u.ll, zoom: z, pitch, padding: { top: pad.top, bottom: pad.bottom, left: 0, right: Math.round(panel) } };
     }
     function gira2(p, cam) { orbita = true; clearTimeout(tOrb); if (RM) return;
-      const paso = () => { if (!orbita || fxP !== p || !fx.classList.contains('on')) return; map.easeTo(Object.assign({}, cam, { bearing: map.getBearing() + 10, duration: 14000, easing: t => t })); tOrb = setTimeout(paso, 13900); };
+      const paso = () => { if (!orbita || fxP !== p || !fx.classList.contains('on')) return; map.easeTo(Object.assign({}, cam, { bearing: map.getBearing() + 8, duration: 14000, easing: t => t })); tOrb = setTimeout(paso, 13900); };
       tOrb = setTimeout(paso, 1700); }
     const quieto = () => { if (orbita) { orbita = false; clearTimeout(tOrb); map.stop(); } };
     ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvasContainer().addEventListener(ev, quieto, { passive: true }));
@@ -405,7 +406,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       setTimeout(() => { try { fx.querySelector('.x').focus({ preventScroll: true }); } catch (e) {} }, 400);
     }
     function cierraFxR() { if (!fx.classList.contains('on')) return false; quieto(); fxP = null; fx.classList.remove('on', 'alta'); document.documentElement.classList.remove('fx2080'); cerrar();
-      if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { duration: RM ? 0 : 1400 })); return true; }
+      if (guia.classList.contains('paso2') && foco) { const p = proj.find(q => q.id === foco); foco = null; enfoca(p); } else map.easeTo(Object.assign(enc(actual), { padding: SIN_PAD, duration: RM ? 0 : 1400 })); return true; }
     const cierraFx = () => { if (!fx.classList.contains('on')) return false; atras(cierraFxR); return true; };
     fx.querySelector('.x').onclick = cierraFx;
     fx.querySelector('.ag').onclick = () => fx.classList.toggle('alta');
@@ -487,7 +488,7 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       map.setPaintProperty('bld', 'fill-extrusion-opacity', 0.62);
       labels.forEach(L => L.el.classList.toggle('lejos', L.z !== actual)); Z.slice(1).forEach(q => q.el.classList.add('oculto'));
       const raiz = $('#zona').parentElement; raiz.classList.add('vuela'); const my = ver;
-      map.flyTo({ center: p.u.ll, zoom: 15.7, pitch: 62, bearing: map.getBearing(), offset: [0, -innerHeight * (innerWidth > 900 ? 0.02 : 0.14)], duration: RM ? 0 : 1800, curve: 1.4, essential: true });
+      map.flyTo({ center: p.u.ll, zoom: 15.7, pitch: 62, bearing: map.getBearing(), padding: { top: 0, bottom: 0, left: 0, right: 0 }, offset: [0, -innerHeight * (innerWidth > 900 ? 0.02 : 0.14)], duration: RM ? 0 : 1800, curve: 1.4, essential: true });
       map.once('moveend', () => { if (my === ver) setTimeout(() => { if (my === ver) raiz.classList.remove('vuela'); }, 300); });
       tira.querySelectorAll('.cd').forEach(c => c.classList.toggle('on', c.dataset.id === p.id));
     }
