@@ -167,7 +167,7 @@
       function cam(b) {
         /* Mismo cálculo de perspectiva que el mapa (distancia al centro = 1,5 × alto): la punta de la torre queda en «arriba» y la base en «abajo» */
         var W = caja.clientWidth, Hh = caja.clientHeight, P = pc(), th = 62 * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), lat = cy * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
-        var arriba = P ? 96 : 86, abajo = P ? Hh - 56 : Hh * 0.56, f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * 0.74;
+        var arriba = P ? 100 : 80, abajo = P ? Hh - 130 : Hh * 0.6, f = 1.5 * Hh, oy = abajo - Hh / 2, A = (abajo - arriba) * (P ? 0.8 : 0.9);
         var g = -oy * f / (f * cs + oy * sn), T = A - oy, hp = (T * (g * sn + f) - f * g * cs) / (f * sn + T * cs);
         var z = Math.max(14.4, Math.min(18.2, Math.log2(Math.max(hp, 1) / (H * ppm0))));
         var dd = -g / (ppm0 * Math.pow(2, z)), br = b * Math.PI / 180;
