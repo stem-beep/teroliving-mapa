@@ -341,7 +341,10 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld9.json', 'pro
       const hp = (T * (g * s + f) - f * g * c) / (f * s + T * c);
       const lat = p.u.ll[1] * Math.PI / 180, ppm0 = 512 / (40075016.7 * Math.cos(lat));
       const z = Math.max(14.6, Math.min(17.6, Math.log2(Math.max(hp, 1) / (Math.max(p.h || 60, 30) * ppm0))));
-      const d = -g / (ppm0 * Math.pow(2, z)), b = (rumbo == null ? map.getBearing() : rumbo) * Math.PI / 180;
+      /* Torre baja (zoom al tope): se sube la base para que quede al centro del espacio libre */
+      let gg = g; const hpx = Math.max(p.h || 60, 30) * ppm0 * Math.pow(2, z), Aa = f * s * hpx / (f - c * hpx);
+      if (Aa < A * 0.9) { const yb = Math.min(abajo, (arriba + abajo) / 2 + Aa / 2), o2 = yb - Hh / 2; gg = -o2 * f / (f * c + o2 * s); }
+      const d = -gg / (ppm0 * Math.pow(2, z)), b = (rumbo == null ? map.getBearing() : rumbo) * Math.PI / 180;
       const centro = [p.u.ll[0] + d * Math.sin(b) / (111320 * Math.cos(lat)), p.u.ll[1] + d * Math.cos(b) / 110540];
       return { center: centro, zoom: z, pitch, bearing: rumbo == null ? map.getBearing() : rumbo, padding: { top: 0, bottom: 0, left: 0, right: Math.round(panel) } };
     }
