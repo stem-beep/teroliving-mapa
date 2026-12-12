@@ -1,4 +1,4 @@
-/* TERO · Maqueta «Mapa 2080» 0.16.1 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
+/* TERO · Maqueta «Mapa 2080» 0.17.0 (12 dic 2026). Solo se activa con ?mapa=2080 en Inicio; sin el parámetro no hace nada.
    Cubre la página con el mapa nuevo (cámara cerca, torres TERO verdes que brillan, selector de zonas). Sin aprobar. */
 (function () {
   if (!/[?&]mapa=2080\b/.test(location.search)) { return; }
@@ -94,6 +94,8 @@ function pintaTema() {
   map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: n ? '#C9D4E6' : '#FFF8EE', intensity: n ? 0.42 : 0.55 });
   if (map.getLayer('barcos')) map.setPaintProperty('barcos', 'fill-extrusion-color', n ? '#8C8682' : '#6A6562');
   if (map.getLayer('aviones')) map.setPaintProperty('aviones', 'fill-extrusion-color', n ? '#F4F2EE' : '#FFFFFF');
+  if (map.getLayer('pistas')) map.setPaintProperty('pistas', 'fill-color', n ? '#3A3436' : '#D9D5CE');
+  if (map.getLayer('h3')) map.setPaintProperty('h3', 'fill-extrusion-color', ['match', ['get', 't'], 'puente', n ? '#6F6A66' : '#BDB7AE', 'bio', n ? '#5A524A' : '#E6DCCB', n ? '#4A4442' : '#E9E5DD']);
 }
 pintaTema();
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,7 +106,7 @@ const map = new maplibregl.Map({ container: 't2080map', attributionControl: fals
   center: [-79.49, 9.0], zoom: 11.2, pitch: 0, bearing: 0, maxPitch: 75, antialias: true });
 
 let done = 0;
-const get = f => fetch(BASE + 'data/' + f).then(r => r.json()).then(j => { $('#carga').textContent = 'Preparando la ciudad · ' + (++done) + ' de 5'; return j; });
+const get = f => fetch(BASE + 'data/' + f).then(r => r.json()).then(j => { $('#carga').textContent = 'Preparando la ciudad · ' + (++done) + ' de 6'; return j; });
 function decode(b) {
   return { type: 'FeatureCollection', features: b.b.map(r => { let x = r[1], y = r[2]; const ring = [[b.x0 + x / b.q, b.y0 + y / b.q]];
     for (let j = 3; j < r.length; j += 2) { x += r[j]; y += r[j + 1]; ring.push([b.x0 + x / b.q, b.y0 + y / b.q]); }
@@ -112,7 +114,7 @@ function decode(b) {
 }
 function inRing(p, r) { let s = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) s = !s; } return s; }
 
-Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proyectos.json'].map(get)).then(([land, water, roads, bj, pj]) => {
+Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proyectos.json'].map(get).concat(get('hitos3d.geojson').catch(() => ({ type: 'FeatureCollection', features: [] })))).then(([land, water, roads, bj, pj, h3]) => {
   const U = pj.ubicaciones, bld = decode(bj), kx = 1 / (111320 * Math.cos(9 * Math.PI / 180)), ky = 1 / 110570;
   const proj = PP.map(([id, n, z, e, f, url]) => ({ id, n, z, e, f, url, u: U[id] })).filter(p => p.u && p.u.ll);
   /* Torres TERO: huella real si cae en un edificio, si no un cuadrado de 32 m. Altura publicada, o pisos x 3,25 m, o 90 m de ejemplo. */
@@ -123,6 +125,10 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
     p.h = Math.round(p.u.alto || (p.u.pisos ? p.u.pisos * 3.25 : 90));
     return { type: 'Feature', properties: { id: p.id, z: p.z, h: p.h }, geometry: { type: 'Polygon', coordinates: [ring] } };
   });
+  /* Lugares conocidos en 3D: se quita la huella genérica que ya existía debajo y el Casco Antiguo se muestra completo (también lo bajo) */
+  const edif = h3.features.filter(f => f.properties.t === 'edif' || f.properties.t === 'bio');
+  bld.features = bld.features.filter(f => { const p = f.geometry.coordinates[0][0]; return !edif.some(e => inRing(p, e.geometry.coordinates[0])); });
+  bld.features.forEach(f => { const [x, y] = f.geometry.coordinates[0][0]; if (x > -79.539 && x < -79.530 && y > 8.9495 && y < 8.9575) f.properties.c = 1; });
   const halo = { type: 'FeatureCollection', features: proj.map(p => ({ type: 'Feature', properties: { z: p.z }, geometry: { type: 'Point', coordinates: p.u.ll } })) };
 
   const go = () => {
@@ -135,10 +141,13 @@ Promise.all(['land.geojson', 'water.geojson', 'roads.geojson', 'bld.json', 'proy
       'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['match', ['get', 'c'], ['motorway', 'trunk'], 1.2, 0.3], 17, ['match', ['get', 'c'], ['motorway', 'trunk'], 14, ['primary', 'secondary'], 9, 5]] } });
     map.addLayer({ id: 'halo', type: 'circle', source: 'halo', paint: { 'circle-color': '#54B772', 'circle-blur': 1, 'circle-opacity': 0.0,
       'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 5, 16, 70] } });
-    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: ['>=', ['get', 'h'], 9], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
+    map.addSource('h3', { type: 'geojson', data: h3 });
+    map.addLayer({ id: 'pistas', type: 'fill', source: 'h3', filter: ['==', ['get', 't'], 'pista'], paint: { 'fill-color': '#D9D5CE' } });
+    map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', filter: ['any', ['>=', ['get', 'h'], 9], ['==', ['get', 'c'], 1]], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 9, '#F1EFEA', 60, '#E7E4DE', 180, '#DAD7D0'],
       'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9, 'fill-extrusion-vertical-gradient': true } });
     map.addLayer({ id: 't', type: 'fill-extrusion', source: 't', paint: { 'fill-extrusion-color': '#CDE6D4', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', position: [1.3, 210, 35], color: '#FFF8EE', intensity: 0.55 });
+    map.addLayer({ id: 'h3', type: 'fill-extrusion', source: 'h3', filter: ['!=', ['get', 't'], 'pista'], paint: { 'fill-extrusion-color': ['match', ['get', 't'], 'puente', '#BDB7AE', 'bio', '#E6DCCB', '#E9E5DD'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, 't');
     barcos(); aviones();
     pintaTema();
 
